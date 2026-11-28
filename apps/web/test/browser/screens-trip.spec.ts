@@ -729,6 +729,98 @@ test("WEB:SCREENS-F21 — a firm item that starts and ends says so, and labels i
   await expect(ana.page.locator('[data-date="2026-12-05"] .fixed')).toContainText("W trek, first two days");
 });
 
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+const WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+test("WEB:SCREENS-F15 — a firm item's address shows on its card, and opens the device's maps app", async ({ browser }) => {
+  const ana = await traveller(browser, "Ana", "phone", { userAgent: IPHONE });
+  const sam = await traveller(browser, "Sam", "computer", { userAgent: WINDOWS });
+  const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
+  await join(ana, sam, trip, "edit", "view");
+  const form = ana.page.locator('[data-form="firm"]');
+  const add = async (title: string, time: string, address: string) => {
+    await ana.page.locator('[data-date="2026-12-04"] [data-action="add-to-day"]').click();
+    await ana.page.locator('[data-action="add-firm"]').click();
+    await form.locator('input[name="title"]').fill(title);
+    await form.locator('input[name="when-time"]').fill(time);
+    await form.locator('input[name="when-zone"]').fill(PUNTA_ARENAS);
+    await form.locator('input[name="address"]').fill(address);
+    await form.locator('[data-action="save-firm"]').click();
+    await expect(form).toHaveCount(0);
+  };
+  const card = (page: Page, title: string) => page.locator('[data-date="2026-12-04"] .fixed', { hasText: title });
+
+  // A hike with an address shows it, linking to Apple Maps on an iPhone; a dinner with none shows none.
+  await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
+  await add("Hike to the towers", "07:00", "Hotel Las Torres, Torres del Paine");
+  await add("Dinner", "20:00", "");
+  const address = card(ana.page, "Hike to the towers").locator("[data-address]");
+  await expect(address).toHaveText("Hotel Las Torres, Torres del Paine");
+  await expect(address).toHaveAttribute("href", "https://maps.apple.com/?q=Hotel%20Las%20Torres%2C%20Torres%20del%20Paine");
+  await expect(address).toHaveAttribute("target", "_blank");
+  await expect(address).toHaveAttribute("rel", "noreferrer");
+  await expect(card(ana.page, "Dinner").locator("[data-address]")).toHaveCount(0);
+  expect((await held(ana.page, trip)).calendar!.firm.find((item) => item.title === "Dinner")).not.toHaveProperty("address");
+
+  // On a computer that is not a Mac it links to Google Maps, and with no connection it still shows.
+  await catchUp(sam.page);
+  await screen(sam.page, `/trips/${trip}/calendar`, "calendar");
+  const samAddress = card(sam.page, "Hike to the towers").locator("[data-address]");
+  await expect(samAddress).toHaveAttribute("href", "https://www.google.com/maps/search/?api=1&query=Hotel%20Las%20Torres%2C%20Torres%20del%20Paine");
+  await sam.context.setOffline(true);
+  await screen(sam.page, `/trips/${trip}/calendar`, "calendar");
+  await expect(samAddress).toHaveText("Hotel Las Torres, Torres del Paine");
+  expect(await samAddress.evaluate((link) => getComputedStyle(link).userSelect)).toBe("text");
+  await sam.context.setOffline(false);
+
+  // The address changed shows the new one; it takes one line, of at most 200 characters.
+  await card(ana.page, "Hike to the towers").locator('[data-action="edit-firm"]').click();
+  await expect(form.locator('input[name="address"]')).toHaveValue("Hotel Las Torres, Torres del Paine");
+  await expect(form.locator('input[name="address"]')).toHaveAttribute("maxlength", "200");
+  await form.locator('input[name="address"]').fill("Refugio Chileno, Torres del Paine");
+  await form.locator('[data-action="save-firm"]').click();
+  await expect(card(ana.page, "Hike to the towers").locator("[data-address]")).toHaveText("Refugio Chileno, Torres del Paine");
+  for (const t of [ana, sam]) await t.context.close();
+});
+
+test("WEB:SCREENS-F22 — a new firm item's zone starts as the zone of the stretch its day falls in", async ({ browser }) => {
+  const ana = await traveller(browser, "Ana", "phone");
+  const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
+  await expect.poll(() => ana.page.evaluate(() => (window as unknown as { itineroPlaces: { held(): Promise<readonly string[]> } }).itineroPlaces.held()), { timeout: 30_000 }).toContain("CL");
+  await send(ana.page, trip, "calendar", calendarChange({ op: "pencil", stretch: { id: "santiago", place: { country: "CL", name: "Santiago" }, first: "2026-12-01", last: "2026-12-02" } }));
+  await send(ana.page, trip, "calendar", calendarChange({ op: "pencil", stretch: { id: "natales", place: { country: "CL", name: "Puerto Natales" }, first: "2026-12-03", last: "2026-12-06" } }));
+  await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
+  const form = ana.page.locator('[data-form="firm"]');
+  const zone = form.locator('input[name="when-zone"]');
+  const open = async (date: string) => {
+    await ana.page.locator(`[data-date="${date}"] [data-action="add-to-day"]`).click();
+    await ana.page.locator('[data-action="add-firm"]').click();
+  };
+
+  // A hike at three on 4 December, in Puerto Natales, starts in Punta Arenas's zone.
+  await open("2026-12-04");
+  await expect(zone).toHaveValue(PUNTA_ARENAS);
+
+  // Moved to 1 December, in Santiago, it follows; a zone the traveller chose stays.
+  await form.locator('input[name="when-date"]').fill("2026-12-01");
+  await expect(zone).toHaveValue(SANTIAGO);
+  await zone.fill("Europe/London");
+  await form.locator('input[name="when-date"]').fill("2026-12-04");
+  await expect(form.locator('input[name="when-date"]')).toHaveValue("2026-12-04");
+  await expect(zone).toHaveValue("Europe/London");
+  await form.locator('input[name="title"]').fill("Hike to the towers");
+  await zone.fill(PUNTA_ARENAS);
+  await form.locator('input[name="when-time"]').fill("15:00");
+  await form.locator('[data-action="save-firm"]').click();
+  await expect(form).toHaveCount(0);
+
+  // A day no stretch gives a zone starts empty, as does a day with no stretch.
+  await open("2026-12-15");
+  await expect(form.locator('input[name="when-date"]')).toHaveValue("2026-12-15");
+  await expect(zone).toHaveValue("");
+  await ana.context.close();
+});
+
 /** The contrast of two colours as the browser computes them, from 1 to 21 (WCAG 2.2). */
 function contrast(a: string, b: string): number {
   const light = (colour: string) => {

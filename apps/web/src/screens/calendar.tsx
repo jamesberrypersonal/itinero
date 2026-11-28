@@ -5,7 +5,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { extent as bookingExtent, label as bookingLabel } from "@itinero/bookings";
-import { changeToText, countries, travelDuration, type Change, type FirmItem, type Place, type Stretch, type Way, type When } from "@itinero/itinerary";
+import { changeToText, countries, layout, travelDuration, type Change, type FirmItem, type Place, type Stretch, type Way, type When } from "@itinero/itinerary";
 import { forPhone, state } from "@itinero/pages";
 import { format, formatDuration, type TextStyle, type TripTime } from "@itinero/trip-time";
 import * as store from "../store/index.ts";
@@ -17,6 +17,8 @@ import { useCanChange, useStyle } from "./state.ts";
 import { checkTime, knownZone, type TimePart, type TimeProblem } from "./time-draft.ts";
 import { draftOf, emptyTime, timeOf, TimeField, TownField, type TimeDraft } from "./time-field.tsx";
 import { zoneNames } from "../shell/index.ts";
+import * as places from "../places/index.ts";
+import { mapsLink, stretchZone } from "./firm-place.ts";
 import { TripMenu } from "./trip.tsx";
 import { Button, Confirm, Empty, Field, Refused, Title } from "./ui.tsx";
 import { dateWords } from "./words.ts";
@@ -250,6 +252,13 @@ function FixedCard({ copy, fixed, style, edit, onFirm }: { copy: Copy; fixed: Fi
       <PageLink copy={copy} page={item.page}>
         <span class="fixed-title">{item.title}</span>
       </PageLink>
+      {item.address ? (
+        // Opens the device's maps app, which sees the address only when the traveller taps it
+        // (ADR-0025, WEB:SCREENS-F15).
+        <a class="fixed-address" href={mapsLink(item.address, navigator.userAgent)} target="_blank" rel="noreferrer" data-address>
+          {item.address}
+        </a>
+      ) : null}
       <span class="fixed-when">
         {whenWords(item.when, style)}
         {item.travel ? ` · ${placeName(item.travel.from)} to ${placeName(item.travel.to)}` : ""}
@@ -414,6 +423,7 @@ type FirmDraft = {
   hasArrival: boolean;
   arrive: TimeDraft;
   page: string;
+  address: string;
 };
 
 function firmDraft(item: FirmItem | undefined, date: string): FirmDraft {
@@ -432,10 +442,12 @@ function firmDraft(item: FirmItem | undefined, date: string): FirmDraft {
     hasArrival: item?.travel?.arrive !== undefined,
     arrive: time(item?.travel?.arrive, date),
     page: item?.page ?? "",
+    address: item?.address ?? "",
   };
 }
 
-const zoned = (time: TimeDraft, zone: string): TimeDraft => (time.zone.trim() ? time : { ...time, zone });
+/** A time with a town's zone, where its zone is empty or the one filled in from the stretch. */
+const zoned = (time: TimeDraft, zone: string, filled: string | undefined): TimeDraft => (time.zone.trim() && time.zone !== filled ? time : { ...time, zone });
 
 /** Marks a control at fault, for the screen to show it and to move the focus to it. */
 const invalid = (error: string | undefined) => (error ? { "aria-invalid": "true" as const } : {});
@@ -510,6 +522,29 @@ function FirmForm({ copy, item, date, close }: { copy: Copy; item: FirmItem | un
     setErrors(left);
   };
 
+  // A new item's zone starts as the zone of the stretches its day falls in, and follows its date
+  // while the traveller has chosen no other (ADR-0025, WEB:SCREENS-F22).
+  const filled = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const date = draft.when.date;
+    if (item || !copy.calendar || !date) return;
+    const laid = layout(copy.calendar, date, date);
+    if (!laid.ok) return;
+    let live = true;
+    void stretchZone(laid.value[0]?.stretches ?? [], places.zoneOf).then((zone) => {
+      if (!live || !zone) return;
+      setDraft((now) => {
+        const current = now.when.zone.trim();
+        if (current && current !== filled.current) return now;
+        filled.current = zone;
+        return { ...now, when: { ...now.when, zone } };
+      });
+    });
+    return () => {
+      live = false;
+    };
+  }, [draft.when.date]);
+
   // Each time the form is refused, the focus moves to the first field at fault, which scrolls it
   // into view (WEB:SCREENS-F19).
   useEffect(() => {
@@ -546,6 +581,7 @@ function FirmForm({ copy, item, date, close }: { copy: Copy; item: FirmItem | un
           }
         : {}),
       ...(draft.page ? { page: draft.page } : {}),
+      ...(draft.address.trim() ? { address: draft.address.trim() } : {}),
     };
     const result = await store.send(copy.id, "calendar", changeToText(item ? { op: "change-firm", item: made, base } : { op: "add-firm", item: made }));
     if (result.ok) return close();
@@ -598,7 +634,7 @@ function FirmForm({ copy, item, date, close }: { copy: Copy; item: FirmItem | un
               name="from"
               value={draft.fromName}
               onChange={(fromName) => set({ fromName })}
-              onPlace={(place) => set({ fromName: place.name, fromCountry: place.country, when: zoned(draft.when, place.zone) })}
+              onPlace={(place) => set({ fromName: place.name, fromCountry: place.country, when: zoned(draft.when, place.zone, filled.current) })}
             />
             <CountrySelect label="To country" name="to-country" value={draft.toCountry} onChange={(toCountry) => set({ toCountry })} error={errors["to-country"]} />
             <TownField
@@ -606,7 +642,7 @@ function FirmForm({ copy, item, date, close }: { copy: Copy; item: FirmItem | un
               name="to"
               value={draft.toName}
               onChange={(toName) => set({ toName })}
-              onPlace={(place) => set({ toName: place.name, toCountry: place.country, arrive: zoned(draft.arrive, place.zone) })}
+              onPlace={(place) => set({ toName: place.name, toCountry: place.country, arrive: zoned(draft.arrive, place.zone, undefined) })}
             />
             <label class="check">
               <input type="checkbox" name="has-arrival" checked={draft.hasArrival} onChange={(e) => set({ hasArrival: e.currentTarget.checked })} />
@@ -623,6 +659,9 @@ function FirmForm({ copy, item, date, close }: { copy: Copy; item: FirmItem | un
             ) : null}
           </fieldset>
         ) : null}
+        <Field label="Address" hint="Optional, such as Hotel Las Torres, Torres del Paine">
+          <input name="address" value={draft.address} maxLength={200} autocomplete="off" onInput={(e) => set({ address: e.currentTarget.value.replace(/[\r\n]+/g, " ") })} />
+        </Field>
         <PageSelect copy={copy} value={draft.page} onChange={(page) => set({ page })} />
         {theirs ? (
           <section class="theirs" data-theirs>

@@ -17,6 +17,15 @@ Each part of a system is named by its address, the system and the part's own nam
 
 ### Phase 2 — Before a first trip
 
+#### Milestone Web-2.4 — Where a firm item happens
+
+- A firm item's form takes an address, which its card shows, opening the device's maps app
+  (`WEB:SCREENS-F15`, ADR-0025).
+- A new firm item's zone starts as the zone of the stretch its day falls in, from `web/places`'
+  `zoneOf` (`WEB:SCREENS-F22`).
+- The browser tests prove `WEB:SCREENS-F15` and `WEB:SCREENS-F22` by the verification each
+  carries, in all three engines, apart from opening the maps app, which needs a real phone.
+
 #### Milestone Web-2.3 — A firm item's form
 
 - A refused firm item says what is wrong beside the field at fault, in plain words, with the focus
@@ -213,14 +222,6 @@ Each part of a system is named by its address, the system and the part's own nam
 ## Pending
 
 ### Phase 2 — Before a first trip
-
-#### Milestone Web-2.4 — Where a firm item happens
-
-**Waits on:** Milestone Planner-3.2
-
-- Show a firm item's address on its form and its card, as Milestone Planner-3.2 specifies it.
-- Fill in the time zone of a firm item that is not travel, from what Milestone Planner-3.2
-  decides. Do TODO-45.
 
 #### Milestone Web-2.5 — A sheet to print
 

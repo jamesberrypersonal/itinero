@@ -1323,6 +1323,15 @@ fieldset {
   overflow-wrap: anywhere;
 }
 
+/* A firm item's address, which a long press selects, with no connection as with one (WEB:SCREENS-F15). */
+.fixed-address {
+  align-self: flex-start;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 .fixed-when {
   color: var(--text-secondary);
   font-size: 0.8125rem;

@@ -519,25 +519,6 @@ app's screens.
 
 *Releases:* Milestone Web-2.5.
 
-### TODO-45 — Fill in the time zone of a firm item that is not travel
-
-*Tags:* web/screens, web/places
-*Written:* 2026-11-26
-
-*Problem:* A firm item at a time, such as a hike at three, starts with its time zone empty, so the
-traveller chooses a zone by hand for every one.
-
-*Reason:* The zone is filled in from a place the traveller enters (ADR-0019, a place's time zone is
-filled in from a list of places, kept on the phone one country at a time). A firm item of travel
-asks for a place at each end, but any other firm item asks for no place. A beta tester reported it
-on 2026-11-26, in [issue 30](https://github.com/jamesberrypersonal/itinero/issues/30).
-
-*Proposal:* Fill the zone in from the stretch the day falls in, as ADR-0025 decides (a firm item
-may hold an address). Add the requirement to the web app, with the traveller still free to choose
-another zone.
-
-*Releases:* Milestone Web-2.4.
-
 ### TODO-50 — Decide whether a traveller can share a checklist with the trip
 
 *Tags:* planner/checklists, web/screens

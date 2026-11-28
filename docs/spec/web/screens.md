@@ -261,6 +261,14 @@ A field's problem goes once the traveller changes that field. Of the refusals of
 online, `travel-order` is put beside the arrival's time, or its day where the item is all day,
 `stale` is shown as above, and any other is shown below the form, as its message.
 
+A new firm item's zone, travel or not, starts as the zone of the stretches its day falls in
+(`WEB:SCREENS-F22`, ADR-0025). The form takes the day's stretches from the itinerary's `layout`, in
+the day's order, and asks `web/places`' `zoneOf` of each place in turn, until one gives a zone
+(`spec/web/places.md` §4.7). Where none does, the zone starts empty. Whenever the item's date
+changes, the zone is found again, and replaces the zone shown only where it is empty or still the
+one filled in. A town chosen for travel's start replaces it in the same way. A firm item being
+changed keeps its zone.
+
 A firm item's form, travel or not, has a field for its address, of one line, at most 200
 characters, which a line end cannot be typed into (`WEB:SCREENS-F15`). An empty field sends the
 item with no `address`, and the itinerary keeps an address as typed (`PLN:ITINERARY-F12`). A firm
@@ -439,7 +447,8 @@ The screens' tests run in the suite of `apps/web/`, which `spec/web/shell.md` §
 
 - **Unit tests** cover the home page's day, its checklists not yet done before and after the
   traveller's first date, the calendar's order of firm items and bookings, the zones listed for
-  what is typed and the problems found in a time (§4.4, §4.5), the
+  what is typed and the problems found in a time (§4.4, §4.5), the zone a firm item starts with,
+  and the link that opens its address (§4.4), the
   default style, writing dates, finding a country, at positions inside, outside and near the border
   of each of a sample of countries, and the map's size.
 - **Browser tests**, with Playwright, run every verification of `requirements/web/screens.md` that
@@ -580,6 +589,7 @@ and the packages of the trip's parts, which `spec/web/shell.md` §5 lists.
 | [WEB:SCREENS-F19](../../requirements/web/screens.md#^web-screens-f19) | A firm item's form checked before it is sent, each problem beside its field, and the list of zones (§4.4, §4.5). |
 | [WEB:SCREENS-F20](../../requirements/web/screens.md#^web-screens-f20) | The clock of a time's field, and every field's edge and focus (§4.5). |
 | [WEB:SCREENS-F21](../../requirements/web/screens.md#^web-screens-f21) | The name of Starts and ends, and the labels of its start and its end (§4.5). |
+| [WEB:SCREENS-F22](../../requirements/web/screens.md#^web-screens-f22) | A new firm item's zone, from the stretches its day falls in (§4.4). Finding each place's zone is `web/places`. |
 | [PLN-F17](../../requirements/planner/planner.md#^pln-f17) | The library, its templates, saving a checklist as a template, and asking before a delete (§4, §4.10). Keeping the library is `web/trip-store`. |
 | [PLN-F18](../../requirements/planner/planner.md#^pln-f18) | Starting a checklist from a template, ticking, arranging and asking before a delete (§4, §4.10). |
 | [WEB:SCREENS-F10](../../requirements/web/screens.md#^web-screens-f10) | `/name` at the first sign-in, before an invitation is accepted (§4.1, §4.7), and changing the name in the settings (§4.8). |

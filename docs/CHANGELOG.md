@@ -4,6 +4,16 @@ What has been done, newest first. The live work list, `TODO.md`, numbers each pi
 owed, such as TODO-9. An entry that finishes one of those items names it, so a reader can find what
 became of its number. `documentation-system.md` sets the rules.
 
+## 2026-11-28 — TODO-45, a firm item's zone and address
+
+*By:* James Berry, with Claude
+
+A new firm item's zone starts as the zone of the stretch its day falls in, from the town or the
+country the device holds, and the traveller may still choose another (`WEB:SCREENS-F22`, ADR-0025).
+Issue 30 reported it. A firm item's form takes an address, which its card shows, opening Apple Maps
+on an Apple device and Google Maps on any other (`WEB:SCREENS-F15`). This completes Milestone
+Web-2.4.
+
 ## 2026-11-28 — TODO-49, a time that starts and ends says so
 
 *By:* James Berry, with Claude

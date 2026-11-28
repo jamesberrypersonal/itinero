@@ -418,6 +418,23 @@ on a later day. ^web-screens-f21
 > **What does this buy?** A traveller adding a two-day hike finds at once how to give its start and
 > its end, rather than reading the choice as two times on one day (`PLN-F3`).
 
+### WEB:SCREENS-F22 — A new firm item's zone starts as the zone of the stretch its day falls in
+
+A new firm item at a time starts with its zone filled in from the stretches its day falls in, in
+the day's order: the zone of the first whose town the device holds, or whose country has one zone.
+Where none gives a zone, it starts empty. The zone follows the item's date until the traveller
+chooses another, and the traveller is always free to (ADR-0025, a firm item may hold an address). ^web-screens-f22
+
+- **Verification:** on a phone holding Chile's towns, on a trip with Santiago pencilled on 1 and 2
+  December, and Puerto Natales from 3 to 6 December,
+    - add a firm item on 4 December, and confirm its zone starts as America/Punta_Arenas
+    - change its date to 1 December, and confirm its zone becomes America/Santiago
+    - choose Europe/London, change its date to 4 December, and confirm its zone stays Europe/London
+    - add a firm item on 15 December, and confirm its zone starts empty
+
+> **What does this buy?** A traveller adds a hike at three, or a dinner at eight, without saying
+> which zone three o'clock is in (`PLN-F3`, `WEB-F9`).
+
 ---
 
 ## Non-functional requirements
