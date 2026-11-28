@@ -355,6 +355,32 @@ own. Signing out forgets them. ^web-screens-f18
 > the memory, so a traveller reading between two cities would find the tree folded again. The
 > branches hold nothing of the trip but which pages are open, and go with the trips on signing out.
 
+### WEB:SCREENS-F19 — A refused firm item says what is wrong beside the field at fault, in plain words
+
+A firm item's form that cannot be saved says what is wrong beside each field at fault, in the
+colour of an error, in words a traveller would use, and moves the focus to the first of them. Add
+can always be pressed, and says what is missing rather than doing nothing. A time's zone is one the
+time-zone rules name: typing part of a city or a region lists the zones holding it, and a zone typed
+that the rules do not name is refused beside the zone, naming a zone that would do. ^web-screens-f19
+
+- **Verification:** on a phone, on a trip through Chile, add a firm item on 4 December,
+    - press Add with nothing filled in, and confirm the form says beside the name that the item
+      needs one, with the focus there
+    - name it Bus to Valparaíso, at 20:30, in the zone "local", press Add, and confirm the form
+      says beside the zone that "local" is not a time zone, suggesting America/Santiago, with the
+      focus there, and that nothing was added
+    - type "santiago" in the zone, and confirm America/Santiago is listed, and choose it
+    - make it travel within Chile, arriving at 19:00 on the same day, press Add, and confirm the
+      form says beside the arrival's time that it arrives before it leaves, with the focus there
+    - change the arrival to 22:00, press Add, and confirm the bus is on the calendar
+
+> **What does this buy?** On a phone, a traveller sees at once why an item was not added, and where
+> to put it right, instead of a button that seems to do nothing (`PLN-F3`).
+
+> **Why accept only a zone the rules name?** Any other is refused when it is sent. Listing the zones
+> as the traveller types means they need not know how a zone is written, such as America/Santiago
+> for Chile.
+
 ---
 
 ## Non-functional requirements

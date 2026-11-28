@@ -378,7 +378,8 @@ test("PLN-F2, PLN-F3, PLN-F4 — the calendar shows each day's countries, and fi
   await firmForm.locator('input[name="all-day"]').check();
   await firmForm.locator('[data-action="save-firm"]').click();
   await expect(day("2026-06-03").locator(".fixed", { hasText: "Train to Paris" })).toBeVisible();
-  // Travel arriving at 03:00 the day it leaves at 10:00, both Paris time, is refused, with the reason.
+  // Travel arriving at 03:00 the day it leaves at 10:00, both Paris time, is refused, with the reason
+  // beside the arrival (WEB:SCREENS-F19).
   await addFirm("2026-06-06");
   await travel("Back in time", "train", ["FR", "Paris"], ["FR", "Lyon"]);
   await firmForm.locator('input[name="when-time"]').fill("10:00");
@@ -387,7 +388,7 @@ test("PLN-F2, PLN-F3, PLN-F4 — the calendar shows each day's countries, and fi
   await firmForm.locator('input[name="arrive-time"]').fill("03:00");
   await firmForm.locator('input[name="arrive-zone"]').fill(PARIS);
   await firmForm.locator('[data-action="save-firm"]').click();
-  await expect(firmForm.locator(".refused")).toContainText("arrives before it leaves");
+  await expect(firmForm.locator('[data-error="arrive-time-error"]')).toContainText("arrives before it leaves");
   await ana.context.close();
 });
 

@@ -550,7 +550,7 @@ async function dragTo(page: Page, from: ReturnType<Page["locator"]>, to: ReturnT
   await page.mouse.up();
 }
 
-type TripWindow = { itineroStore: { trip(id: string): Promise<{ calendar?: { stretches: { id: string; first: string; last: string }[] }; pages: { pages: { id: string; parent?: string }[] } }> } };
+type TripWindow = { itineroStore: { trip(id: string): Promise<{ calendar?: { stretches: { id: string; first: string; last: string }[]; firm: { id: string }[] }; pages: { pages: { id: string; parent?: string }[] } }> } };
 const held = (page: Page, trip: string) => page.evaluate(async (id) => (await (window as unknown as TripWindow).itineroStore.trip(id))!, trip);
 
 test("WEB:SCREENS-F3 — the calendar shows each day's countries, stretches pencilled, and firm items and bookings apart, only to a traveller granted it", async ({ browser }) => {
@@ -641,6 +641,62 @@ test("WEB:SCREENS-F3 — the calendar shows each day's countries, stretches penc
   await expect(kim.page.locator('[data-screen="calendar"]')).toHaveCount(0);
   await expect(kim.page.getByText("Calendar")).toHaveCount(0);
   for (const t of [ana, sam, kim]) await t.context.close();
+});
+
+test("WEB:SCREENS-F19 — a refused firm item shows each problem beside its field, in plain words, with the focus there", async ({ browser }) => {
+  const ana = await traveller(browser, "Ana", "phone");
+  const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
+  await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
+  await ana.page.locator('[data-date="2026-12-04"] [data-action="add-to-day"]').click();
+  await ana.page.locator('[data-action="add-firm"]').click();
+  const form = ana.page.locator('[data-form="firm"]');
+  const save = form.locator('[data-action="save-firm"]');
+
+  // Add, with nothing filled in, says what is missing beside the name, and moves the focus there.
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(form.locator('input[name="title"]')).toBeFocused();
+  await expect(form.locator('input[name="title"]')).toHaveAttribute("aria-invalid", "true");
+  await expect(form.locator(".field", { has: ana.page.locator('input[name="title"]') })).toContainText("Give the item a name");
+
+  // A zone the rules do not name is refused beside the zone, which takes the focus, and nothing is
+  // sent.
+  await form.locator('input[name="title"]').fill("Bus to Valparaíso");
+  await form.locator('input[name="when-time"]').fill("20:30");
+  const zone = form.locator('input[name="when-zone"]');
+  await zone.fill("local");
+  await save.click();
+  await expect(zone).toBeFocused();
+  await expect(zone).toHaveAttribute("aria-invalid", "true");
+  await expect(form.locator('[data-error="when-zone-error"]')).toHaveText("“local” is not a time zone Itinero knows. Choose one from the list, such as America/Santiago.");
+  await expect(form.locator('input[name="title"]')).not.toHaveAttribute("aria-invalid");
+  expect((await held(ana.page, trip)).calendar!.firm).toHaveLength(0);
+
+  // Typing part of a city lists the zones holding it, and choosing one clears the problem.
+  await zone.fill("santiago");
+  await expect(zone).not.toHaveAttribute("aria-invalid");
+  await form.locator('[role="option"][data-zone="America/Santiago"]').click();
+  await expect(zone).toHaveValue(SANTIAGO);
+  await expect(form.locator('[role="listbox"]')).toHaveCount(0);
+
+  // Travel that arrives before it leaves is refused by the copy held online, beside the arrival.
+  await form.locator('input[name="travel"]').check();
+  await form.locator('select[name="from-country"]').selectOption("CL");
+  await form.locator('select[name="to-country"]').selectOption("CL");
+  await form.locator('input[name="has-arrival"]').check();
+  await form.locator('input[name="arrive-date"]').fill("2026-12-04");
+  await form.locator('input[name="arrive-time"]').fill("19:00");
+  await form.locator('input[name="arrive-zone"]').fill(SANTIAGO);
+  await save.click();
+  await expect(form.locator('input[name="arrive-time"]')).toBeFocused();
+  await expect(form.locator('[data-error="arrive-time-error"]')).toHaveText("It arrives before it leaves. Check both times and their time zones.");
+
+  // Once each problem is put right, the item is added.
+  await form.locator('input[name="arrive-time"]').fill("22:00");
+  await expect(form.locator('[data-error="arrive-time-error"]')).toHaveCount(0);
+  await save.click();
+  await expect(form).toHaveCount(0);
+  await expect(ana.page.locator('[data-date="2026-12-04"] .fixed')).toContainText("Bus to Valparaíso");
 });
 
 test("WEB:SCREENS-F6, WEB:SCREENS-F8, ACC-F9 — an admin manages the members and their access, every traveller sees who is on the trip, a move asks first, and removing a traveller asks first", async ({ browser }) => {

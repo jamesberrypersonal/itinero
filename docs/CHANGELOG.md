@@ -4,6 +4,16 @@ What has been done, newest first. The live work list, `TODO.md`, numbers each pi
 owed, such as TODO-9. An entry that finishes one of those items names it, so a reader can find what
 became of its number. `documentation-system.md` sets the rules.
 
+## 2026-11-28 — TODO-46, a refused firm item says what is wrong beside the field at fault
+
+*By:* James Berry, with Claude
+
+A firm item's form is checked before it is sent, and says what is wrong beside each field at fault,
+in the colour of an error and in a traveller's words, with the focus moved there
+(`WEB:SCREENS-F19`). Add can always be pressed, and says what is missing. A time's zone is one the
+rules name: typing part of a city or a region lists the zones holding it, and any other zone is
+refused beside the field, naming one that would do. Issue 31 reported it.
+
 ## 2026-11-27 — TODO-44, the tree keeps open the branches a traveller opened
 
 *By:* James Berry, with Claude

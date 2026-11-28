@@ -17,6 +17,12 @@ Each part of a system is named by its address, the system and the part's own nam
 
 ### Phase 2 — Before a first trip
 
+#### Milestone Web-2.3 — A firm item's form
+
+- A refused firm item says what is wrong beside the field at fault, in plain words, with the focus
+  there, and a time's zone is chosen from those the rules name (`WEB:SCREENS-F19`).
+- The browser tests prove `WEB:SCREENS-F19` by the verification it carries, in all three engines.
+
 #### Milestone Web-2.2 — Moving through the pages
 
 - A page dragged in the tree goes before, after or beneath the page it is dropped on, by where on
@@ -205,7 +211,6 @@ Each part of a system is named by its address, the system and the part's own nam
 
 #### Milestone Web-2.3 — A firm item's form
 
-- Show a refused firm item's error beside the field at fault, in plain words. Do TODO-46.
 - Make the time field's clock easy to see, in each of the three engines. Do TODO-47.
 - Name the choice of a start and an end for what it does, and label both. Do TODO-49.
 

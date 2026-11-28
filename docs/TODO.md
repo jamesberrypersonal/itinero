@@ -538,25 +538,6 @@ another zone.
 
 *Releases:* Milestone Web-2.4.
 
-### TODO-46 — Show a refused firm item's error beside the field at fault, in plain words
-
-*Tags:* web/screens, shared/trip-time
-*Written:* 2026-11-26
-
-*Problem:* A firm item with a zone that does not exist, such as `local`, is refused with a faint
-line at the foot of the form, worded as trip-time words it, so on a phone the button seems to do
-nothing.
-
-*Reason:* The form shows trip-time's refusal as it is, below every field: "The time zone local is
-not one the time-zone rules name." The zone field takes any text, and the Add button, dimmed while
-the title is empty, does not say what is missing. A beta tester reported it on 2026-11-26, in
-[issue 31](https://github.com/jamesberrypersonal/itinero/issues/31).
-
-*Proposal:* Show each refusal beside its field, in the error colour, and move the focus there, with
-words a traveller would use. Decide whether the zone field accepts only a zone from its suggestions.
-
-*Releases:* Milestone Web-2.3.
-
 ### TODO-47 — Make the time field's clock easy to see
 
 *Tags:* web/screens
