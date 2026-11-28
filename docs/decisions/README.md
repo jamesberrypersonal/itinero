@@ -50,6 +50,7 @@ keeps:
 | [0023](0023-continuous-integration-runs-on-each-pull-request-and-each-push-to-main.md) | Continuous integration runs on each pull request and each push to main | workspace | Accepted |
 | [0024](0024-checklists-are-each-travellers-own.md) | A traveller's checklists are their own, and start from templates kept outside any trip | planner, access | Accepted |
 | [0025](0025-a-firm-item-may-hold-an-address.md) | A firm item may hold an address, kept as written, and takes its time zone from the stretch | planner, web | Accepted |
+| [0026](0026-continuous-integration-runs-the-browser-tests-in-one-engine-and-all-three-by-hand.md) | Continuous integration runs the browser tests in one engine, and all three by hand | workspace | Accepted |
 
 ## By subject
 
@@ -64,6 +65,7 @@ keeps:
 | [0020](0020-a-milestone-names-what-it-waits-on.md) | A milestone names the milestones of other systems it waits on | Accepted |
 | [0022](0022-each-tree-index-defines-its-shared-words.md) | Each tree's index defines the words its documents share | Accepted |
 | [0023](0023-continuous-integration-runs-on-each-pull-request-and-each-push-to-main.md) | Continuous integration runs on each pull request and each push to main | Accepted |
+| [0026](0026-continuous-integration-runs-the-browser-tests-in-one-engine-and-all-three-by-hand.md) | Continuous integration runs the browser tests in one engine, and all three by hand | Accepted |
 
 ### planner
 

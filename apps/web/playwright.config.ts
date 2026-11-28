@@ -16,15 +16,15 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   // A failed test keeps its trace and a screenshot in test-results/, which CI uploads.
   use: { actionTimeout: 15_000, trace: "retain-on-failure", screenshot: "only-on-failure" },
-  // The timing tests, of WEB:SHELL-NFR1 and BKG:LIST-NFR2, run once every other test has
-  // finished, one engine at a time and one test at a time, so that no other test shares the
-  // machine while they measure.
+  // The timing tests, of WEB:SHELL-NFR1, WEB:SCREENS-NFR1, BKG-NFR1 and BKG:LIST-NFR2, run once
+  // every other test has finished, one engine at a time and one test at a time, so that no other
+  // test shares the machine while they measure.
   projects: [
-    { name: "chromium", testIgnore: "timing.spec.ts", use: { ...devices["Desktop Chrome"] } },
-    { name: "webkit", testIgnore: "timing.spec.ts", use: { ...devices["Desktop Safari"] } },
-    { name: "firefox", testIgnore: "timing.spec.ts", use: { ...devices["Desktop Firefox"] } },
-    { name: "timing-chromium", testMatch: "timing.spec.ts", fullyParallel: false, dependencies: ["chromium", "webkit", "firefox"], use: { ...devices["Desktop Chrome"] } },
-    { name: "timing-webkit", testMatch: "timing.spec.ts", fullyParallel: false, dependencies: ["timing-chromium"], use: { ...devices["Desktop Safari"] } },
-    { name: "timing-firefox", testMatch: "timing.spec.ts", fullyParallel: false, dependencies: ["timing-webkit"], use: { ...devices["Desktop Firefox"] } },
+    { name: "chromium", testIgnore: "timing*.spec.ts", use: { ...devices["Desktop Chrome"] } },
+    { name: "webkit", testIgnore: "timing*.spec.ts", use: { ...devices["Desktop Safari"] } },
+    { name: "firefox", testIgnore: "timing*.spec.ts", use: { ...devices["Desktop Firefox"] } },
+    { name: "timing-chromium", testMatch: "timing*.spec.ts", workers: 1, dependencies: ["chromium", "webkit", "firefox"], use: { ...devices["Desktop Chrome"] } },
+    { name: "timing-webkit", testMatch: "timing*.spec.ts", workers: 1, dependencies: ["timing-chromium"], use: { ...devices["Desktop Safari"] } },
+    { name: "timing-firefox", testMatch: "timing*.spec.ts", workers: 1, dependencies: ["timing-webkit"], use: { ...devices["Desktop Firefox"] } },
   ],
 });

@@ -11,6 +11,7 @@
     "build-rules": "node scripts/build-rules.ts",
     "dev": "vite",
     "test": "tsc --project . && tsc --project tsconfig.sw.json && node --test \"test/unit/**/*.test.ts\" && playwright test",
+    "test-chromium": "tsc --project . && tsc --project tsconfig.sw.json && node --test \"test/unit/**/*.test.ts\" && playwright test --project chromium",
     "test:unit": "node --test \"test/unit/**/*.test.ts\"",
     "test:browser": "playwright test",
     "build-places": "node scripts/build-places.ts",

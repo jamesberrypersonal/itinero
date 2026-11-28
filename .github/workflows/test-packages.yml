@@ -1,4 +1,6 @@
-# Runs the test suite of every package in the npm workspace (docs/spec/shared/trip-time.md §4.12).
+# Runs the test suite of every package in the npm workspace (docs/spec/shared/trip-time.md §4.12),
+# with the web app's browser tests in Chromium alone and without its timing tests (ADR-0026). The
+# workflow test-browsers runs the web app's whole suite, when started by hand.
 name: test-packages
 
 # Runs on each pull request, and each push to main (ADR-0023). A push to another branch is checked
@@ -22,11 +24,14 @@ jobs:
       - name: Install the workspace
         run: npm ci
 
-      - name: Install the browsers of the web app's tests
-        run: npx playwright install --with-deps chromium webkit firefox
+      - name: Install the browser of the web app's tests
+        run: npx playwright install --with-deps chromium
 
-      - name: Test every package
-        run: npm test
+      - name: Test every package but the web app
+        run: npm test --workspace packages --workspace services/online
+
+      - name: Test the web app, in Chromium
+        run: npm run test-chromium --workspace @itinero/web
 
       # The trace and screenshot of each browser test that failed, to open with
       # `npx playwright show-trace`.

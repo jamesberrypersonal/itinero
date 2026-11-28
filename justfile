@@ -40,6 +40,10 @@ test-online:
 test-web:
     @npm test --workspace @itinero/web
 
+# Run the unit tests of @itinero/web, then its browser tests in Chromium alone, as test-packages does (ADR-0026).
+test-web-chromium:
+    @npm run test-chromium --workspace @itinero/web
+
 # Write the skeleton documents and index rows for a new component.
 new-component *args:
     @cargo run --release --quiet --package doc-scaffold -- component "$@"

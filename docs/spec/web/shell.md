@@ -200,7 +200,10 @@ online.
 ### 4.5 The test suite
 
 The suite runs with `npm test` in `apps/web/`, and the recipe `just test-web` runs it from anywhere
-in the repository. It covers all four of the web app's components.
+in the repository. It covers all four of the web app's components. The workflow `test-packages`
+runs its unit tests, and its browser tests in Chromium alone, on each pull request and each push to
+`main`. The workflow `test-browsers`, started by hand, runs the whole suite (ADR-0026, continuous
+integration runs the browser tests in one engine, and all three by hand).
 
 - **Unit tests**, with Node's built-in test runner, cover choosing the newer rules file,
   `suggestInstall`, and the build of §4.6: the files a version lists, its name, `/sw.js`, and both
