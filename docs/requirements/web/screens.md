@@ -402,6 +402,22 @@ it is drawn on, in the device's light and dark settings alike. ^web-screens-f20
 > **Why Firefox's own clock?** Firefox draws a clock of its own inside the field, which no style
 > reaches. Drawing a second would show two, so the screens draw theirs only in the other engines.
 
+### WEB:SCREENS-F21 — A time that starts and ends says so, and labels its start and its end
+
+The choice of a time with a start and an end is named Starts and ends. Chosen, it shows the start's
+date and time under the label Starts, and the end's under the label Ends, and says the end may be
+on a later day. ^web-screens-f21
+
+- **Verification:** on a phone, on a trip through Chile, add a firm item on 4 December,
+    - confirm its choices of time are At a time, At about, In the, and Starts and ends
+    - choose Starts and ends, and confirm it shows a date and a time labelled Starts and another
+      labelled Ends, both dates 4 December, and says the end may be on a later day
+    - add a hike starting at 06:30 on 4 December and ending at 20:00 on 5 December, and confirm the
+      calendar shows it on both days
+
+> **What does this buy?** A traveller adding a two-day hike finds at once how to give its start and
+> its end, rather than reading the choice as two times on one day (`PLN-F3`).
+
 ---
 
 ## Non-functional requirements

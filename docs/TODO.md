@@ -538,23 +538,6 @@ another zone.
 
 *Releases:* Milestone Web-2.4.
 
-### TODO-49 — Make clear that a firm item between two times can span days
-
-*Tags:* web/screens
-*Written:* 2026-11-26
-
-*Problem:* The "Between" choice of a firm item's form takes a start and an end on any two dates, but
-its name reads as two times on one day.
-
-*Reason:* The form names each precision as trip-time does. A beta tester, wanting a start and an end
-for a two-day hike, did not find that "Between" gives them, in
-[issue 34](https://github.com/jamesberrypersonal/itinero/issues/34).
-
-*Proposal:* Name the choice for what it does, such as "From … to …", and label its two dates and
-times as the start and the end.
-
-*Releases:* Milestone Web-2.3.
-
 ### TODO-50 — Decide whether a traveller can share a checklist with the trip
 
 *Tags:* planner/checklists, web/screens

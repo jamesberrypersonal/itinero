@@ -4,6 +4,14 @@ What has been done, newest first. The live work list, `TODO.md`, numbers each pi
 owed, such as TODO-9. An entry that finishes one of those items names it, so a reader can find what
 became of its number. `documentation-system.md` sets the rules.
 
+## 2026-11-28 — TODO-49, a time that starts and ends says so
+
+*By:* James Berry, with Claude
+
+The choice once named Between is named Starts and ends, and shows its start and its end each under
+a label of its own, saying the end may be on a later day (`WEB:SCREENS-F21`). A traveller adding a
+two-day hike finds it at once. Issue 34 reported it. This completes Milestone Web-2.3.
+
 ## 2026-11-28 — TODO-47, a time field's clock is easy to see
 
 *By:* James Berry, with Claude

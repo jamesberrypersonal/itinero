@@ -23,8 +23,10 @@ Each part of a system is named by its address, the system and the part's own nam
   there, and a time's zone is chosen from those the rules name (`WEB:SCREENS-F19`).
 - A time field shows its clock, and every field its edge and its focus, at a contrast of at least
   3:1, in light and dark (`WEB:SCREENS-F20`).
-- The browser tests prove `WEB:SCREENS-F19` and `WEB:SCREENS-F20` by the verification each
-  carries, in all three engines.
+- The choice of a time with a start and an end is named Starts and ends, and labels its start and
+  its end (`WEB:SCREENS-F21`).
+- The browser tests prove `WEB:SCREENS-F19`, `WEB:SCREENS-F20` and `WEB:SCREENS-F21` by the
+  verification each carries, in all three engines.
 
 #### Milestone Web-2.2 — Moving through the pages
 
@@ -211,10 +213,6 @@ Each part of a system is named by its address, the system and the part's own nam
 ## Pending
 
 ### Phase 2 — Before a first trip
-
-#### Milestone Web-2.3 — A firm item's form
-
-- Name the choice of a start and an end for what it does, and label both. Do TODO-49.
 
 #### Milestone Web-2.4 — Where a firm item happens
 

@@ -294,7 +294,11 @@ one in the graveyard, is shown as Not available, without its title (`ACC-F8`).
 
 Adding a booking asks first for its kind, then shows that kind's form (`BKG-F1`). The booking names,
 to start, only the traveller adding it. They choose any others from the copy's members. A time asks
-for its precision, its date, its clock times and its time zone. The zone is filled in from
+for its precision, its date, its clock times and its time zone. The precisions are named At a time,
+At about, In the, Starts and ends, On the date and Time to be decided, for trip-time's `exact`,
+`approx`, `part`, `window`, `date` and `tbd`. A firm item's time offers the first four. Starts and
+ends shows its start's date and time under the label Starts, and its end's under Ends, with the
+end's date starting as the start's, and says the end may be on a later day (`WEB:SCREENS-F21`). The zone is filled in from
 `web/places`, the component that knows the time zone of each airport and town the device holds: from
 an airport's code for a flight, and from the town typed for a journey's ends, a stay or an activity,
 which `towns` suggests as the traveller types. The traveller can choose another zone from
@@ -575,6 +579,7 @@ and the packages of the trip's parts, which `spec/web/shell.md` §5 lists.
 | [WEB:SCREENS-F18](../../requirements/web/screens.md#^web-screens-f18) | The open branches kept for each trip, and deleted on signing out (§4.6, §5.2). |
 | [WEB:SCREENS-F19](../../requirements/web/screens.md#^web-screens-f19) | A firm item's form checked before it is sent, each problem beside its field, and the list of zones (§4.4, §4.5). |
 | [WEB:SCREENS-F20](../../requirements/web/screens.md#^web-screens-f20) | The clock of a time's field, and every field's edge and focus (§4.5). |
+| [WEB:SCREENS-F21](../../requirements/web/screens.md#^web-screens-f21) | The name of Starts and ends, and the labels of its start and its end (§4.5). |
 | [PLN-F17](../../requirements/planner/planner.md#^pln-f17) | The library, its templates, saving a checklist as a template, and asking before a delete (§4, §4.10). Keeping the library is `web/trip-store`. |
 | [PLN-F18](../../requirements/planner/planner.md#^pln-f18) | Starting a checklist from a template, ticking, arranging and asking before a delete (§4, §4.10). |
 | [WEB:SCREENS-F10](../../requirements/web/screens.md#^web-screens-f10) | `/name` at the first sign-in, before an invitation is accepted (§4.1, §4.7), and changing the name in the settings (§4.8). |

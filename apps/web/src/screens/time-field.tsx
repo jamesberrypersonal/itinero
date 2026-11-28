@@ -18,7 +18,7 @@ const KINDS: { kind: TripTime["kind"]; words: string }[] = [
   { kind: "exact", words: "At a time" },
   { kind: "approx", words: "At about" },
   { kind: "part", words: "In the" },
-  { kind: "window", words: "Between" },
+  { kind: "window", words: "Starts and ends" },
   { kind: "date", words: "On the date" },
   { kind: "tbd", words: "Time to be decided" },
 ];
@@ -155,6 +155,10 @@ export function TimeField({
 }) {
   const set = (patch: Partial<TimeDraft>) => onChange({ ...value, ...patch });
   const ids = { date: `${name}-date-error`, time: `${name}-time-error`, endTime: `${name}-end-time-error` };
+  // A time that starts and ends names its two dates and times as its start and its end, which may
+  // be on a later day (§4.5, WEB:SCREENS-F21).
+  const span = value.kind === "window";
+  const [onDate, atTime] = span ? ["starts on", "starts at"] : ["date", "time"];
   return (
     <fieldset class="time-field" data-time={name}>
       <legend class="field-label">{label}</legend>
@@ -165,11 +169,12 @@ export function TimeField({
           </option>
         ))}
       </select>
+      {span ? <span class="time-part-label">Starts</span> : null}
       <div class="field-pair">
-        <input aria-label={`${label}: date`} type="date" name={`${name}-date`} value={value.date} onInput={(e) => set({ date: e.currentTarget.value })} required {...fault(ids.date, errors.date)} />
+        <input aria-label={`${label}: ${onDate}`} type="date" name={`${name}-date`} value={value.date} onInput={(e) => set({ date: e.currentTarget.value })} required {...fault(ids.date, errors.date)} />
         {value.kind === "exact" || value.kind === "approx" || value.kind === "window" ? (
           <Clock>
-            <input aria-label={`${label}: time`} type="time" name={`${name}-time`} value={value.time} onInput={(e) => set({ time: e.currentTarget.value })} required {...fault(ids.time, errors.time)} />
+            <input aria-label={`${label}: ${atTime}`} type="time" name={`${name}-time`} value={value.time} onInput={(e) => set({ time: e.currentTarget.value })} required {...fault(ids.time, errors.time)} />
           </Clock>
         ) : null}
         {value.kind === "part" ? (
@@ -184,14 +189,16 @@ export function TimeField({
       </div>
       <Problem id={ids.date} words={errors.date} />
       <Problem id={ids.time} words={errors.time} />
-      {value.kind === "window" ? (
+      {span ? (
         <>
+          <span class="time-part-label">Ends</span>
           <div class="field-pair">
-            <input aria-label={`${label}: until date`} type="date" name={`${name}-end-date`} value={value.endDate || value.date} onInput={(e) => set({ endDate: e.currentTarget.value })} />
+            <input aria-label={`${label}: ends on`} type="date" name={`${name}-end-date`} value={value.endDate || value.date} onInput={(e) => set({ endDate: e.currentTarget.value })} />
             <Clock>
-              <input aria-label={`${label}: until time`} type="time" name={`${name}-end-time`} value={value.endTime} onInput={(e) => set({ endTime: e.currentTarget.value })} required {...fault(ids.endTime, errors.endTime)} />
+              <input aria-label={`${label}: ends at`} type="time" name={`${name}-end-time`} value={value.endTime} onInput={(e) => set({ endTime: e.currentTarget.value })} required {...fault(ids.endTime, errors.endTime)} />
             </Clock>
           </div>
+          <span class="field-hint">It may end on a later day, such as the second day of a hike.</span>
           <Problem id={ids.endTime} words={errors.endTime} />
         </>
       ) : null}

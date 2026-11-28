@@ -511,6 +511,14 @@ fieldset {
   gap: 0.5rem;
 }
 
+/* The start and the end of a time that starts and ends (WEB:SCREENS-F21). */
+.time-part-label {
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
 .check {
   display: flex;
   align-items: center;

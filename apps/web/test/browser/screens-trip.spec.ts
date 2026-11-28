@@ -550,7 +550,7 @@ async function dragTo(page: Page, from: ReturnType<Page["locator"]>, to: ReturnT
   await page.mouse.up();
 }
 
-type TripWindow = { itineroStore: { trip(id: string): Promise<{ calendar?: { stretches: { id: string; first: string; last: string }[]; firm: { id: string }[] }; pages: { pages: { id: string; parent?: string }[] } }> } };
+type TripWindow = { itineroStore: { trip(id: string): Promise<{ calendar?: { stretches: { id: string; first: string; last: string }[]; firm: { id: string; title: string; when: unknown }[] }; pages: { pages: { id: string; parent?: string }[] } }> } };
 const held = (page: Page, trip: string) => page.evaluate(async (id) => (await (window as unknown as TripWindow).itineroStore.trip(id))!, trip);
 
 test("WEB:SCREENS-F3 — the calendar shows each day's countries, stretches pencilled, and firm items and bookings apart, only to a traveller granted it", async ({ browser }) => {
@@ -697,6 +697,36 @@ test("WEB:SCREENS-F19 — a refused firm item shows each problem beside its fiel
   await save.click();
   await expect(form).toHaveCount(0);
   await expect(ana.page.locator('[data-date="2026-12-04"] .fixed')).toContainText("Bus to Valparaíso");
+});
+
+test("WEB:SCREENS-F21 — a firm item that starts and ends says so, and labels its start and its end, which may be on a later day", async ({ browser }) => {
+  const ana = await traveller(browser, "Ana", "phone");
+  const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
+  await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
+  await ana.page.locator('[data-date="2026-12-04"] [data-action="add-to-day"]').click();
+  await ana.page.locator('[data-action="add-firm"]').click();
+  const form = ana.page.locator('[data-form="firm"]');
+
+  // The choice is named for what it does, and shows a start and an end, each labelled.
+  const kind = form.locator('select[name="when-kind"]');
+  await expect(kind.locator("option")).toHaveText(["At a time", "At about", "In the", "Starts and ends"]);
+  await kind.selectOption({ label: "Starts and ends" });
+  await expect(form.locator(".time-part-label")).toHaveText(["Starts", "Ends"]);
+  await expect(form.getByLabel("When: starts on")).toHaveValue("2026-12-04");
+  await expect(form.getByLabel("When: ends on")).toHaveValue("2026-12-04");
+  await expect(form).toContainText("It may end on a later day");
+
+  // A two-day hike, from 06:30 on 4 December to 20:00 on 5 December, shows on both days.
+  await form.locator('input[name="title"]').fill("W trek, first two days");
+  await form.getByLabel("When: starts at").fill("06:30");
+  await form.getByLabel("When: ends on").fill("2026-12-05");
+  await form.getByLabel("When: ends at").fill("20:00");
+  await form.locator('input[name="when-zone"]').fill(PUNTA_ARENAS);
+  await form.locator('[data-action="save-firm"]').click();
+  await expect(form).toHaveCount(0);
+  expect((await held(ana.page, trip)).calendar!.firm[0]!.when).toMatchObject({ kind: "window", date: "2026-12-04", from: { time: "06:30" }, endDate: "2026-12-05", to: { time: "20:00" } });
+  await expect(ana.page.locator('[data-date="2026-12-04"] .fixed')).toContainText("W trek, first two days");
+  await expect(ana.page.locator('[data-date="2026-12-05"] .fixed')).toContainText("W trek, first two days");
 });
 
 /** The contrast of two colours as the browser computes them, from 1 to 21 (WCAG 2.2). */
