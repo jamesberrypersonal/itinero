@@ -4,6 +4,15 @@ What has been done, newest first. The live work list, `TODO.md`, numbers each pi
 owed, such as TODO-9. An entry that finishes one of those items names it, so a reader can find what
 became of its number. `documentation-system.md` sets the rules.
 
+## 2026-11-28 — TODO-47, a time field's clock is easy to see
+
+*By:* James Berry, with Claude
+
+Every field that takes a clock time shows a clock at its right, in the accent colour, and every
+field shows its edge and its focus, each at a contrast of at least 3:1, in light and in dark
+(`WEB:SCREENS-F20`). In Chromium the clock still opens its picker. Firefox keeps the clock it
+draws itself. Issue 32 reported it.
+
 ## 2026-11-28 — TODO-46, a refused firm item says what is wrong beside the field at fault
 
 *By:* James Berry, with Claude

@@ -303,7 +303,17 @@ city or a region, in any case and with spaces for underscores, lists at most six
 `zoneNames` holding every word typed: first those whose city, after the last slash, starts with
 what was typed, then the rest, in byte order. The list is the web app's own, not the browser's,
 which offers nothing as a traveller types on an iPhone, and the arrow keys and Enter choose from it
-(`WEB:SCREENS-F19`). A firm item's times on the calendar are filled in in the same way. The form sends
+(`WEB:SCREENS-F19`).
+
+Every field that takes a clock time draws a clock at its right, 20 pixels wide, in the accent
+colour (`WEB:SCREENS-F20`). In Chromium, the browser's own clock is laid over it, unseen, so a tap
+on the clock opens Chromium's picker, and a date's calendar is drawn in the accent colour too.
+WebKit draws no clock, and on an iPhone the whole field opens the picker. Firefox draws a clock of
+its own that no style reaches, so the screens draw none there, which a style kept to Firefox, by
+`@supports (-moz-appearance: none)`, decides. Every field's edge is a line of 1 pixel in
+`--field-edge`, `#7c7c80` in light and `#76767c` in dark, at least 3:1 against the surface and the
+page. A field with the focus, however it took it, shows a ring of 2 pixels in the accent colour,
+and Safari's dates and times start at the left of their field rather than its middle. A firm item's times on the calendar are filled in in the same way. The form sends
 an `add`, or a `change` with the revision the screen was opened from, as the bookings'
 `changeToText` writes it. A `stale` refusal shows the booking as it now stands, from
 `details.booking`, beside the traveller's own, to start again from (`BKG-F5`).
@@ -564,6 +574,7 @@ and the packages of the trip's parts, which `spec/web/shell.md` §5 lists.
 | [WEB:SCREENS-F17](../../requirements/web/screens.md#^web-screens-f17) | Pages beneath, and Previous and Next, under a page's text, from the copy's tree (§4.6). |
 | [WEB:SCREENS-F18](../../requirements/web/screens.md#^web-screens-f18) | The open branches kept for each trip, and deleted on signing out (§4.6, §5.2). |
 | [WEB:SCREENS-F19](../../requirements/web/screens.md#^web-screens-f19) | A firm item's form checked before it is sent, each problem beside its field, and the list of zones (§4.4, §4.5). |
+| [WEB:SCREENS-F20](../../requirements/web/screens.md#^web-screens-f20) | The clock of a time's field, and every field's edge and focus (§4.5). |
 | [PLN-F17](../../requirements/planner/planner.md#^pln-f17) | The library, its templates, saving a checklist as a template, and asking before a delete (§4, §4.10). Keeping the library is `web/trip-store`. |
 | [PLN-F18](../../requirements/planner/planner.md#^pln-f18) | Starting a checklist from a template, ticking, arranging and asking before a delete (§4, §4.10). |
 | [WEB:SCREENS-F10](../../requirements/web/screens.md#^web-screens-f10) | `/name` at the first sign-in, before an invitation is accepted (§4.1, §4.7), and changing the name in the settings (§4.8). |

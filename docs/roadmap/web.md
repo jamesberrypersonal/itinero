@@ -21,7 +21,10 @@ Each part of a system is named by its address, the system and the part's own nam
 
 - A refused firm item says what is wrong beside the field at fault, in plain words, with the focus
   there, and a time's zone is chosen from those the rules name (`WEB:SCREENS-F19`).
-- The browser tests prove `WEB:SCREENS-F19` by the verification it carries, in all three engines.
+- A time field shows its clock, and every field its edge and its focus, at a contrast of at least
+  3:1, in light and dark (`WEB:SCREENS-F20`).
+- The browser tests prove `WEB:SCREENS-F19` and `WEB:SCREENS-F20` by the verification each
+  carries, in all three engines.
 
 #### Milestone Web-2.2 — Moving through the pages
 
@@ -211,7 +214,6 @@ Each part of a system is named by its address, the system and the part's own nam
 
 #### Milestone Web-2.3 — A firm item's form
 
-- Make the time field's clock easy to see, in each of the three engines. Do TODO-47.
 - Name the choice of a start and an end for what it does, and label both. Do TODO-49.
 
 #### Milestone Web-2.4 — Where a firm item happens

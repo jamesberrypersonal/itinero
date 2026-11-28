@@ -381,6 +381,27 @@ that the rules do not name is refused beside the zone, naming a zone that would 
 > as the traveller types means they need not know how a zone is written, such as America/Santiago
 > for Chile.
 
+### WEB:SCREENS-F20 — A time field shows its clock, and every field its edge and its focus, clearly
+
+Every field that takes a clock time shows a clock at its right, which opens the browser's picker
+where the browser has one. Every field shows its edge, and shows when it has the focus. The clock,
+each edge and the focus each stand out by a contrast of at least 3:1 from the field and from what
+it is drawn on, in the device's light and dark settings alike. ^web-screens-f20
+
+- **Verification:** on a phone, in each of Chromium, WebKit and Firefox, in light and in dark, open
+  the form of a firm item between two times,
+    - confirm each time's field shows one clock at its right, at a contrast of at least 3:1 with
+      the field
+    - confirm the name's, the date's, a time's and the zone's fields each show an edge at a
+      contrast of at least 3:1 with the field and with the form
+    - put the focus in each, and confirm it shows, at a contrast of at least 3:1 with the field
+
+> **What does this buy?** A traveller sees at once that a time can be picked rather than typed, and
+> where each field starts and ends, on a dark screen as on a light one (`PLN-F3`).
+
+> **Why Firefox's own clock?** Firefox draws a clock of its own inside the field, which no style
+> reaches. Drawing a second would show two, so the screens draw theirs only in the other engines.
+
 ---
 
 ## Non-functional requirements

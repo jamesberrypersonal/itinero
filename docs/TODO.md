@@ -538,23 +538,6 @@ another zone.
 
 *Releases:* Milestone Web-2.4.
 
-### TODO-47 — Make the time field's clock easy to see
-
-*Tags:* web/screens
-*Written:* 2026-11-26
-
-*Problem:* The clock that opens the time picker, at the right of a time field, is small and faint on
-the dark background, so a traveller can miss that it is there.
-
-*Reason:* The screens leave the browser's own time field as it draws it, and its icon follows the
-page's `color-scheme`. A beta tester reported it on 2026-11-26, in
-[issue 32](https://github.com/jamesberrypersonal/itinero/issues/32).
-
-*Proposal:* Draw the clock in a colour that meets the contrast the rest of the screens keep, and
-give the field a clear border and focus. Check it in each of the three engines.
-
-*Releases:* Milestone Web-2.3.
-
 ### TODO-49 — Make clear that a firm item between two times can span days
 
 *Tags:* web/screens

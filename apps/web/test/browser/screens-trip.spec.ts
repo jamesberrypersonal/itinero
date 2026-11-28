@@ -699,6 +699,72 @@ test("WEB:SCREENS-F19 — a refused firm item shows each problem beside its fiel
   await expect(ana.page.locator('[data-date="2026-12-04"] .fixed')).toContainText("Bus to Valparaíso");
 });
 
+/** The contrast of two colours as the browser computes them, from 1 to 21 (WCAG 2.2). */
+function contrast(a: string, b: string): number {
+  const light = (colour: string) => {
+    const [r, g, b] = colour.match(/[\d.]+/g)!.slice(0, 3).map((part) => Number(part) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const [high, low] = [light(a), light(b)].sort((x, y) => y - x);
+  return (high! + 0.05) / (low! + 0.05);
+}
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`WEB:SCREENS-F20 — a time field shows its clock, and every field its edge and its focus, clearly, in ${scheme}`, async ({ browser }, info) => {
+    const ana = await traveller(browser, "Ana", "phone", { colorScheme: scheme });
+    const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
+    await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
+    await ana.page.locator('[data-date="2026-12-04"] [data-action="add-to-day"]').click();
+    await ana.page.locator('[data-action="add-firm"]').click();
+    const form = ana.page.locator('[data-form="firm"]');
+    await form.locator('select[name="when-kind"]').selectOption("window");
+    await form.locator('input[name="title"]').fill("Hike to the towers");
+
+    const looks = (name: string) =>
+      form.locator(`input[name="${name}"]`).evaluate((input) => {
+        const field = getComputedStyle(input);
+        const clock = input.parentElement!.classList.contains("clock-input") ? getComputedStyle(input.parentElement!, "::after") : undefined;
+        const box = input.getBoundingClientRect();
+        return {
+          surface: getComputedStyle(input.closest(".dialog, .sheet, .screen") ?? document.body).backgroundColor,
+          background: field.backgroundColor,
+          edge: field.boxShadow,
+          outline: `${field.outlineStyle} ${field.outlineColor}`,
+          clock: clock && { drawn: clock.content !== "none", colour: clock.backgroundColor, mask: clock.maskImage || clock.getPropertyValue("-webkit-mask-image"), width: clock.width, right: box.right },
+        };
+      });
+
+    // Each clock time's field draws a clock, which stands out from the field by at least 3:1.
+    // Firefox keeps its own clock, which no style reaches, and draws none.
+    for (const name of ["when-time", "when-end-time"]) {
+      const seen = await looks(name);
+      expect(seen.clock, name).toBeDefined();
+      if (engine === "firefox") {
+        expect(seen.clock!.drawn).toBe(false);
+        continue;
+      }
+      expect(seen.clock!.drawn).toBe(true);
+      expect(seen.clock!.mask).toContain("svg");
+      expect(seen.clock!.width).toBe("20px");
+      expect(contrast(seen.clock!.colour, seen.background)).toBeGreaterThanOrEqual(3);
+    }
+
+    // Every field's edge stands out from the field and from what it is drawn on, and its focus shows.
+    for (const name of ["title", "when-date", "when-time", "when-zone"]) {
+      const seen = await looks(name);
+      expect(contrast(seen.edge, seen.background), name).toBeGreaterThanOrEqual(3);
+      expect(contrast(seen.edge, seen.surface), name).toBeGreaterThanOrEqual(3);
+      await form.locator(`input[name="${name}"]`).focus();
+      const focused = await looks(name);
+      expect(focused.outline.startsWith("solid"), name).toBe(true);
+      expect(contrast(focused.outline, seen.background), name).toBeGreaterThanOrEqual(3);
+    }
+
+    await form.locator('input[name="when-time"]').fill("09:00");
+    await form.screenshot({ path: info.outputPath(`firm-form-${scheme}.png`) });
+  });
+}
+
 test("WEB:SCREENS-F6, WEB:SCREENS-F8, ACC-F9 — an admin manages the members and their access, every traveller sees who is on the trip, a move asks first, and removing a traveller asks first", async ({ browser }) => {
   const ana = await traveller(browser, "Ana", "computer");
   const sam = await traveller(browser, "Sam", "phone");

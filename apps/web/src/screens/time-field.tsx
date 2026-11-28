@@ -3,6 +3,7 @@
 // the place, and the traveller may choose another from trip-time's zones (WEB-F9). What went wrong
 // with a part is shown beside it (WEB:SCREENS-F19).
 
+import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { PartOfDay, TripTime } from "@itinero/trip-time";
 import { EXAMPLE_ZONE, knownZone, matchZones, type TimeDraft, type TimePart } from "./time-draft.ts";
@@ -126,6 +127,15 @@ function ZoneField({ label, name, value, onChange, error }: { label: string; nam
   );
 }
 
+/**
+ * A clock time's input, with a clock drawn at its right by the web app, so a traveller sees it
+ * takes a time (§4.5, WEB:SCREENS-F20). Chromium's own clock lies over it, unseen, and still opens
+ * its picker. Firefox keeps the clock it draws itself.
+ */
+function Clock({ children }: { children: ComponentChildren }) {
+  return <span class="clock-input">{children}</span>;
+}
+
 export function TimeField({
   label,
   value,
@@ -158,7 +168,9 @@ export function TimeField({
       <div class="field-pair">
         <input aria-label={`${label}: date`} type="date" name={`${name}-date`} value={value.date} onInput={(e) => set({ date: e.currentTarget.value })} required {...fault(ids.date, errors.date)} />
         {value.kind === "exact" || value.kind === "approx" || value.kind === "window" ? (
-          <input aria-label={`${label}: time`} type="time" name={`${name}-time`} value={value.time} onInput={(e) => set({ time: e.currentTarget.value })} required {...fault(ids.time, errors.time)} />
+          <Clock>
+            <input aria-label={`${label}: time`} type="time" name={`${name}-time`} value={value.time} onInput={(e) => set({ time: e.currentTarget.value })} required {...fault(ids.time, errors.time)} />
+          </Clock>
         ) : null}
         {value.kind === "part" ? (
           <select aria-label={`${label}: part of the day`} name={`${name}-part`} value={value.part} onChange={(e) => set({ part: e.currentTarget.value as PartOfDay })}>
@@ -176,7 +188,9 @@ export function TimeField({
         <>
           <div class="field-pair">
             <input aria-label={`${label}: until date`} type="date" name={`${name}-end-date`} value={value.endDate || value.date} onInput={(e) => set({ endDate: e.currentTarget.value })} />
-            <input aria-label={`${label}: until time`} type="time" name={`${name}-end-time`} value={value.endTime} onInput={(e) => set({ endTime: e.currentTarget.value })} required {...fault(ids.endTime, errors.endTime)} />
+            <Clock>
+              <input aria-label={`${label}: until time`} type="time" name={`${name}-end-time`} value={value.endTime} onInput={(e) => set({ endTime: e.currentTarget.value })} required {...fault(ids.endTime, errors.endTime)} />
+            </Clock>
           </div>
           <Problem id={ids.endTime} words={errors.endTime} />
         </>
