@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Itinero</title>
+  <defs>
+    <linearGradient id="field" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#148078"/>
+      <stop offset="1" stop-color="#0c565c"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#field)"/>
+  <g id="figure" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(-12 0)">
+      <path id="tail" d="M232 396 C 180 430, 110 428, 96 384 C 88 356, 104 336, 124 340" fill="none" stroke="#f2a7a0" stroke-width="11"/>
+      <g id="backpack">
+        <rect x="160" y="200" width="104" height="160" rx="26" fill="#f2a03d"/>
+        <path d="M160 254 v-28 a26 26 0 0 1 26 -26 h52 a26 26 0 0 1 26 26 v28 c-30 16 -74 16 -104 0 z" fill="#d97f27"/>
+        <rect x="180" y="294" width="64" height="44" rx="12" fill="#d97f27"/>
+        <circle cx="212" cy="262" r="6" fill="#fbe3b8"/>
+        <rect x="150" y="164" width="124" height="42" rx="21" fill="#d9533e"/>
+        <path d="M184 164 v42 M240 164 v42" stroke="#a83a2a" stroke-width="7"/>
+      </g>
+      <ellipse cx="256" cy="404" rx="30" ry="13" fill="#f2a7a0"/>
+      <ellipse cx="326" cy="404" rx="30" ry="13" fill="#f2a7a0"/>
+      <ellipse cx="290" cy="318" rx="70" ry="88" fill="#b9b0a8"/>
+      <ellipse cx="314" cy="334" rx="40" ry="60" fill="#ddd6cf"/>
+      <path id="strap" d="M250 240 C 276 240, 294 264, 298 300" fill="none" stroke="#8a4f1c" stroke-width="13"/>
+      <path id="stick" d="M400 250 L 380 420" stroke="#7a4a22" stroke-width="12"/>
+      <g id="head">
+        <path d="M270 200 C 276 148, 344 130, 380 172 C 400 194, 418 214, 432 232 C 418 252, 380 262, 346 264 C 300 268, 264 244, 270 200 Z" fill="#b9b0a8"/>
+        <circle cx="304" cy="150" r="38" fill="#b9b0a8"/>
+        <circle cx="306" cy="152" r="24" fill="#f2a7a0"/>
+        <circle cx="432" cy="232" r="10" fill="#e07a86"/>
+        <circle cx="370" cy="204" r="9" fill="#1f2a2e"/>
+        <circle cx="373" cy="201" r="3" fill="#fff"/>
+        <path d="M412 244 L 452 252 M410 250 L 446 268" stroke="#f4efe9" stroke-width="3" fill="none"/>
+      </g>
+      <path id="arm" d="M326 286 C 348 300, 368 300, 392 290" fill="none" stroke="#b9b0a8" stroke-width="22"/>
+      <circle cx="394" cy="290" r="13" fill="#f2a7a0"/>
+    </g>
+  </g>
+</svg>
