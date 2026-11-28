@@ -47,6 +47,7 @@ just test-bookings              # the test suite of @itinero/bookings
 just test-permissions           # the test suite of @itinero/permissions
 just test-online                # the test suite of the online side, in Wrangler
 just test-web                   # the web app's unit tests, then its browser tests in three engines
+just test-web-chromium          # the web app's unit tests, then its browser tests in Chromium, as CI runs them
 npm test                        # the test suites of every package in the npm workspace
 just install-hook               # install the pre-commit hook
 just new-component <system> <slug> <PREFIX> "<description>"   # start a component's documents and rows
@@ -225,8 +226,12 @@ request.
 
 `.github/workflows/check-docs.yml` runs on each pull request and each push to `main` (ADR-0023). It
 runs `just test-docs`, then `just check-docs --summary "$GITHUB_STEP_SUMMARY"`. A pull request with
-findings fails its check. `.github/workflows/test-packages.yml` runs `npm ci`, installs Playwright's
-three engines, and runs `npm test` with Node.js 24, on the same events.
+findings fails its check. `.github/workflows/test-packages.yml` runs `npm ci`, installs Chromium, and
+runs every package's suite with Node.js 24, on the same events, with the web app's browser tests in
+Chromium alone and no timing tests (ADR-0026). `.github/workflows/test-browsers.yml` runs the web
+app's whole suite, in three engines with its timing tests. It runs only when started by hand, with
+`gh workflow run test-browsers --ref <branch>`. Start it for a change that may behave differently in
+WebKit or Firefox, and before each release.
 
 ## GitHub pull requests
 

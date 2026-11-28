@@ -1,0 +1,43 @@
+# Runs the web app's whole test suite: its browser tests in Chromium, WebKit and Firefox, then its
+# timing tests, one engine at a time (docs/spec/web/shell.md §4.5). Started by hand only, on the
+# branch chosen, since test-packages runs the browser tests in Chromium alone (ADR-0026):
+#
+#   gh workflow run test-browsers --ref <branch>
+name: test-browsers
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test-browsers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install the workspace
+        run: npm ci
+
+      - name: Install the browsers of the web app's tests
+        run: npx playwright install --with-deps chromium webkit firefox
+
+      - name: Test the web app, in three engines
+        run: npm test --workspace @itinero/web
+
+      # The trace and screenshot of each browser test that failed, to open with
+      # `npx playwright show-trace`.
+      - name: Keep the failed browser tests' traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: |
+            apps/web/test-results/
+            !apps/web/test-results/versions/
+            !apps/web/test-results/wrangler-*/
+          retention-days: 14
+          if-no-files-found: ignore
