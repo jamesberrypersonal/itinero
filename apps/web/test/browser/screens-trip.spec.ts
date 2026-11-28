@@ -1117,7 +1117,7 @@ test("WEB:SHELL-F5 — while a new version is required, every trip opens, no scr
   for (const t of [ana, sam]) await t.context.close();
 });
 
-test("WEB:SCREENS-NFR1, BKG-NFR1, BKG:LIST-NFR2 — a trip of 500 pages and 300 bookings draws quickly", async ({ browser }) => {
+test("WEB:SCREENS-NFR1, BKG-NFR1 — a trip of 500 pages and 300 bookings draws quickly", async ({ browser }) => {
   const ana = await traveller(browser, "Ana", "computer");
   const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL", "AR"]);
   const changes: { target: string; change: string }[] = [];
@@ -1159,24 +1159,5 @@ test("WEB:SCREENS-NFR1, BKG-NFR1, BKG:LIST-NFR2 — a trip of 500 pages and 300 
   for (const t of home) expect(t).toBeLessThan(500);
   for (const t of bookings) expect(t).toBeLessThan(1_000);
 
-  // BKG:LIST-NFR2: 1,000 bookings ordered, and those not yet over found, each within 50 milliseconds.
-  type Win = {
-    itineroStore: { trip(id: string): Promise<{ bookings: { id: string }[] }> };
-    itineroPackages: { bookings: { order(b: unknown[]): unknown[]; notOver(b: unknown[], now: unknown): unknown[] } };
-  };
-  const timed = await ana.page.evaluate(async (trip) => {
-    const w = window as unknown as Win;
-    const held = (await w.itineroStore.trip(trip))!.bookings;
-    const thousand = Array.from({ length: 1000 }, (_, i) => Object.freeze({ ...held[i % held.length]!, id: `x-${i}` }));
-    let started = performance.now();
-    const ordered = w.itineroPackages.bookings.order(thousand);
-    const ordering = performance.now() - started;
-    started = performance.now();
-    w.itineroPackages.bookings.notOver(ordered, { kind: "exact", zone: "Etc/UTC", date: "2026-12-10", at: { time: "12:00" } });
-    return { ordering, finding: performance.now() - started };
-  }, trip);
-  console.log(`[${engine}] 1,000 bookings ordered in ${timed.ordering.toFixed(1)} ms, and those not over found in ${timed.finding.toFixed(1)} ms`);
-  expect(timed.ordering).toBeLessThan(50);
-  expect(timed.finding).toBeLessThan(50);
   await ana.context.close();
 });

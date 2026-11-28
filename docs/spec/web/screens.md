@@ -465,7 +465,10 @@ The screens' tests run in the suite of `apps/web/`, which `spec/web/shell.md` §
   `data:` addresses, and confirm none is drawn as HTML or kept as a link (`WEB:SCREENS-NR4`).
 - **Timing tests** draw the home page of a trip of 500 pages and 300 bookings, and fail above 500
   milliseconds on the machine running them. The check on a phone of `WEB:SCREENS-NFR1` is made by
-  hand before each release.
+  hand before each release. In each engine, they also order 1,000 bookings of every kind, and find
+  those not yet over, and fail where either takes over 50 milliseconds (`BKG:LIST-NFR2`). Those two
+  run alone on the machine, with the timing tests of `spec/web/shell.md` §4.5, since a single call
+  shared with the other browser tests now and then took twice as long.
 
 ### 4.10 Checklists and the library
 

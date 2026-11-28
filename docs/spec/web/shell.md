@@ -219,8 +219,8 @@ in the repository. It covers all four of the web app's components.
   milliseconds on the machine running them. They open Itinero once with no connection before they
   measure, since the first opening served from the service worker's cache is the slowest, and on a
   shared machine it can take over 300 milliseconds in Firefox alone. They run once every other
-  browser test has passed, one engine at a time, so no other test shares the machine. The check on
-  a phone of `WEB:SHELL-NFR1` is made by hand before each release.
+  browser test has passed, one engine at a time and one test at a time, so no other test shares
+  the machine. The check on a phone of `WEB:SHELL-NFR1` is made by hand before each release.
 
 The browser tests build each version they publish once, before they run, with a hook through which
 they reach the shell, the places, the trip store, trip-time and the trip's packages. The shell's own
