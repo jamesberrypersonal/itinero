@@ -550,7 +550,7 @@ async function dragTo(page: Page, from: ReturnType<Page["locator"]>, to: ReturnT
   await page.mouse.up();
 }
 
-type TripWindow = { itineroStore: { trip(id: string): Promise<{ calendar?: { stretches: { id: string; first: string; last: string }[] }; pages: { pages: { id: string; parent?: string }[] } }> } };
+type TripWindow = { itineroStore: { trip(id: string): Promise<{ calendar?: { stretches: { id: string; first: string; last: string }[]; firm: { id: string; title: string; when: unknown }[] }; pages: { pages: { id: string; parent?: string }[] } }> } };
 const held = (page: Page, trip: string) => page.evaluate(async (id) => (await (window as unknown as TripWindow).itineroStore.trip(id))!, trip);
 
 test("WEB:SCREENS-F3 — the calendar shows each day's countries, stretches pencilled, and firm items and bookings apart, only to a traveller granted it", async ({ browser }) => {
@@ -642,6 +642,250 @@ test("WEB:SCREENS-F3 — the calendar shows each day's countries, stretches penc
   await expect(kim.page.getByText("Calendar")).toHaveCount(0);
   for (const t of [ana, sam, kim]) await t.context.close();
 });
+
+test("WEB:SCREENS-F19 — a refused firm item shows each problem beside its field, in plain words, with the focus there", async ({ browser }) => {
+  const ana = await traveller(browser, "Ana", "phone");
+  const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
+  await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
+  await ana.page.locator('[data-date="2026-12-04"] [data-action="add-to-day"]').click();
+  await ana.page.locator('[data-action="add-firm"]').click();
+  const form = ana.page.locator('[data-form="firm"]');
+  const save = form.locator('[data-action="save-firm"]');
+
+  // Add, with nothing filled in, says what is missing beside the name, and moves the focus there.
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(form.locator('input[name="title"]')).toBeFocused();
+  await expect(form.locator('input[name="title"]')).toHaveAttribute("aria-invalid", "true");
+  await expect(form.locator(".field", { has: ana.page.locator('input[name="title"]') })).toContainText("Give the item a name");
+
+  // A zone the rules do not name is refused beside the zone, which takes the focus, and nothing is
+  // sent.
+  await form.locator('input[name="title"]').fill("Bus to Valparaíso");
+  await form.locator('input[name="when-time"]').fill("20:30");
+  const zone = form.locator('input[name="when-zone"]');
+  await zone.fill("local");
+  await save.click();
+  await expect(zone).toBeFocused();
+  await expect(zone).toHaveAttribute("aria-invalid", "true");
+  await expect(form.locator('[data-error="when-zone-error"]')).toHaveText("“local” is not a time zone Itinero knows. Choose one from the list, such as America/Santiago.");
+  await expect(form.locator('input[name="title"]')).not.toHaveAttribute("aria-invalid");
+  expect((await held(ana.page, trip)).calendar!.firm).toHaveLength(0);
+
+  // Typing part of a city lists the zones holding it, and choosing one clears the problem.
+  await zone.fill("santiago");
+  await expect(zone).not.toHaveAttribute("aria-invalid");
+  await form.locator('[role="option"][data-zone="America/Santiago"]').click();
+  await expect(zone).toHaveValue(SANTIAGO);
+  await expect(form.locator('[role="listbox"]')).toHaveCount(0);
+
+  // Travel that arrives before it leaves is refused by the copy held online, beside the arrival.
+  await form.locator('input[name="travel"]').check();
+  await form.locator('select[name="from-country"]').selectOption("CL");
+  await form.locator('select[name="to-country"]').selectOption("CL");
+  await form.locator('input[name="has-arrival"]').check();
+  await form.locator('input[name="arrive-date"]').fill("2026-12-04");
+  await form.locator('input[name="arrive-time"]').fill("19:00");
+  await form.locator('input[name="arrive-zone"]').fill(SANTIAGO);
+  await save.click();
+  await expect(form.locator('input[name="arrive-time"]')).toBeFocused();
+  await expect(form.locator('[data-error="arrive-time-error"]')).toHaveText("It arrives before it leaves. Check both times and their time zones.");
+
+  // Once each problem is put right, the item is added.
+  await form.locator('input[name="arrive-time"]').fill("22:00");
+  await expect(form.locator('[data-error="arrive-time-error"]')).toHaveCount(0);
+  await save.click();
+  await expect(form).toHaveCount(0);
+  await expect(ana.page.locator('[data-date="2026-12-04"] .fixed')).toContainText("Bus to Valparaíso");
+});
+
+test("WEB:SCREENS-F21 — a firm item that starts and ends says so, and labels its start and its end, which may be on a later day", async ({ browser }) => {
+  const ana = await traveller(browser, "Ana", "phone");
+  const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
+  await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
+  await ana.page.locator('[data-date="2026-12-04"] [data-action="add-to-day"]').click();
+  await ana.page.locator('[data-action="add-firm"]').click();
+  const form = ana.page.locator('[data-form="firm"]');
+
+  // The choice is named for what it does, and shows a start and an end, each labelled.
+  const kind = form.locator('select[name="when-kind"]');
+  await expect(kind.locator("option")).toHaveText(["At a time", "At about", "In the", "Starts and ends"]);
+  await kind.selectOption({ label: "Starts and ends" });
+  await expect(form.locator(".time-part-label")).toHaveText(["Starts", "Ends"]);
+  await expect(form.getByLabel("When: starts on")).toHaveValue("2026-12-04");
+  await expect(form.getByLabel("When: ends on")).toHaveValue("2026-12-04");
+  await expect(form).toContainText("It may end on a later day");
+
+  // A two-day hike, from 06:30 on 4 December to 20:00 on 5 December, shows on both days.
+  await form.locator('input[name="title"]').fill("W trek, first two days");
+  await form.getByLabel("When: starts at").fill("06:30");
+  await form.getByLabel("When: ends on").fill("2026-12-05");
+  await form.getByLabel("When: ends at").fill("20:00");
+  await form.locator('input[name="when-zone"]').fill(PUNTA_ARENAS);
+  await form.locator('[data-action="save-firm"]').click();
+  await expect(form).toHaveCount(0);
+  expect((await held(ana.page, trip)).calendar!.firm[0]!.when).toMatchObject({ kind: "window", date: "2026-12-04", from: { time: "06:30" }, endDate: "2026-12-05", to: { time: "20:00" } });
+  await expect(ana.page.locator('[data-date="2026-12-04"] .fixed')).toContainText("W trek, first two days");
+  await expect(ana.page.locator('[data-date="2026-12-05"] .fixed')).toContainText("W trek, first two days");
+});
+
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+const WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+test("WEB:SCREENS-F15 — a firm item's address shows on its card, and opens the device's maps app", async ({ browser }) => {
+  const ana = await traveller(browser, "Ana", "phone", { userAgent: IPHONE });
+  const sam = await traveller(browser, "Sam", "computer", { userAgent: WINDOWS });
+  const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
+  await join(ana, sam, trip, "edit", "view");
+  const form = ana.page.locator('[data-form="firm"]');
+  const add = async (title: string, time: string, address: string) => {
+    await ana.page.locator('[data-date="2026-12-04"] [data-action="add-to-day"]').click();
+    await ana.page.locator('[data-action="add-firm"]').click();
+    await form.locator('input[name="title"]').fill(title);
+    await form.locator('input[name="when-time"]').fill(time);
+    await form.locator('input[name="when-zone"]').fill(PUNTA_ARENAS);
+    await form.locator('input[name="address"]').fill(address);
+    await form.locator('[data-action="save-firm"]').click();
+    await expect(form).toHaveCount(0);
+  };
+  const card = (page: Page, title: string) => page.locator('[data-date="2026-12-04"] .fixed', { hasText: title });
+
+  // A hike with an address shows it, linking to Apple Maps on an iPhone; a dinner with none shows none.
+  await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
+  await add("Hike to the towers", "07:00", "Hotel Las Torres, Torres del Paine");
+  await add("Dinner", "20:00", "");
+  const address = card(ana.page, "Hike to the towers").locator("[data-address]");
+  await expect(address).toHaveText("Hotel Las Torres, Torres del Paine");
+  await expect(address).toHaveAttribute("href", "https://maps.apple.com/?q=Hotel%20Las%20Torres%2C%20Torres%20del%20Paine");
+  await expect(address).toHaveAttribute("target", "_blank");
+  await expect(address).toHaveAttribute("rel", "noreferrer");
+  await expect(card(ana.page, "Dinner").locator("[data-address]")).toHaveCount(0);
+  expect((await held(ana.page, trip)).calendar!.firm.find((item) => item.title === "Dinner")).not.toHaveProperty("address");
+
+  // On a computer that is not a Mac it links to Google Maps, and with no connection it still shows.
+  await catchUp(sam.page);
+  await screen(sam.page, `/trips/${trip}/calendar`, "calendar");
+  const samAddress = card(sam.page, "Hike to the towers").locator("[data-address]");
+  await expect(samAddress).toHaveAttribute("href", "https://www.google.com/maps/search/?api=1&query=Hotel%20Las%20Torres%2C%20Torres%20del%20Paine");
+  await sam.context.setOffline(true);
+  await screen(sam.page, `/trips/${trip}/calendar`, "calendar");
+  await expect(samAddress).toHaveText("Hotel Las Torres, Torres del Paine");
+  expect(await samAddress.evaluate((link) => getComputedStyle(link).userSelect)).toBe("text");
+  await sam.context.setOffline(false);
+
+  // The address changed shows the new one; it takes one line, of at most 200 characters.
+  await card(ana.page, "Hike to the towers").locator('[data-action="edit-firm"]').click();
+  await expect(form.locator('input[name="address"]')).toHaveValue("Hotel Las Torres, Torres del Paine");
+  await expect(form.locator('input[name="address"]')).toHaveAttribute("maxlength", "200");
+  await form.locator('input[name="address"]').fill("Refugio Chileno, Torres del Paine");
+  await form.locator('[data-action="save-firm"]').click();
+  await expect(card(ana.page, "Hike to the towers").locator("[data-address]")).toHaveText("Refugio Chileno, Torres del Paine");
+  for (const t of [ana, sam]) await t.context.close();
+});
+
+test("WEB:SCREENS-F22 — a new firm item's zone starts as the zone of the stretch its day falls in", async ({ browser }) => {
+  const ana = await traveller(browser, "Ana", "phone");
+  const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
+  await expect.poll(() => ana.page.evaluate(() => (window as unknown as { itineroPlaces: { held(): Promise<readonly string[]> } }).itineroPlaces.held()), { timeout: 30_000 }).toContain("CL");
+  await send(ana.page, trip, "calendar", calendarChange({ op: "pencil", stretch: { id: "santiago", place: { country: "CL", name: "Santiago" }, first: "2026-12-01", last: "2026-12-02" } }));
+  await send(ana.page, trip, "calendar", calendarChange({ op: "pencil", stretch: { id: "natales", place: { country: "CL", name: "Puerto Natales" }, first: "2026-12-03", last: "2026-12-06" } }));
+  await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
+  const form = ana.page.locator('[data-form="firm"]');
+  const zone = form.locator('input[name="when-zone"]');
+  const open = async (date: string) => {
+    await ana.page.locator(`[data-date="${date}"] [data-action="add-to-day"]`).click();
+    await ana.page.locator('[data-action="add-firm"]').click();
+  };
+
+  // A hike at three on 4 December, in Puerto Natales, starts in Punta Arenas's zone.
+  await open("2026-12-04");
+  await expect(zone).toHaveValue(PUNTA_ARENAS);
+
+  // Moved to 1 December, in Santiago, it follows; a zone the traveller chose stays.
+  await form.locator('input[name="when-date"]').fill("2026-12-01");
+  await expect(zone).toHaveValue(SANTIAGO);
+  await zone.fill("Europe/London");
+  await form.locator('input[name="when-date"]').fill("2026-12-04");
+  await expect(form.locator('input[name="when-date"]')).toHaveValue("2026-12-04");
+  await expect(zone).toHaveValue("Europe/London");
+  await form.locator('input[name="title"]').fill("Hike to the towers");
+  await zone.fill(PUNTA_ARENAS);
+  await form.locator('input[name="when-time"]').fill("15:00");
+  await form.locator('[data-action="save-firm"]').click();
+  await expect(form).toHaveCount(0);
+
+  // A day no stretch gives a zone starts empty, as does a day with no stretch.
+  await open("2026-12-15");
+  await expect(form.locator('input[name="when-date"]')).toHaveValue("2026-12-15");
+  await expect(zone).toHaveValue("");
+  await ana.context.close();
+});
+
+/** The contrast of two colours as the browser computes them, from 1 to 21 (WCAG 2.2). */
+function contrast(a: string, b: string): number {
+  const light = (colour: string) => {
+    const [r, g, b] = colour.match(/[\d.]+/g)!.slice(0, 3).map((part) => Number(part) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const [high, low] = [light(a), light(b)].sort((x, y) => y - x);
+  return (high! + 0.05) / (low! + 0.05);
+}
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`WEB:SCREENS-F20 — a time field shows its clock, and every field its edge and its focus, clearly, in ${scheme}`, async ({ browser }, info) => {
+    const ana = await traveller(browser, "Ana", "phone", { colorScheme: scheme });
+    const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
+    await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
+    await ana.page.locator('[data-date="2026-12-04"] [data-action="add-to-day"]').click();
+    await ana.page.locator('[data-action="add-firm"]').click();
+    const form = ana.page.locator('[data-form="firm"]');
+    await form.locator('select[name="when-kind"]').selectOption("window");
+    await form.locator('input[name="title"]').fill("Hike to the towers");
+
+    const looks = (name: string) =>
+      form.locator(`input[name="${name}"]`).evaluate((input) => {
+        const field = getComputedStyle(input);
+        const clock = input.parentElement!.classList.contains("clock-input") ? getComputedStyle(input.parentElement!, "::after") : undefined;
+        const box = input.getBoundingClientRect();
+        return {
+          surface: getComputedStyle(input.closest(".dialog, .sheet, .screen") ?? document.body).backgroundColor,
+          background: field.backgroundColor,
+          edge: field.boxShadow,
+          outline: `${field.outlineStyle} ${field.outlineColor}`,
+          clock: clock && { drawn: clock.content !== "none", colour: clock.backgroundColor, mask: clock.maskImage || clock.getPropertyValue("-webkit-mask-image"), width: clock.width, right: box.right },
+        };
+      });
+
+    // Each clock time's field draws a clock, which stands out from the field by at least 3:1.
+    // Firefox keeps its own clock, which no style reaches, and draws none.
+    for (const name of ["when-time", "when-end-time"]) {
+      const seen = await looks(name);
+      expect(seen.clock, name).toBeDefined();
+      if (engine === "firefox") {
+        expect(seen.clock!.drawn).toBe(false);
+        continue;
+      }
+      expect(seen.clock!.drawn).toBe(true);
+      expect(seen.clock!.mask).toContain("svg");
+      expect(seen.clock!.width).toBe("20px");
+      expect(contrast(seen.clock!.colour, seen.background)).toBeGreaterThanOrEqual(3);
+    }
+
+    // Every field's edge stands out from the field and from what it is drawn on, and its focus shows.
+    for (const name of ["title", "when-date", "when-time", "when-zone"]) {
+      const seen = await looks(name);
+      expect(contrast(seen.edge, seen.background), name).toBeGreaterThanOrEqual(3);
+      expect(contrast(seen.edge, seen.surface), name).toBeGreaterThanOrEqual(3);
+      await form.locator(`input[name="${name}"]`).focus();
+      const focused = await looks(name);
+      expect(focused.outline.startsWith("solid"), name).toBe(true);
+      expect(contrast(focused.outline, seen.background), name).toBeGreaterThanOrEqual(3);
+    }
+
+    await form.locator('input[name="when-time"]').fill("09:00");
+    await form.screenshot({ path: info.outputPath(`firm-form-${scheme}.png`) });
+  });
+}
 
 test("WEB:SCREENS-F6, WEB:SCREENS-F8, ACC-F9 — an admin manages the members and their access, every traveller sees who is on the trip, a move asks first, and removing a traveller asks first", async ({ browser }) => {
   const ana = await traveller(browser, "Ana", "computer");

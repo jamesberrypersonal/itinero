@@ -88,6 +88,7 @@ function airport(code: string): Promise<Place | undefined>;
 function towns(words: string, limit?: number): Promise<readonly Place[]>;   // limit: 10 if absent
 function held(): Promise<readonly string[]>;                                 // countries held
 function fetchCountry(country: string): Promise<PlacesResult<true>>;
+function zoneOf(place: { country: string; name?: string }): Promise<string | undefined>;
 ```
 
 `web/trip-store` passes itself as `trips`, since it has every function `TripSource` names. The
@@ -191,7 +192,8 @@ The places component's tests run in the suite of `apps/web/`, which `spec/web/sh
 describes.
 
 - **Unit tests** cover folding, matching and ordering, with the towns of Chile and the United
-  States the build wrote, and `airport` for a sample of codes, with no network.
+  States the build wrote, `airport` for a sample of codes, and `zoneOf`'s towns and countries, with
+  no network.
 - **Build tests** run the build on a small sample of each dataset, in `apps/web/test/fixtures/`,
   and confirm its output, and that a second run gives the same bytes.
 - **Fetch tests**, among the browser tests in three engines, give the places component a stand-in
@@ -202,6 +204,16 @@ describes.
   compressed with gzip (`WEB:PLACES-NFR2`).
 - **Timing tests** type `Springfield` against the towns of the United States, and fail where an
   answer takes over 50 milliseconds on the machine running them (`WEB:PLACES-NFR1`).
+
+### 4.7 zoneOf
+
+*Porcelain:* `zoneOf(place)` gives the zone of a stretch's place, for `web/screens` to fill in a new
+firm item's zone (`WEB:SCREENS-F22`). Where the device holds no towns of the place's country, it
+gives undefined. Otherwise, where the place has a name, the zone is that of the town whose folded
+name is the folded name, the largest where several are, as §4.3 folds them. Where it has no name, or
+no town has it, the zone is the country's, where the country's file names one zone alone, and
+otherwise undefined. A country's file names the zones of its towns, so a country whose towns all lie
+in one zone counts as having one.
 
 ## 5. Resources
 
@@ -259,6 +271,7 @@ code, its name, its town, its country and its zone, ordered by code:
 | [WEB:PLACES-F2](../../requirements/web/places.md#^web-places-f2) | The countries of §4.1, and `fetchCountry`, in §4.4. |
 | [WEB:PLACES-NFR1](../../requirements/web/places.md#^web-places-nfr1) | Names folded once, in §4.3, and the timing tests of §4.6. |
 | [WEB:PLACES-NFR2](../../requirements/web/places.md#^web-places-nfr2) | One file for each country, and zones named once, in §5.1. |
+| [WEB:SCREENS-F22](../../requirements/web/screens.md#^web-screens-f22) | The zone of a stretch's place, from its town or its country, in §4.7. Filling the form in is `web/screens`. |
 | [WEB-F9](../../requirements/web/web.md#^web-f9) | The places a device holds, and the zone of each (§4). Filling the zone in, and letting the traveller change it, is `web/screens`. |
 | [WEB-NFR2](../../requirements/web/web.md#^web-nfr2) | Places fetched after sign-in, never in the first download (§4.1). |
 

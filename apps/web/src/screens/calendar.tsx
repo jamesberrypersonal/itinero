@@ -5,7 +5,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { extent as bookingExtent, label as bookingLabel } from "@itinero/bookings";
-import { changeToText, countries, travelDuration, type Change, type FirmItem, type Place, type Stretch, type Way, type When } from "@itinero/itinerary";
+import { changeToText, countries, layout, travelDuration, type Change, type FirmItem, type Place, type Stretch, type Way, type When } from "@itinero/itinerary";
 import { forPhone, state } from "@itinero/pages";
 import { format, formatDuration, type TextStyle, type TripTime } from "@itinero/trip-time";
 import * as store from "../store/index.ts";
@@ -14,7 +14,11 @@ import type { Copy } from "../store/index.ts";
 import { calendarDays, type CalendarDay, type Fixed } from "./calendar-days.ts";
 import { Link } from "./router.tsx";
 import { useCanChange, useStyle } from "./state.ts";
+import { checkTime, knownZone, type TimePart, type TimeProblem } from "./time-draft.ts";
 import { draftOf, emptyTime, timeOf, TimeField, TownField, type TimeDraft } from "./time-field.tsx";
+import { zoneNames } from "../shell/index.ts";
+import * as places from "../places/index.ts";
+import { mapsLink, stretchZone } from "./firm-place.ts";
 import { TripMenu } from "./trip.tsx";
 import { Button, Confirm, Empty, Field, Refused, Title } from "./ui.tsx";
 import { dateWords } from "./words.ts";
@@ -248,6 +252,13 @@ function FixedCard({ copy, fixed, style, edit, onFirm }: { copy: Copy; fixed: Fi
       <PageLink copy={copy} page={item.page}>
         <span class="fixed-title">{item.title}</span>
       </PageLink>
+      {item.address ? (
+        // Opens the device's maps app, which sees the address only when the traveller taps it
+        // (ADR-0025, WEB:SCREENS-F15).
+        <a class="fixed-address" href={mapsLink(item.address, navigator.userAgent)} target="_blank" rel="noreferrer" data-address>
+          {item.address}
+        </a>
+      ) : null}
       <span class="fixed-when">
         {whenWords(item.when, style)}
         {item.travel ? ` · ${placeName(item.travel.from)} to ${placeName(item.travel.to)}` : ""}
@@ -297,10 +308,10 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
   );
 }
 
-function CountrySelect({ label, value, onChange, name }: { label: string; value: string; onChange: (code: string) => void; name: string }) {
+function CountrySelect({ label, value, onChange, name, error }: { label: string; value: string; onChange: (code: string) => void; name: string; error?: string | undefined }) {
   return (
-    <Field label={label}>
-      <select name={name} value={value} onChange={(e) => onChange(e.currentTarget.value)} required>
+    <Field label={label} error={error}>
+      <select name={name} value={value} onChange={(e) => onChange(e.currentTarget.value)} required {...invalid(error)}>
         <option value="" disabled>
           Choose a country
         </option>
@@ -412,6 +423,7 @@ type FirmDraft = {
   hasArrival: boolean;
   arrive: TimeDraft;
   page: string;
+  address: string;
 };
 
 function firmDraft(item: FirmItem | undefined, date: string): FirmDraft {
@@ -430,10 +442,58 @@ function firmDraft(item: FirmItem | undefined, date: string): FirmDraft {
     hasArrival: item?.travel?.arrive !== undefined,
     arrive: time(item?.travel?.arrive, date),
     page: item?.page ?? "",
+    address: item?.address ?? "",
   };
 }
 
-const zoned = (time: TimeDraft, zone: string): TimeDraft => (time.zone.trim() ? time : { ...time, zone });
+/** A time with a town's zone, where its zone is empty or the one filled in from the stretch. */
+const zoned = (time: TimeDraft, zone: string, filled: string | undefined): TimeDraft => (time.zone.trim() && time.zone !== filled ? time : { ...time, zone });
+
+/** Marks a control at fault, for the screen to show it and to move the focus to it. */
+const invalid = (error: string | undefined) => (error ? { "aria-invalid": "true" as const } : {});
+
+/** Where the problems of a firm item's form are kept: the field's name, as each control's own. */
+type FirmErrors = Record<string, string>;
+
+const PARTS: Record<TimePart, (keyof TimeDraft)[]> = { date: ["date"], time: ["time", "part"], endTime: ["endDate", "endTime"], zone: ["zone"] };
+
+/** The problems left once a time changes: a part changed loses its own, and a new precision every one. */
+function clearTime(errors: FirmErrors, name: string, before: TimeDraft, after: TimeDraft): FirmErrors {
+  const left = { ...errors };
+  for (const part of Object.keys(PARTS) as TimePart[]) {
+    if (before.kind !== after.kind || PARTS[part].some((key) => before[key] !== after[key])) delete left[`${name}-${part}`];
+  }
+  return left;
+}
+
+const timeErrors = (errors: FirmErrors, name: string) => ({ date: errors[`${name}-date`], time: errors[`${name}-time`], endTime: errors[`${name}-endTime`], zone: errors[`${name}-zone`] });
+
+/**
+ * The problems of a firm item's form, each beside its field, found before anything is sent
+ * (WEB:SCREENS-F19). `zones` holds every zone and alias the rules name.
+ */
+function firmProblems(draft: FirmDraft, zones: readonly string[]): FirmErrors {
+  const found: FirmErrors = {};
+  const time = (name: string, problem: TimeProblem | undefined) => {
+    if (problem) found[`${name}-${problem.part}`] = problem.words;
+  };
+  if (!draft.title.trim()) found["title"] = "Give the item a name, such as Dinner at Boragó.";
+  if (draft.allDay && !draft.day) found["day"] = "Choose a day.";
+  if (!draft.allDay) time("when", checkTime(draft.when, zones));
+  if (draft.travel) {
+    if (!draft.fromCountry) found["from-country"] = "Choose the country it leaves from.";
+    if (!draft.toCountry) found["to-country"] = "Choose the country it arrives in.";
+    if (draft.hasArrival && draft.allDay && !draft.arrive.date) found["arrive-day"] = "Choose the day it arrives.";
+    if (draft.hasArrival && !draft.allDay) time("arrive", checkTime(draft.arrive, zones));
+  }
+  return found;
+}
+
+/** The field a refusal of the copy held online is at fault in, and what to say there. */
+function refusedField(code: string, draft: FirmDraft): [string, string] | undefined {
+  if (code === "travel-order") return [draft.allDay ? "arrive-day" : "arrive-time", "It arrives before it leaves. Check both times and their time zones."];
+  return undefined;
+}
 
 /**
  * Adding a firm item from a day, or changing one. Travel asks how it goes, and for each end its
@@ -445,13 +505,66 @@ function FirmForm({ copy, item, date, close }: { copy: Copy; item: FirmItem | un
   const [base, setBase] = useState(item?.revision ?? 0);
   const [theirs, setTheirs] = useState<string>();
   const [error, setError] = useState<string>();
+  const [errors, setErrors] = useState<FirmErrors>({});
+  const [tries, setTries] = useState(0);
   const [asking, setAsking] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
   const id = useRef(item?.id ?? `f-${crypto.randomUUID().slice(0, 12)}`);
-  const set = (patch: Partial<FirmDraft>) => setDraft({ ...draft, ...patch });
+  const set = (patch: Partial<FirmDraft>) => {
+    setDraft({ ...draft, ...patch });
+    let left = { ...errors };
+    for (const key of Object.keys(patch) as (keyof FirmDraft)[]) {
+      if (key === "when" || key === "arrive") left = clearTime(left, key, draft[key], patch[key]!);
+      else if (key === "fromCountry" || key === "toCountry") delete left[key === "fromCountry" ? "from-country" : "to-country"];
+      else delete left[key];
+    }
+    if (patch.arrive && patch.arrive.date !== draft.arrive.date) delete left["arrive-day"];
+    setErrors(left);
+  };
+
+  // A new item's zone starts as the zone of the stretches its day falls in, and follows its date
+  // while the traveller has chosen no other (ADR-0025, WEB:SCREENS-F22).
+  const filled = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const date = draft.when.date;
+    if (item || !copy.calendar || !date) return;
+    const laid = layout(copy.calendar, date, date);
+    if (!laid.ok) return;
+    let live = true;
+    void stretchZone(laid.value[0]?.stretches ?? [], places.zoneOf).then((zone) => {
+      if (!live || !zone) return;
+      setDraft((now) => {
+        const current = now.when.zone.trim();
+        if (current && current !== filled.current) return now;
+        filled.current = zone;
+        return { ...now, when: { ...now.when, zone } };
+      });
+    });
+    return () => {
+      live = false;
+    };
+  }, [draft.when.date]);
+
+  // Each time the form is refused, the focus moves to the first field at fault, which scrolls it
+  // into view (WEB:SCREENS-F19).
+  useEffect(() => {
+    if (tries) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [tries]);
+
+  const refuse = (found: FirmErrors, message?: string) => {
+    setErrors(found);
+    setError(message);
+    setTries((n) => n + 1);
+  };
 
   const save = async (event: Event) => {
     event.preventDefault();
-    const when: When = draft.allDay ? { kind: "day", date: draft.day } : timeOf(draft.when);
+    const zones = await zoneNames();
+    const found = firmProblems(draft, zones);
+    if (Object.keys(found).length) return refuse(found);
+    // A zone typed in another case is sent as the rules name it.
+    const named = (time: TimeDraft): TimeDraft => ({ ...time, zone: knownZone(time.zone, zones) ?? time.zone.trim() });
+    const when: When = draft.allDay ? { kind: "day", date: draft.day } : timeOf(named(draft.when));
     const made: FirmItem = {
       id: id.current,
       revision: item ? base : 0,
@@ -463,38 +576,41 @@ function FirmForm({ copy, item, date, close }: { copy: Copy; item: FirmItem | un
               by: draft.by,
               from: draft.fromName.trim() ? { country: draft.fromCountry, name: draft.fromName.trim() } : { country: draft.fromCountry },
               to: draft.toName.trim() ? { country: draft.toCountry, name: draft.toName.trim() } : { country: draft.toCountry },
-              ...(draft.hasArrival ? { arrive: draft.allDay ? { kind: "day" as const, date: draft.arrive.date } : timeOf(draft.arrive) } : {}),
+              ...(draft.hasArrival ? { arrive: draft.allDay ? { kind: "day" as const, date: draft.arrive.date } : timeOf(named(draft.arrive)) } : {}),
             },
           }
         : {}),
       ...(draft.page ? { page: draft.page } : {}),
+      ...(draft.address.trim() ? { address: draft.address.trim() } : {}),
     };
     const result = await store.send(copy.id, "calendar", changeToText(item ? { op: "change-firm", item: made, base } : { op: "add-firm", item: made }));
     if (result.ok) return close();
     if (result.refusal.code === "stale") {
       setTheirs(result.refusal.details?.["item"]);
       setBase(Number(result.refusal.details?.["revision"] ?? base));
-      return setError("Another traveller changed this item while you were. It is shown as it now stands: change yours to match, and save again.");
+      return refuse({}, "Another traveller changed this item while you were. It is shown as it now stands: change yours to match, and save again.");
     }
-    setError(result.refusal.message);
+    const field = refusedField(result.refusal.code, draft);
+    if (field) return refuse({ [field[0]]: field[1] });
+    refuse({}, result.refusal.message);
   };
 
   return (
     <Sheet title={item ? `Change ${item.title}` : "Add a firm item"} onClose={close}>
-      <form class="form" onSubmit={save} data-form="firm">
-        <Field label="What">
-          <input name="title" value={draft.title} onInput={(e) => set({ title: e.currentTarget.value })} required />
+      <form class="form" onSubmit={save} data-form="firm" ref={form} noValidate>
+        <Field label="What" error={errors["title"]}>
+          <input name="title" value={draft.title} onInput={(e) => set({ title: e.currentTarget.value })} required {...invalid(errors["title"])} />
         </Field>
         <label class="check">
           <input type="checkbox" name="all-day" checked={draft.allDay} onChange={(e) => set({ allDay: e.currentTarget.checked })} />
           All day, with no time
         </label>
         {draft.allDay ? (
-          <Field label="Day">
-            <input type="date" name="day" value={draft.day} onInput={(e) => set({ day: e.currentTarget.value })} required />
+          <Field label="Day" error={errors["day"]}>
+            <input type="date" name="day" value={draft.day} onInput={(e) => set({ day: e.currentTarget.value })} required {...invalid(errors["day"])} />
           </Field>
         ) : (
-          <TimeField label={draft.travel ? "Leaves" : "When"} name="when" kinds={TIMED} value={draft.when} onChange={(when) => set({ when })} />
+          <TimeField label={draft.travel ? "Leaves" : "When"} name="when" kinds={TIMED} value={draft.when} onChange={(when) => set({ when })} errors={timeErrors(errors, "when")} />
         )}
         <label class="check">
           <input type="checkbox" name="travel" checked={draft.travel} onChange={(e) => set({ travel: e.currentTarget.checked })} />
@@ -512,21 +628,21 @@ function FirmForm({ copy, item, date, close }: { copy: Copy; item: FirmItem | un
                 ))}
               </select>
             </Field>
-            <CountrySelect label="From country" name="from-country" value={draft.fromCountry} onChange={(fromCountry) => set({ fromCountry })} />
+            <CountrySelect label="From country" name="from-country" value={draft.fromCountry} onChange={(fromCountry) => set({ fromCountry })} error={errors["from-country"]} />
             <TownField
               label="From"
               name="from"
               value={draft.fromName}
               onChange={(fromName) => set({ fromName })}
-              onPlace={(place) => set({ fromName: place.name, fromCountry: place.country, when: zoned(draft.when, place.zone) })}
+              onPlace={(place) => set({ fromName: place.name, fromCountry: place.country, when: zoned(draft.when, place.zone, filled.current) })}
             />
-            <CountrySelect label="To country" name="to-country" value={draft.toCountry} onChange={(toCountry) => set({ toCountry })} />
+            <CountrySelect label="To country" name="to-country" value={draft.toCountry} onChange={(toCountry) => set({ toCountry })} error={errors["to-country"]} />
             <TownField
               label="To"
               name="to"
               value={draft.toName}
               onChange={(toName) => set({ toName })}
-              onPlace={(place) => set({ toName: place.name, toCountry: place.country, arrive: zoned(draft.arrive, place.zone) })}
+              onPlace={(place) => set({ toName: place.name, toCountry: place.country, arrive: zoned(draft.arrive, place.zone, undefined) })}
             />
             <label class="check">
               <input type="checkbox" name="has-arrival" checked={draft.hasArrival} onChange={(e) => set({ hasArrival: e.currentTarget.checked })} />
@@ -534,15 +650,18 @@ function FirmForm({ copy, item, date, close }: { copy: Copy; item: FirmItem | un
             </label>
             {draft.hasArrival ? (
               draft.allDay ? (
-                <Field label="Arrives on">
-                  <input type="date" name="arrive-day" value={draft.arrive.date} onInput={(e) => set({ arrive: { ...draft.arrive, date: e.currentTarget.value } })} required />
+                <Field label="Arrives on" error={errors["arrive-day"]}>
+                  <input type="date" name="arrive-day" value={draft.arrive.date} onInput={(e) => set({ arrive: { ...draft.arrive, date: e.currentTarget.value } })} required {...invalid(errors["arrive-day"])} />
                 </Field>
               ) : (
-                <TimeField label="Arrives" name="arrive" kinds={TIMED} value={draft.arrive} onChange={(arrive) => set({ arrive })} />
+                <TimeField label="Arrives" name="arrive" kinds={TIMED} value={draft.arrive} onChange={(arrive) => set({ arrive })} errors={timeErrors(errors, "arrive")} />
               )
             ) : null}
           </fieldset>
         ) : null}
+        <Field label="Address" hint="Optional, such as Hotel Las Torres, Torres del Paine">
+          <input name="address" value={draft.address} maxLength={200} autocomplete="off" onInput={(e) => set({ address: e.currentTarget.value.replace(/[\r\n]+/g, " ") })} />
+        </Field>
         <PageSelect copy={copy} value={draft.page} onChange={(page) => set({ page })} />
         {theirs ? (
           <section class="theirs" data-theirs>
@@ -551,7 +670,7 @@ function FirmForm({ copy, item, date, close }: { copy: Copy; item: FirmItem | un
           </section>
         ) : null}
         <Refused message={error} />
-        <Button type="submit" disabled={!draft.title.trim()} data-action="save-firm">
+        <Button type="submit" data-action="save-firm">
           {item ? "Save" : "Add it"}
         </Button>
         {item ? (

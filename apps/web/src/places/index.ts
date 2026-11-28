@@ -67,15 +67,30 @@ export async function airport(code: string): Promise<Place | undefined> {
 export async function towns(words: string, limit = 10): Promise<readonly Place[]> {
   const indexes: TownIndex[] = [];
   for (const country of await held()) {
-    let index = countries.get(country);
-    if (!index) {
-      index = readKept<TownsFile>(countryPath(country)).then((file) => file && new TownIndex(file));
-      countries.set(country, index);
-    }
-    const read = await index;
+    const read = await townIndex(country);
     if (read) indexes.push(read);
   }
   return searchTowns(indexes, words, limit);
+}
+
+/**
+ * The zone of a stretch's place: of its town, where the device holds its country and a town of
+ * that name, or of its country, where the country's towns hold one zone alone. Otherwise undefined
+ * (§4.7).
+ */
+export async function zoneOf(place: { country: string; name?: string }): Promise<string | undefined> {
+  if (!(await held()).includes(place.country)) return undefined;
+  return (await townIndex(place.country))?.zoneOf(place.name);
+}
+
+/** A country's towns, read into memory once. */
+function townIndex(country: string): Promise<TownIndex | undefined> {
+  let index = countries.get(country);
+  if (!index) {
+    index = readKept<TownsFile>(countryPath(country)).then((file) => file && new TownIndex(file));
+    countries.set(country, index);
+  }
+  return index;
 }
 
 /** The countries whose towns the device holds, in byte order. */

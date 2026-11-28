@@ -4,6 +4,43 @@ What has been done, newest first. The live work list, `TODO.md`, numbers each pi
 owed, such as TODO-9. An entry that finishes one of those items names it, so a reader can find what
 became of its number. `documentation-system.md` sets the rules.
 
+## 2026-11-28 — TODO-45, a firm item's zone and address
+
+*By:* James Berry, with Claude
+
+A new firm item's zone starts as the zone of the stretch its day falls in, from the town or the
+country the device holds, and the traveller may still choose another (`WEB:SCREENS-F22`, ADR-0025).
+Issue 30 reported it. A firm item's form takes an address, which its card shows, opening Apple Maps
+on an Apple device and Google Maps on any other (`WEB:SCREENS-F15`). This completes Milestone
+Web-2.4.
+
+## 2026-11-28 — TODO-49, a time that starts and ends says so
+
+*By:* James Berry, with Claude
+
+The choice once named Between is named Starts and ends, and shows its start and its end each under
+a label of its own, saying the end may be on a later day (`WEB:SCREENS-F21`). A traveller adding a
+two-day hike finds it at once. Issue 34 reported it. This completes Milestone Web-2.3.
+
+## 2026-11-28 — TODO-47, a time field's clock is easy to see
+
+*By:* James Berry, with Claude
+
+Every field that takes a clock time shows a clock at its right, in the accent colour, and every
+field shows its edge and its focus, each at a contrast of at least 3:1, in light and in dark
+(`WEB:SCREENS-F20`). In Chromium the clock still opens its picker. Firefox keeps the clock it
+draws itself. Issue 32 reported it.
+
+## 2026-11-28 — TODO-46, a refused firm item says what is wrong beside the field at fault
+
+*By:* James Berry, with Claude
+
+A firm item's form is checked before it is sent, and says what is wrong beside each field at fault,
+in the colour of an error and in a traveller's words, with the focus moved there
+(`WEB:SCREENS-F19`). Add can always be pressed, and says what is missing. A time's zone is one the
+rules name: typing part of a city or a region lists the zones holding it, and any other zone is
+refused beside the field, naming one that would do. Issue 31 reported it.
+
 ## 2026-11-27 — TODO-44, the tree keeps open the branches a traveller opened
 
 *By:* James Berry, with Claude

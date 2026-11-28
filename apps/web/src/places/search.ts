@@ -81,6 +81,22 @@ export class TownIndex {
     }
   }
 
+  /**
+   * The zone of a place in this country (§4.7): of the largest town whose folded name is the folded
+   * `name`, or, where no town has it, of the country, where its towns hold one zone alone.
+   */
+  zoneOf(name?: string): string | undefined {
+    if (name !== undefined) {
+      const wanted = fold(name.trim());
+      let best = -1;
+      for (let i = 0; i < this.folded.length; i++) {
+        if (this.folded[i] === wanted && (best < 0 || this.file.towns[i]![3] > this.file.towns[best]![3])) best = i;
+      }
+      if (best >= 0) return this.file.zones[this.file.towns[best]![2]]!;
+    }
+    return this.file.zones.length === 1 ? this.file.zones[0] : undefined;
+  }
+
   place(at: number): Place {
     const [name, region, zone] = this.file.towns[at]!;
     return { kind: "town", name, region, country: this.country, zone: this.file.zones[zone]! };

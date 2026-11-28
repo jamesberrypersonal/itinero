@@ -91,3 +91,18 @@ test("a trip's countries are those of its pages for a country, and of its stretc
   assert.deepEqual(countriesOf([withCalendar, without]), ["AR", "BO", "CL", "PE"]);
   assert.deepEqual(countriesOf([without], ["UY"]), ["PE", "UY"]);
 });
+
+test("a stretch's town gives its zone, the largest town of that name first, in any case or accent", () => {
+  assert.equal(chile.zoneOf("Puerto Natales"), "America/Punta_Arenas");
+  assert.equal(chile.zoneOf(" puerto natales "), "America/Punta_Arenas");
+  assert.equal(chile.zoneOf("VALPARAISO"), "America/Santiago");
+  assert.equal(unitedStates.zoneOf("Paris"), "America/Chicago");
+});
+
+test("a country of several zones gives none for no town, or a town it does not hold; one of one zone gives it", () => {
+  assert.equal(chile.zoneOf(), undefined);
+  assert.equal(chile.zoneOf("Atlantis"), undefined);
+  const france = new TownIndex(readFile<TownsFile>("FR.json"));
+  assert.equal(france.zoneOf(), "Europe/Paris");
+  assert.equal(france.zoneOf("Atlantis"), "Europe/Paris");
+});

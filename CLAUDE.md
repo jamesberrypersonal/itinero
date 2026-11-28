@@ -264,4 +264,17 @@ One to three sentences that say what the pull request did.
 - Add the repository label that matches the `type` in the title. For example, a pull request titled `docs(workspace): ...` gets the `docs` label (`--label docs`). Check the labels with `gh label list` first. If no label matches, do not create one: tell me instead.
 - Add any other existing repository labels that clearly apply.
 
+### Linked issues
+
+- Link every issue the pull request resolves, so GitHub closes it when the pull request is merged.
+  Find them in the work the pull request finishes: an item of `docs/TODO.md` or `docs/CHANGELOG.md`
+  that cites an issue, or an issue the conversation names. Check each is open with `gh issue view`.
+- Write one closing keyword line for each issue, such as `Closes #31`, at the end of the full
+  description inside the `<details>` block, before any attribution line. GitHub reads the keywords
+  there too. A pull request into a branch other than the default branch does not close issues, so
+  say so when that is the case.
+- Name an issue the pull request only touches, without resolving it, as `Refs #N`, so it stays open.
+- After creating the pull request, confirm the links with
+  `gh pr view --json closingIssuesReferences`, and fix the description if an issue is missing.
+
 Example: https://github.com/jamesberrypersonal/itinero/pull/8

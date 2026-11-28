@@ -239,6 +239,36 @@ was opened from. A `stale` refusal shows the item as it now stands, from `detail
 traveller's own, to start again from (`PLN:ITINERARY-F11`). A traveller with no calendar in their
 copy has no calendar in their bar, and its address opens the home page.
 
+A firm item's form is checked before it is sent, and each problem is shown beside its field, in the
+colour of an error, in words a traveller would use, rather than as trip-time or the itinerary words
+a refusal (`WEB:SCREENS-F19`). Each control at fault is marked `aria-invalid`, and names the words
+beside it with `aria-describedby`. Each time the form is refused, the focus moves to the first
+control at fault, which brings it into view. Add can always be pressed: the form is sent with
+`novalidate`, so the browser's own checks never stand in for these. The checks, in the order they
+are made:
+
+- the item needs a title, and a day where it is all day
+- travel needs the country of each end
+- each time needs its date, its clock time where its precision holds one, and the end of a window
+- each time's zone must be one of `web/shell`'s `zoneNames`, in any case, and is sent as the rules
+  name it. A zone they do not name is refused beside the zone, naming the first zone that holds
+  what was typed, or America/Santiago where none does
+- each time is then made with trip-time's `create`, and its refusal is put beside the date, for
+  `invalid-date` and `out-of-range`, the time, for `invalid-time` and `skipped-time`, or the end,
+  for `window-order`
+
+A field's problem goes once the traveller changes that field. Of the refusals of the copy held
+online, `travel-order` is put beside the arrival's time, or its day where the item is all day,
+`stale` is shown as above, and any other is shown below the form, as its message.
+
+A new firm item's zone, travel or not, starts as the zone of the stretches its day falls in
+(`WEB:SCREENS-F22`, ADR-0025). The form takes the day's stretches from the itinerary's `layout`, in
+the day's order, and asks `web/places`' `zoneOf` of each place in turn, until one gives a zone
+(`spec/web/places.md` §4.7). Where none does, the zone starts empty. Whenever the item's date
+changes, the zone is found again, and replaces the zone shown only where it is empty or still the
+one filled in. A town chosen for travel's start replaces it in the same way. A firm item being
+changed keeps its zone.
+
 A firm item's form, travel or not, has a field for its address, of one line, at most 200
 characters, which a line end cannot be typed into (`WEB:SCREENS-F15`). An empty field sends the
 item with no `address`, and the itinerary keeps an address as typed (`PLN:ITINERARY-F12`). A firm
@@ -272,12 +302,30 @@ one in the graveyard, is shown as Not available, without its title (`ACC-F8`).
 
 Adding a booking asks first for its kind, then shows that kind's form (`BKG-F1`). The booking names,
 to start, only the traveller adding it. They choose any others from the copy's members. A time asks
-for its precision, its date, its clock times and its time zone. The zone is filled in from
+for its precision, its date, its clock times and its time zone. The precisions are named At a time,
+At about, In the, Starts and ends, On the date and Time to be decided, for trip-time's `exact`,
+`approx`, `part`, `window`, `date` and `tbd`. A firm item's time offers the first four. Starts and
+ends shows its start's date and time under the label Starts, and its end's under Ends, with the
+end's date starting as the start's, and says the end may be on a later day (`WEB:SCREENS-F21`). The zone is filled in from
 `web/places`, the component that knows the time zone of each airport and town the device holds: from
 an airport's code for a flight, and from the town typed for a journey's ends, a stay or an activity,
 which `towns` suggests as the traveller types. The traveller can choose another zone from
-trip-time's zones, by typing part of a city's name, and does so for a place `web/places` does not
-hold (`WEB-F9`). A firm item's times on the calendar are filled in in the same way. The form sends
+trip-time's zones, and does so for a place `web/places` does not hold (`WEB-F9`). Typing part of a
+city or a region, in any case and with spaces for underscores, lists at most six of `web/shell`'s
+`zoneNames` holding every word typed: first those whose city, after the last slash, starts with
+what was typed, then the rest, in byte order. The list is the web app's own, not the browser's,
+which offers nothing as a traveller types on an iPhone, and the arrow keys and Enter choose from it
+(`WEB:SCREENS-F19`).
+
+Every field that takes a clock time draws a clock at its right, 20 pixels wide, in the accent
+colour (`WEB:SCREENS-F20`). In Chromium, the browser's own clock is laid over it, unseen, so a tap
+on the clock opens Chromium's picker, and a date's calendar is drawn in the accent colour too.
+WebKit draws no clock, and on an iPhone the whole field opens the picker. Firefox draws a clock of
+its own that no style reaches, so the screens draw none there, which a style kept to Firefox, by
+`@supports (-moz-appearance: none)`, decides. Every field's edge is a line of 1 pixel in
+`--field-edge`, `#7c7c80` in light and `#76767c` in dark, at least 3:1 against the surface and the
+page. A field with the focus, however it took it, shows a ring of 2 pixels in the accent colour,
+and Safari's dates and times start at the left of their field rather than its middle. A firm item's times on the calendar are filled in in the same way. The form sends
 an `add`, or a `change` with the revision the screen was opened from, as the bookings'
 `changeToText` writes it. A `stale` refusal shows the booking as it now stands, from
 `details.booking`, beside the traveller's own, to start again from (`BKG-F5`).
@@ -398,7 +446,9 @@ of any trip.
 The screens' tests run in the suite of `apps/web/`, which `spec/web/shell.md` §4.5 describes.
 
 - **Unit tests** cover the home page's day, its checklists not yet done before and after the
-  traveller's first date, the calendar's order of firm items and bookings, the
+  traveller's first date, the calendar's order of firm items and bookings, the zones listed for
+  what is typed and the problems found in a time (§4.4, §4.5), the zone a firm item starts with,
+  and the link that opens its address (§4.4), the
   default style, writing dates, finding a country, at positions inside, outside and near the border
   of each of a sample of countries, and the map's size.
 - **Browser tests**, with Playwright, run every verification of `requirements/web/screens.md` that
@@ -536,6 +586,10 @@ and the packages of the trip's parts, which `spec/web/shell.md` §5 lists.
 | [WEB:SCREENS-F16](../../requirements/web/screens.md#^web-screens-f16) | Dropping a page before, after or beneath a row, by where on the row it is let go (§4.6). Keeping the order given is `planner/pages`. |
 | [WEB:SCREENS-F17](../../requirements/web/screens.md#^web-screens-f17) | Pages beneath, and Previous and Next, under a page's text, from the copy's tree (§4.6). |
 | [WEB:SCREENS-F18](../../requirements/web/screens.md#^web-screens-f18) | The open branches kept for each trip, and deleted on signing out (§4.6, §5.2). |
+| [WEB:SCREENS-F19](../../requirements/web/screens.md#^web-screens-f19) | A firm item's form checked before it is sent, each problem beside its field, and the list of zones (§4.4, §4.5). |
+| [WEB:SCREENS-F20](../../requirements/web/screens.md#^web-screens-f20) | The clock of a time's field, and every field's edge and focus (§4.5). |
+| [WEB:SCREENS-F21](../../requirements/web/screens.md#^web-screens-f21) | The name of Starts and ends, and the labels of its start and its end (§4.5). |
+| [WEB:SCREENS-F22](../../requirements/web/screens.md#^web-screens-f22) | A new firm item's zone, from the stretches its day falls in (§4.4). Finding each place's zone is `web/places`. |
 | [PLN-F17](../../requirements/planner/planner.md#^pln-f17) | The library, its templates, saving a checklist as a template, and asking before a delete (§4, §4.10). Keeping the library is `web/trip-store`. |
 | [PLN-F18](../../requirements/planner/planner.md#^pln-f18) | Starting a checklist from a template, ticking, arranging and asking before a delete (§4, §4.10). |
 | [WEB:SCREENS-F10](../../requirements/web/screens.md#^web-screens-f10) | `/name` at the first sign-in, before an invitation is accepted (§4.1, §4.7), and changing the name in the settings (§4.8). |

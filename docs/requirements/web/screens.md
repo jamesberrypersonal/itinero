@@ -355,6 +355,86 @@ own. Signing out forgets them. ^web-screens-f18
 > the memory, so a traveller reading between two cities would find the tree folded again. The
 > branches hold nothing of the trip but which pages are open, and go with the trips on signing out.
 
+### WEB:SCREENS-F19 — A refused firm item says what is wrong beside the field at fault, in plain words
+
+A firm item's form that cannot be saved says what is wrong beside each field at fault, in the
+colour of an error, in words a traveller would use, and moves the focus to the first of them. Add
+can always be pressed, and says what is missing rather than doing nothing. A time's zone is one the
+time-zone rules name: typing part of a city or a region lists the zones holding it, and a zone typed
+that the rules do not name is refused beside the zone, naming a zone that would do. ^web-screens-f19
+
+- **Verification:** on a phone, on a trip through Chile, add a firm item on 4 December,
+    - press Add with nothing filled in, and confirm the form says beside the name that the item
+      needs one, with the focus there
+    - name it Bus to Valparaíso, at 20:30, in the zone "local", press Add, and confirm the form
+      says beside the zone that "local" is not a time zone, suggesting America/Santiago, with the
+      focus there, and that nothing was added
+    - type "santiago" in the zone, and confirm America/Santiago is listed, and choose it
+    - make it travel within Chile, arriving at 19:00 on the same day, press Add, and confirm the
+      form says beside the arrival's time that it arrives before it leaves, with the focus there
+    - change the arrival to 22:00, press Add, and confirm the bus is on the calendar
+
+> **What does this buy?** On a phone, a traveller sees at once why an item was not added, and where
+> to put it right, instead of a button that seems to do nothing (`PLN-F3`).
+
+> **Why accept only a zone the rules name?** Any other is refused when it is sent. Listing the zones
+> as the traveller types means they need not know how a zone is written, such as America/Santiago
+> for Chile.
+
+### WEB:SCREENS-F20 — A time field shows its clock, and every field its edge and its focus, clearly
+
+Every field that takes a clock time shows a clock at its right, which opens the browser's picker
+where the browser has one. Every field shows its edge, and shows when it has the focus. The clock,
+each edge and the focus each stand out by a contrast of at least 3:1 from the field and from what
+it is drawn on, in the device's light and dark settings alike. ^web-screens-f20
+
+- **Verification:** on a phone, in each of Chromium, WebKit and Firefox, in light and in dark, open
+  the form of a firm item between two times,
+    - confirm each time's field shows one clock at its right, at a contrast of at least 3:1 with
+      the field
+    - confirm the name's, the date's, a time's and the zone's fields each show an edge at a
+      contrast of at least 3:1 with the field and with the form
+    - put the focus in each, and confirm it shows, at a contrast of at least 3:1 with the field
+
+> **What does this buy?** A traveller sees at once that a time can be picked rather than typed, and
+> where each field starts and ends, on a dark screen as on a light one (`PLN-F3`).
+
+> **Why Firefox's own clock?** Firefox draws a clock of its own inside the field, which no style
+> reaches. Drawing a second would show two, so the screens draw theirs only in the other engines.
+
+### WEB:SCREENS-F21 — A time that starts and ends says so, and labels its start and its end
+
+The choice of a time with a start and an end is named Starts and ends. Chosen, it shows the start's
+date and time under the label Starts, and the end's under the label Ends, and says the end may be
+on a later day. ^web-screens-f21
+
+- **Verification:** on a phone, on a trip through Chile, add a firm item on 4 December,
+    - confirm its choices of time are At a time, At about, In the, and Starts and ends
+    - choose Starts and ends, and confirm it shows a date and a time labelled Starts and another
+      labelled Ends, both dates 4 December, and says the end may be on a later day
+    - add a hike starting at 06:30 on 4 December and ending at 20:00 on 5 December, and confirm the
+      calendar shows it on both days
+
+> **What does this buy?** A traveller adding a two-day hike finds at once how to give its start and
+> its end, rather than reading the choice as two times on one day (`PLN-F3`).
+
+### WEB:SCREENS-F22 — A new firm item's zone starts as the zone of the stretch its day falls in
+
+A new firm item at a time starts with its zone filled in from the stretches its day falls in, in
+the day's order: the zone of the first whose town the device holds, or whose country has one zone.
+Where none gives a zone, it starts empty. The zone follows the item's date until the traveller
+chooses another, and the traveller is always free to (ADR-0025, a firm item may hold an address). ^web-screens-f22
+
+- **Verification:** on a phone holding Chile's towns, on a trip with Santiago pencilled on 1 and 2
+  December, and Puerto Natales from 3 to 6 December,
+    - add a firm item on 4 December, and confirm its zone starts as America/Punta_Arenas
+    - change its date to 1 December, and confirm its zone becomes America/Santiago
+    - choose Europe/London, change its date to 4 December, and confirm its zone stays Europe/London
+    - add a firm item on 15 December, and confirm its zone starts empty
+
+> **What does this buy?** A traveller adds a hike at three, or a dinner at eight, without saying
+> which zone three o'clock is in (`PLN-F3`, `WEB-F9`).
+
 ---
 
 ## Non-functional requirements
