@@ -2,8 +2,8 @@
 
 What the component `web/screens` promises to travellers. The screens are everything a traveller sees
 and uses in Itinero: signing in, the list of trips, a trip's home page, its calendar, its bookings,
-its pages of research, the traveller's own checklists and templates, and, for an admin, its members
-and their access. The component registry,
+its pages of research, the traveller's own checklists and templates, a sheet of the trip to print,
+and, for an admin, its members and their access. The component registry,
 `components.md`, gives it the prefix `WEB:SCREENS`.
 
 What a traveller can do with a trip is promised by the planner, the bookings system and the access
@@ -434,6 +434,60 @@ chooses another, and the traveller is always free to (ADR-0025, a firm item may 
 
 > **What does this buy?** A traveller adds a hike at three, or a dinner at eight, without saying
 > which zone three o'clock is in (`PLN-F3`, `WEB-F9`).
+
+### WEB:SCREENS-F23 — A traveller's sheet holds their bookings, their days, each country's Emergency Info and the trip's members, from what they may see
+
+Each trip offers, from its menu, a sheet of the trip for the traveller looking, to print. It names
+the trip, the traveller and their own dates. It lists their bookings not yet over, each with its
+times, its place, its reference, who it is booked with and the seats that are theirs. For a
+traveller granted the calendar, it lists each of their own days not yet over, with its countries,
+its stretches and its firm items, each with its address. It holds the text under the heading
+Emergency Info of each country page the traveller may see, the trip's members with the admins
+marked, and empty lines for the numbers Itinero does not hold (ADR-0027, a trip's sheet to print
+holds each traveller's bookings, plan and emergency details). ^web-screens-f23
+
+- **Verification:** on a trip from 1 to 20 December, whose page Chile holds the embassy's number
+  under Emergency Info and a museum under Things to Do, with a traveller Sam, granted the calendar,
+  whose own dates are 6 to 13 December, a tour for Sam on 7 December, a stay for Sam from 6 to 9
+  December with the reference `K7Q2ZP`, a flight for Sam on 11 December with Sam's seat, a train
+  for another traveller alone, and a hike on 10 December at "Hotel Las Torres, Torres del Paine",
+    - on 8 December, open Sam's sheet from the trip's menu, and confirm it names the trip, Sam, and
+      6 to 13 December
+    - confirm it lists the stay, with `K7Q2ZP`, and the flight, with Sam's seat, and neither the
+      tour nor the train
+    - confirm it lists 8 to 13 December, with Chile on each, and the hike on 10 December with its
+      address, and not 7 December
+    - confirm it shows the embassy's number under Chile, and not the museum
+    - confirm it lists every member, with the admin marked, and lines to write numbers on
+    - as a traveller with no access to the calendar or to Chile, confirm their sheet lists no day,
+      and no Emergency Info for Chile
+
+> **What does this buy?** A traveller whose phone is lost, stolen or flat still has their stays,
+> their flights, their references and the numbers to call, on paper, with nothing on it another
+> traveller's screens would not show them (`WEB-F2`, `ACC-F5`, `ACC-F8`).
+
+> **Why only Emergency Info, and not the country pages whole?** A trip's research would run to many
+> pages of paper. The embassy and the emergency numbers are what a traveller with no phone needs.
+
+### WEB:SCREENS-F24 — The sheet prints with nothing of the screen around it, with or without a connection
+
+The sheet opens with no connection, from the trip's copy on the device, and says when the copy was
+last brought up to date. Printed, it holds the sheet alone: no bar, no menu and no button. A link in
+its text prints with its address written out, and it fits the width of a sheet of A4 or Letter
+paper. ^web-screens-f24
+
+- **Verification:** on the trip of `WEB:SCREENS-F23`,
+    - with the device offline, open Sam's sheet, and confirm it opens, saying when the trip was last
+      brought up to date
+    - print it, and confirm the trip's bar, its menu, the offline line and the button to print are
+      not printed
+    - put a link to a website under Chile's Emergency Info, print the sheet, and confirm the link's
+      address is printed beside its text
+    - confirm nothing printed is wider than a sheet of A4 paper or of Letter paper
+    - on an iPhone and on a computer, press Print, and confirm the device's own printing opens
+
+> **What does this buy?** A traveller prints their sheet the evening before leaving, wherever they
+> are, and the paper reads as a page, not a screen (`WEB-F2`).
 
 ---
 

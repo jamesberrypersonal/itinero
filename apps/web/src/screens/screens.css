@@ -1536,3 +1536,166 @@ fieldset {
   text-align: left;
   cursor: text;
 }
+
+/* --- The sheet to print (docs/spec/web/screens.md §4.11, WEB:SCREENS-F23, WEB:SCREENS-F24) --- */
+
+.sheet-hint {
+  margin: 0.5rem 0;
+  color: var(--text-secondary);
+}
+
+.sheet-head .title {
+  margin: 0 0 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.sheet-who {
+  margin: 0;
+  font-weight: 600;
+}
+
+.sheet-caught-up {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.sheet-part {
+  margin-top: 1.75rem;
+}
+
+.sheet-part > h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.sheet-item {
+  padding: 0.625rem 0;
+  border-top: 0.5px solid var(--separator);
+  overflow-wrap: anywhere;
+}
+
+.sheet-item h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.sheet-item dl,
+.sheet-numbers dl {
+  margin: 0;
+}
+
+.sheet-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+}
+
+.sheet-line dt {
+  flex: 0 0 7.5rem;
+  color: var(--text-secondary);
+}
+
+.sheet-line dd {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.sheet-countries,
+.sheet-stretches,
+.sheet-empty {
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.sheet-stretches {
+  margin: 0;
+}
+
+.sheet-day ul,
+.sheet-members {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.sheet-address {
+  display: block;
+  color: var(--text-secondary);
+}
+
+.sheet-item .prose {
+  font-size: 1rem;
+}
+
+.sheet-write {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+}
+
+.sheet-write dt {
+  flex: 0 0 auto;
+  max-width: 50%;
+}
+
+.sheet-write dd {
+  flex: 1;
+  margin: 0;
+  border-bottom: 1px solid var(--text-secondary);
+  min-height: 1.5rem;
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+    --text: #000000;
+    --text-secondary: #3a3a3c;
+    --separator: #8e8e93;
+  }
+  html,
+  body,
+  .app,
+  .trip {
+    background: #ffffff;
+    color: #000000;
+    min-height: 0;
+  }
+  .trip {
+    display: block;
+  }
+  .trip-bar,
+  .offline-line,
+  .shell-update,
+  .shell-waiting,
+  .sheet-no-print {
+    display: none !important;
+  }
+  .trip-body {
+    padding: 0;
+  }
+  .sheet.screen {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+  .sheet .reference {
+    color: #000000;
+  }
+  .sheet a {
+    color: #000000;
+    text-decoration: underline;
+  }
+  .sheet a[href]::after {
+    content: " (" attr(href) ")";
+    overflow-wrap: anywhere;
+  }
+  .sheet-item,
+  .sheet-numbers {
+    break-inside: avoid;
+  }
+  .sheet-part > h2 {
+    break-after: avoid;
+  }
+}

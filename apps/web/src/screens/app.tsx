@@ -14,6 +14,7 @@ import { Member, Members } from "./members.tsx";
 import { Graveyard, PageEditor, PageTree, PageView, Search } from "./pages.tsx";
 import { go, match, useLocation } from "./router.tsx";
 import { Settings } from "./settings.tsx";
+import { Sheet } from "./sheet.tsx";
 import { useShellState } from "./state.ts";
 import { Home, TripFrame } from "./trip.tsx";
 import { NewTrip, Trips } from "./trips.tsx";
@@ -103,6 +104,7 @@ function route(path: string, _search: URLSearchParams, account: string | undefin
           if (screen === "settings") return <Settings account={account} back={{ href: `/trips/${encodeURIComponent(id)}`, label: copy.name }} />;
           if (screen === "members") return item ? <Member copy={copy} account={account} id={item} /> : <Members copy={copy} account={account} />;
           if (screen === "search") return <Search copy={copy} />;
+          if (screen === "sheet") return <Sheet copy={copy} account={account} />;
           if (screen === "checklists") return item ? <ChecklistScreen copy={copy} id={item} /> : <Checklists copy={copy} />;
           if (screen === "graveyard") return <Graveyard copy={copy} />;
           if (screen === "pages") {

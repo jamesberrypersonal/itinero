@@ -114,7 +114,7 @@ export function TripFrame({ id, children }: { id: string; children: (copy: Copy)
   );
 }
 
-/** A trip's menu: the trip's settings, the library, the list of trips, and signing out (WEB:SCREENS-F9, WEB:SCREENS-F12). */
+/** A trip's menu: the trip's settings, its sheet to print, the library, the list of trips, and signing out (WEB:SCREENS-F9, WEB:SCREENS-F12, WEB:SCREENS-F23). */
 export function TripMenu({ id }: { id: string }) {
   const [open, setOpen] = useState(false);
   return (
@@ -130,6 +130,9 @@ export function TripMenu({ id }: { id: string }) {
         <div class="menu-list" role="menu">
           <Link role="menuitem" href={tripPath(id, "/settings")}>
             Settings
+          </Link>
+          <Link role="menuitem" href={tripPath(id, "/sheet")} data-menu="sheet">
+            Print a sheet
           </Link>
           <Link role="menuitem" href="/library">
             Your templates

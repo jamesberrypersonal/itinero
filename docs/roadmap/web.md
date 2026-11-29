@@ -17,6 +17,18 @@ Each part of a system is named by its address, the system and the part's own nam
 
 ### Phase 2 — Before a first trip
 
+#### Milestone Web-2.5 — A sheet to print
+
+- Each traveller prints a sheet of their trip, from their own copy: their bookings not yet over,
+  their days where they are granted the calendar, the Emergency Info of each country page they may
+  see, the trip's members, and lines for the numbers Itinero does not hold (ADR-0027,
+  `WEB:SCREENS-F23`).
+- The sheet opens with no connection, and prints with nothing of the screen around it, each link
+  with its address (`WEB:SCREENS-F24`).
+- The browser tests prove `WEB:SCREENS-F23` and `WEB:SCREENS-F24` by the verification each
+  carries, in all three engines, apart from opening the device's own printing, which is checked by
+  hand on an iPhone and a computer.
+
 #### Milestone Web-2.4 — Where a firm item happens
 
 - A firm item's form takes an address, which its card shows, opening the device's maps app
@@ -222,11 +234,6 @@ Each part of a system is named by its address, the system and the part's own nam
 ## Pending
 
 ### Phase 2 — Before a first trip
-
-#### Milestone Web-2.5 — A sheet to print
-
-- Decide what the sheet holds for each traveller, and add its requirements. Do TODO-40.
-- Build the sheet in `web/screens`, and prove its requirements in the three engines.
 
 #### Milestone Web-2.6 — Travel advice
 

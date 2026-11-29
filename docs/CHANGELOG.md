@@ -4,6 +4,17 @@ What has been done, newest first. The live work list, `TODO.md`, numbers each pi
 owed, such as TODO-9. An entry that finishes one of those items names it, so a reader can find what
 became of its number. `documentation-system.md` sets the rules.
 
+## 2026-11-29 — TODO-40, a sheet of the trip to print
+
+*By:* James Berry, with Claude
+
+Each traveller prints a sheet of their trip from its menu, for when their phone is lost, stolen or
+flat (ADR-0027). It holds their bookings not yet over, with their references and seats, their days
+where they are granted the calendar, the Emergency Info of each country page they may see, the
+trip's members, and lines for the numbers Itinero does not hold (`WEB:SCREENS-F23`). It opens with
+no connection, and prints with nothing of the screen around it (`WEB:SCREENS-F24`). This completes
+Milestone Web-2.5.
+
 ## 2026-11-28 — TODO-45, a firm item's zone and address
 
 *By:* James Berry, with Claude

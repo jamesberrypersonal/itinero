@@ -501,24 +501,6 @@ seemed to do nothing.
 
 *Releases:* Nothing is planned for it yet.
 
-### TODO-40 — Print a sheet of a trip's details for when a phone is lost
-
-*Tags:* web/screens, bookings, planner
-*Written:* 2026-11-21
-
-*Problem:* A traveller whose phone is lost, stolen or flat has no copy of their trip's dates,
-stays, flight numbers and booking references, or of the numbers to call for help.
-
-*Reason:* Reading a trip with no connection covers a phone that is offline, not one that is gone,
-and nothing in the web app is laid out for paper. Each detail sits on its own screen: the calendar,
-the bookings page or a page of research.
-
-*Proposal:* Decide what the sheet holds for each traveller, from what that traveller may see,
-including whether it takes the trip's country pages whole. Then add the requirements to the web
-app's screens.
-
-*Releases:* Milestone Web-2.5.
-
 ### TODO-50 — Decide whether a traveller can share a checklist with the trip
 
 *Tags:* planner/checklists, web/screens
