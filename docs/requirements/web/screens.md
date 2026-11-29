@@ -3,7 +3,7 @@
 What the component `web/screens` promises to travellers. The screens are everything a traveller sees
 and uses in Itinero: signing in, the list of trips, a trip's home page, its calendar, its bookings,
 its pages of research, the traveller's own checklists and templates, a sheet of the trip to print,
-and, for an admin, its members and their access. The component registry,
+travel advice for every trip, and, for an admin, its members and their access. The component registry,
 `components.md`, gives it the prefix `WEB:SCREENS`.
 
 What a traveller can do with a trip is promised by the planner, the bookings system and the access
@@ -488,6 +488,28 @@ paper. ^web-screens-f24
 
 > **What does this buy?** A traveller prints their sheet the evening before leaving, wherever they
 > are, and the paper reads as a page, not a screen (`WEB-F2`).
+
+### WEB:SCREENS-F25 — Travel advice has a screen of its own, the same on every trip, and reads with no connection
+
+Travel advice has a screen of its own, which the list of trips and every trip's menu link to. It
+holds the same advice whichever trip is open: what to do before going, at the border, in packing,
+in eating and drinking safely, and if a passport is lost. The advice comes with each version of the
+web app, so it opens with no connection. Each of its links opens in a new tab. ^web-screens-f25
+
+- **Verification:** as a traveller on two trips,
+    - open the advice from the list of trips, and confirm it shows Before you go, At the border,
+      Packing, Eating and drinking safely, and If your passport is lost, in that order
+    - open it from each trip's menu, and confirm it shows the same advice
+    - confirm each of its links opens in a new tab
+    - close Itinero, take the device offline, open the advice, and confirm it is shown whole
+
+> **What does this buy?** Advice a traveller needs on every trip, such as what to do about a lost
+> passport, is written once and at hand on the road, rather than copied into a page of each trip
+> (`PLN-NR4`).
+
+> **Why kept with the web app, not in a trip?** Every page belongs to one trip. The advice is the
+> same for every trip and every traveller, so it ships with the web app, and changes with a new
+> version of it.
 
 ---
 

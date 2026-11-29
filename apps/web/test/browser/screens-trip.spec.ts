@@ -1119,6 +1119,47 @@ test("WEB:SCREENS-F24 — the sheet prints with nothing of the screen around it,
   for (const t of [ana, sam, kim]) await t.context.close();
 });
 
+test("WEB:SCREENS-F25 — travel advice has a screen of its own, the same on every trip, reached from every menu and read with no connection", async ({ browser }) => {
+  const ana = await traveller(browser, "Ana", "phone");
+  const first = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
+  const second = await createTrip(ana.page, "Japan", "2027-04-01", "2027-04-14", ["JP"]);
+  const sections = ["Before you go", "At the border", "Packing", "Eating and drinking safely", "If your passport is lost"];
+
+  // From the list of trips.
+  await screen(ana.page, "/trips/new", "new-trip");
+  await ana.page.locator('a[href="/"]').first().click();
+  await expect(ana.page.locator('[data-screen="trips"]')).toBeVisible();
+  await ana.page.locator('a[href="/advice"]').click();
+  await expect(ana.page.locator('[data-screen="advice"] .title')).toHaveText("Travel advice");
+  await expect(ana.page.locator('[data-screen="advice"] h2')).toHaveText(sections);
+  await noSidewaysScroll(ana.page);
+
+  // From each trip's menu, the same advice.
+  for (const trip of [first, second]) {
+    await screen(ana.page, `/trips/${trip}`, "home");
+    await ana.page.locator('[data-action="trip-menu"]').click();
+    await ana.page.locator('[data-menu="advice"]').click();
+    await expect(ana.page.locator('[data-screen="advice"] h2')).toHaveText(sections);
+  }
+
+  // Every link leaves Itinero in a new tab, with no referrer.
+  const links = ana.page.locator('[data-screen="advice"] a[href^="https:"]');
+  expect(await links.count()).toBeGreaterThan(0);
+  for (const link of await links.all()) {
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  }
+
+  // With no connection, after closing Itinero, the advice still opens whole.
+  await ana.context.setOffline(true);
+  await ana.page.close();
+  const page = await ana.context.newPage();
+  await screen(page, "/advice", "advice");
+  await expect(page.locator('[data-screen="advice"] h2')).toHaveText(sections);
+  await expect(page.locator('[data-screen="advice"]')).toContainText("+1-613-996-8885");
+  await ana.context.close();
+});
+
 const TRIP_SCREENS = (trip: string, account: string): [string, string][] => [
   [`/trips/${trip}`, "home"],
   [`/trips/${trip}/calendar`, "calendar"],
@@ -1144,7 +1185,7 @@ test("WEB:SCREENS-F1, WEB:SHELL-F1 — every screen fits a phone, and offline ea
   await ana.page.locator('a[href="/"]').first().click();
   await expect(ana.page.locator('[data-screen="trips"]')).toBeVisible();
   await noSidewaysScroll(ana.page);
-  const all = [...TRIP_SCREENS(trip, ana.account), ["/trips/new", "new-trip"], ["/settings", "settings"], [`/trips/${trip}/bookings/new`, "booking-kind"], [`/trips/${trip}/pages/country-cl/edit`, "page-editor"]] as [string, string][];
+  const all = [...TRIP_SCREENS(trip, ana.account), ["/trips/new", "new-trip"], ["/settings", "settings"], ["/advice", "advice"], [`/trips/${trip}/bookings/new`, "booking-kind"], [`/trips/${trip}/pages/country-cl/edit`, "page-editor"]] as [string, string][];
   for (const [path, name] of all) {
     await screen(ana.page, path, name);
     await noSidewaysScroll(ana.page);

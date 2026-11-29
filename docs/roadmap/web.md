@@ -17,6 +17,16 @@ Each part of a system is named by its address, the system and the part's own nam
 
 ### Phase 2 — Before a first trip
 
+#### Milestone Web-2.6 — Travel advice
+
+- Travel advice has a screen of its own, the same on every trip, linked from the list of trips and
+  every trip's menu, and built into each version, so it reads with no connection
+  (`WEB:SCREENS-F25`).
+- The advice, written by James Berry, covers what to do before going, at the border, in packing,
+  in eating and drinking safely, and if a passport is lost, with the apps and sites that help where
+  each is of use.
+- The browser tests prove `WEB:SCREENS-F25` by the verification it carries, in all three engines.
+
 #### Milestone Web-2.5 — A sheet to print
 
 - Each traveller prints a sheet of their trip, from their own copy: their bookings not yet over,
@@ -234,12 +244,6 @@ Each part of a system is named by its address, the system and the part's own nam
 ## Pending
 
 ### Phase 2 — Before a first trip
-
-#### Milestone Web-2.6 — Travel advice
-
-- Add a screen of travel advice, the same on every trip, and its requirements. Do TODO-53.
-- Write the advice: the points to keep in mind on any trip, the apps and sites that help, and what
-  to do about a lost passport.
 
 #### Milestone Web-2.7 — A traveller's insurance
 

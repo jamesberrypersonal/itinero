@@ -5,6 +5,7 @@ import { useEffect, useState } from "preact/hooks";
 import { UpdateRequired, UpdateWaiting } from "../shell/notices.tsx";
 import * as store from "../store/index.ts";
 import { ChooseName, Invitation, SignIn } from "./account.tsx";
+import { Advice } from "./advice.tsx";
 import { forgetNameOwed, nameOwed } from "./auth.ts";
 import { forgetOpenBranches } from "./branches.ts";
 import { BookingForm, Bookings, BookingView } from "./bookings.tsx";
@@ -85,6 +86,7 @@ function route(path: string, _search: URLSearchParams, account: string | undefin
   if (path === "/trips/new") return <NewTrip />;
   if (path === "/settings") return <Settings account={account} back={{ href: "/", label: "Trips" }} />;
   if (path === "/library") return <Library />;
+  if (path === "/advice") return <Advice />;
   const template = match("/library/:template", path);
   if (template) return <TemplateScreen id={template["template"]!} />;
 

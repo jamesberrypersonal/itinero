@@ -540,23 +540,6 @@ with the deploy that carries the next IANA release.
 
 *Releases:* Nothing is planned for it yet.
 
-### TODO-53 — Add a screen of travel advice, the same on every trip
-
-*Tags:* web/screens
-*Written:* 2026-11-26
-
-*Problem:* Advice a traveller needs on every trip, such as the apps and sites that help and what to
-do about a lost passport, has nowhere to live but a page copied into each trip.
-
-*Reason:* Every page belongs to one trip (`PLN-NR4`). Outside a trip, the screens show only the list
-of trips, the traveller's library of templates and their settings (`spec/web/screens.md` §3.1).
-
-*Proposal:* Add a screen, reached from each screen's menu as the library is, showing advice written
-in Markdown in the repository and served with each version, so that it reads with no connection.
-James Berry writes the advice itself.
-
-*Releases:* Milestone Web-2.6.
-
 ### TODO-54 — Let each traveller give their travel insurance, for everyone on their trips to see
 
 *Tags:* access/accounts, access/permissions, web/screens

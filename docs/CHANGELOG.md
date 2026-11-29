@@ -4,6 +4,15 @@ What has been done, newest first. The live work list, `TODO.md`, numbers each pi
 owed, such as TODO-9. An entry that finishes one of those items names it, so a reader can find what
 became of its number. `documentation-system.md` sets the rules.
 
+## 2026-11-29 — TODO-53, travel advice for every trip
+
+*By:* James Berry, with Claude
+
+Travel advice has a screen of its own, reached from the list of trips and every trip's menu, the
+same on every trip, and read with no connection (`WEB:SCREENS-F25`). James Berry wrote the advice:
+what to do before going, at the border, in packing, in eating and drinking safely, and if a passport
+is lost. This completes Milestone Web-2.6.
+
 ## 2026-11-29 — TODO-40, a sheet of the trip to print
 
 *By:* James Berry, with Claude

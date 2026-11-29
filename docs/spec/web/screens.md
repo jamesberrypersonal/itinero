@@ -13,8 +13,8 @@ phone itself.
 
 The screens cover signing in and out, the list of trips, creating a trip, a trip's home page, its
 calendar, its bookings, its pages and graveyard, the traveller's checklists and their library of
-templates, its members and their access, the sheet of a trip to print, the traveller's choice of
-clock and date order, and finding the phone's country.
+templates, its members and their access, the sheet of a trip to print, the travel advice, the
+traveller's choice of clock and date order, and finding the phone's country.
 
 Three things act on them:
 
@@ -64,6 +64,7 @@ Each screen has an address in the web app, so a traveller can return to it, and 
 | `/trips/{trip}/members` | The members, and for an admin their access and the invitations (§4.7) |
 | `/trips/{trip}/sheet` | The traveller's sheet of the trip, to print (§4.11) |
 | `/library` and `/library/{template}` | The traveller's library of templates, and one template (§4.10) |
+| `/advice` | The travel advice, the same on every trip (§4.12) |
 | `/settings` | The traveller's name, the clock and date order, and signing out (§4.8) |
 | `/name` | Choosing a name, at the first sign-in (§4.1) |
 | `/invitations/{invitation}` | Accepting an invitation, from its email (§4.7) |
@@ -72,7 +73,8 @@ Every screen of a trip has a bar along its foot on a phone, and down its side on
 to the home page, the calendar where the traveller is granted it, the bookings, the pages, the
 checklists and the members. On a phone each entry is an icon above a label of one short word, so
 that six fit a screen 360 pixels wide. Each screen also has a menu, holding the settings, the
-library, the list of trips and signing out, and, on a screen of a trip, the sheet to print. A screen
+library, the travel advice, the list of trips and signing out, and, on a screen of a trip, the sheet
+to print. A screen
 wider than 720 pixels lays itself out for a computer.
 
 ### 3.2 Application interface
@@ -165,7 +167,7 @@ draws no list first. With no `last`, the list shows. Every screen of a trip call
 trip's menu, still open the list (`WEB-NFR1`).
 
 The list shows each trip of the trip store's `trips`, with its name and dates, newest first, and
-links to the library. While
+links to the library and the travel advice (§4.12). While
 `web/shell`'s `suggestInstall` is true, it shows the notice that says how to add Itinero to the home
 screen.
 
@@ -456,6 +458,8 @@ The screens' tests run in the suite of `apps/web/`, which `spec/web/shell.md` §
 - **Unit tests of the sheet** cover the text taken from under Emergency Info, at every level of
   heading, with headings inside a fence and with none, and the days the sheet lists against today
   and the traveller's dates (§4.11).
+- **Unit tests of the advice** confirm its five sections, in order, that each of its links is to a
+  secure web address or an email address, and that it holds no HTML (§4.12).
 - **Browser tests**, with Playwright, run every verification of `requirements/web/screens.md` that
   needs no real phone, at 360 pixels wide and at 1280. They also run those of the planner's, the
   access system's and the web app's own requirements that the screens show and that need neither a
@@ -563,6 +567,21 @@ booking and each day is kept whole on one sheet of paper where it fits, with `br
 The sheet sets no paper size, so the browser's own, A4 or Letter, applies, and its text wraps to
 the paper's width.
 
+### 4.12 The travel advice
+
+*Invoked from:* Travel advice, in the list of trips and in every trip's menu.
+
+The advice is Markdown, kept in the repository as `apps/web/src/screens/advice.md`, under five
+headings: Before you go, At the border, Packing, Eating and drinking safely, and If your passport is
+lost. Vite builds it into the screens' script, as text, so each version carries it, and
+`web/shell`'s service worker keeps it on the device with the rest of the version. It therefore
+opens with no connection, and changes only with a new version (`WEB:SCREENS-F25`). It is the same
+for every traveller and every trip, and reads nothing of any trip's copy.
+
+The screen draws it as a page's text is drawn (§4.6), with micromark, so no HTML in it runs. Every
+link in it leaves Itinero, and opens in a new tab with no referrer. Its back link opens the list of
+trips, as the library's does.
+
 ## 5. Resources
 
 ### 5.1 The map of country borders
@@ -600,6 +619,7 @@ the country that holds it.
 | The traveller's style | `localStorage`, `itinero-style` | The device's browser |
 | Finding the country on opening | `localStorage`, `itinero-find-country` | The device's browser |
 | A name not yet chosen | `localStorage`, `itinero-name-owed`, deleted once the name is chosen or on signing out | The device's browser |
+| The travel advice | `apps/web/src/screens/advice.md`, built into each version | James Berry |
 | The open branches of each trip's tree | `localStorage`, `itinero-open-branches`, deleted on signing out | The device's browser |
 
 The screens' runtime dependencies are Preact, micromark and its extension for GitHub's Markdown,
@@ -644,6 +664,7 @@ and the packages of the trip's parts, which `spec/web/shell.md` §5 lists.
 | [WEB:SCREENS-F22](../../requirements/web/screens.md#^web-screens-f22) | A new firm item's zone, from the stretches its day falls in (§4.4). Finding each place's zone is `web/places`. |
 | [WEB:SCREENS-F23](../../requirements/web/screens.md#^web-screens-f23) | The sheet, from the traveller's copy, its bookings not yet over, their days, each country's Emergency Info, the members and the empty lines (§4.11). |
 | [WEB:SCREENS-F24](../../requirements/web/screens.md#^web-screens-f24) | The sheet drawn offline, the styles for printing, and links printed with their addresses (§4.11). |
+| [WEB:SCREENS-F25](../../requirements/web/screens.md#^web-screens-f25) | The advice's screen, linked from the list of trips and each menu, and built into each version (§3.1, §4.2, §4.12). |
 | [PLN-F17](../../requirements/planner/planner.md#^pln-f17) | The library, its templates, saving a checklist as a template, and asking before a delete (§4, §4.10). Keeping the library is `web/trip-store`. |
 | [PLN-F18](../../requirements/planner/planner.md#^pln-f18) | Starting a checklist from a template, ticking, arranging and asking before a delete (§4, §4.10). |
 | [WEB:SCREENS-F10](../../requirements/web/screens.md#^web-screens-f10) | `/name` at the first sign-in, before an invitation is accepted (§4.1, §4.7), and changing the name in the settings (§4.8). |
