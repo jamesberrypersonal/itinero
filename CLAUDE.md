@@ -48,6 +48,7 @@ just test-permissions           # the test suite of @itinero/permissions
 just test-online                # the test suite of the online side, in Wrangler
 just test-web                   # the web app's unit tests, then its browser tests in three engines
 just test-web-chromium          # the web app's unit tests, then its browser tests in Chromium, as CI runs them
+just deploy                     # build the web app, migrate D1 and deploy the Worker, from a clean main alone
 npm test                        # the test suites of every package in the npm workspace
 just install-hook               # install the pre-commit hook
 just new-component <system> <slug> <PREFIX> "<description>"   # start a component's documents and rows

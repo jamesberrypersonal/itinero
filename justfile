@@ -44,6 +44,21 @@ test-web:
 test-web-chromium:
     @npm run test-chromium --workspace @itinero/web
 
+# Build the web app, migrate the remote D1 database, and deploy the Worker, from a clean main alone (docs/spec/web/shell.md §4.6).
+deploy:
+    #!/usr/bin/env sh
+    set -eu
+    branch="$(git rev-parse --abbrev-ref HEAD)"
+    if [ "$branch" != "main" ]; then
+        echo "deploy: refused, on branch $branch. Deploy from main." >&2
+        exit 1
+    fi
+    if [ -n "$(git status --porcelain)" ]; then
+        echo "deploy: refused, the working tree has uncommitted changes. Commit or stash them first." >&2
+        exit 1
+    fi
+    npm run deploy --workspace @itinero/online
+
 # Write the skeleton documents and index rows for a new component.
 new-component *args:
     @cargo run --release --quiet --package doc-scaffold -- component "$@"
