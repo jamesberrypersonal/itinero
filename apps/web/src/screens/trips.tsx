@@ -47,6 +47,7 @@ export function Trips() {
       ) : null}
       <Group>
         <Row href="/library">Your templates</Row>
+        <Row href="/advice">Travel advice</Row>
       </Group>
       <About state={shell} />
     </main>

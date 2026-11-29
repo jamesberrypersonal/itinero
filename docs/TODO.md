@@ -501,24 +501,6 @@ seemed to do nothing.
 
 *Releases:* Nothing is planned for it yet.
 
-### TODO-40 — Print a sheet of a trip's details for when a phone is lost
-
-*Tags:* web/screens, bookings, planner
-*Written:* 2026-11-21
-
-*Problem:* A traveller whose phone is lost, stolen or flat has no copy of their trip's dates,
-stays, flight numbers and booking references, or of the numbers to call for help.
-
-*Reason:* Reading a trip with no connection covers a phone that is offline, not one that is gone,
-and nothing in the web app is laid out for paper. Each detail sits on its own screen: the calendar,
-the bookings page or a page of research.
-
-*Proposal:* Decide what the sheet holds for each traveller, from what that traveller may see,
-including whether it takes the trip's country pages whole. Then add the requirements to the web
-app's screens.
-
-*Releases:* Milestone Web-2.5.
-
 ### TODO-50 — Decide whether a traveller can share a checklist with the trip
 
 *Tags:* planner/checklists, web/screens
@@ -557,23 +539,6 @@ first trip with the app, so they wait here rather than in a milestone.
 with the deploy that carries the next IANA release.
 
 *Releases:* Nothing is planned for it yet.
-
-### TODO-53 — Add a screen of travel advice, the same on every trip
-
-*Tags:* web/screens
-*Written:* 2026-11-26
-
-*Problem:* Advice a traveller needs on every trip, such as the apps and sites that help and what to
-do about a lost passport, has nowhere to live but a page copied into each trip.
-
-*Reason:* Every page belongs to one trip (`PLN-NR4`). Outside a trip, the screens show only the list
-of trips, the traveller's library of templates and their settings (`spec/web/screens.md` §3.1).
-
-*Proposal:* Add a screen, reached from each screen's menu as the library is, showing advice written
-in Markdown in the repository and served with each version, so that it reads with no connection.
-James Berry writes the advice itself.
-
-*Releases:* Milestone Web-2.6.
 
 ### TODO-54 — Let each traveller give their travel insurance, for everyone on their trips to see
 

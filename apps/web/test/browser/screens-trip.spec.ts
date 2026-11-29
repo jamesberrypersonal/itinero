@@ -999,6 +999,167 @@ test("PLN-F13 — an admin reads a deleted page online, and restores it", async 
 });
 
 /** Every screen of a trip, by its address and the name it draws. */
+/** Sam's trip for the sheet: Chile's page, Sam's bookings and days, and Kim, who sees neither (WEB:SCREENS-F23). */
+async function sheetTrip(browser: Browser): Promise<{ ana: Traveller; sam: Traveller; kim: Traveller; trip: string }> {
+  const ana = await traveller(browser, "Ana", "computer");
+  const sam = await traveller(browser, "Sam", "phone");
+  const kim = await traveller(browser, "Kim", "phone");
+  const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
+  await join(ana, sam, trip, "edit", "view");
+  await join(ana, kim, trip, "edit", "none");
+  await send(ana.page, trip, "grants", JSON.stringify({ op: "page", page: "country-cl", level: "none", traveller: kim.account }));
+  await send(ana.page, trip, "pages", pageChange({ op: "write", id: "country-cl", base: 1, text: "## Things to Do\n\nMuseo de la Memoria.\n\n## Emergency Info\n\nEmbassy: +56 2 2370 4100\n\n## Nightlife\n\nBellavista." }));
+  await send(sam.page, trip, "calendar", calendarChange({ op: "traveller-dates", traveller: sam.account, dates: { first: "2026-12-06", last: "2026-12-13" } }));
+  await send(ana.page, trip, "calendar", calendarChange({ op: "pencil", stretch: { id: "natales", place: { country: "CL", name: "Puerto Natales" }, first: "2026-12-06", last: "2026-12-13" } }));
+  await send(ana.page, trip, "calendar", calendarChange({ op: "add-firm", item: { id: "hike", revision: 0, title: "Hike to the towers", when: exact(PUNTA_ARENAS, "2026-12-10", "07:00"), address: "Hotel Las Torres, Torres del Paine" } as never }));
+  const add = (fields: Record<string, unknown>) => send(ana.page, trip, "bookings", bookingChange({ op: "add", booking: booking(fields) }));
+  await add({ id: "tour", travellers: [sam.account], kind: "activity", sort: "tour", title: "Penguin colony tour", starts: exact(PUNTA_ARENAS, "2026-12-07", "08:00") });
+  await add({ id: "stay", travellers: [sam.account], details: { reference: "K7Q2ZP", provider: "Booking.com", notes: "Ring twice on arrival." }, kind: "stay", name: "Hostal Lady Florence", address: "Dr. Ibáñez 315, Puerto Natales", checkIn: { kind: "date", zone: PUNTA_ARENAS, date: "2026-12-06" }, checkOut: { kind: "date", zone: PUNTA_ARENAS, date: "2026-12-09" } });
+  await add({ id: "flight", travellers: [ana.account, sam.account], kind: "flight", seats: [{ traveller: sam.account, leg: 0, seat: "14C" }, { traveller: ana.account, leg: 0, seat: "14D" }], legs: [{ flight: "LA 98", from: { code: "PUQ", name: "Punta Arenas" }, to: { code: "SCL", name: "Santiago" }, leaves: exact(PUNTA_ARENAS, "2026-12-11", "12:10"), arrives: exact(SANTIAGO, "2026-12-11", "15:35") }] });
+  await add({ id: "train", travellers: [ana.account], kind: "journey", by: "train", from: "Santiago", to: "Valparaíso", leaves: exact(SANTIAGO, "2026-12-12", "09:00") });
+  for (const t of [sam, kim]) await catchUp(t.page);
+  return { ana, sam, kim, trip };
+}
+
+test("WEB:SCREENS-F23 — a traveller's sheet holds their bookings, their days, each country's Emergency Info and the trip's members, from what they may see", async ({ browser }) => {
+  const { ana, sam, kim, trip } = await sheetTrip(browser);
+
+  // On 8 December, Sam opens their sheet from the trip's menu.
+  await clock(sam.page, "2026-12-08T12:00:00");
+  await screen(sam.page, `/trips/${trip}`, "home");
+  await sam.page.locator('[data-action="trip-menu"]').click();
+  await sam.page.locator('[data-menu="sheet"]').click();
+  await expect(sam.page.locator('[data-screen="sheet"]')).toBeVisible();
+  await noSidewaysScroll(sam.page);
+  await expect(sam.page.locator("[data-sheet-trip]")).toHaveText("Patagonia");
+  await expect(sam.page.locator("[data-sheet-traveller]")).toHaveText("Sam");
+  await expect(sam.page.locator("[data-sheet-dates]")).toHaveText("6 – 13 Dec 2026");
+
+  // Its bookings: the stay, with its reference, and the flight, with Sam's seat alone. The tour is
+  // over, and the train is Ana's.
+  const bookings = sam.page.locator('[data-sheet-part="bookings"]');
+  await expect(bookings.locator("[data-sheet-booking]")).toHaveCount(2);
+  await expect(bookings.locator('[data-sheet-booking="stay"]')).toContainText("K7Q2ZP");
+  await expect(bookings.locator('[data-sheet-booking="stay"]')).toContainText("Dr. Ibáñez 315, Puerto Natales");
+  await expect(bookings.locator('[data-sheet-booking="stay"]')).not.toContainText("Ring twice");
+  await expect(bookings.locator('[data-sheet-booking="flight"] [data-seat]')).toHaveText("14C");
+  await expect(bookings.locator('[data-sheet-booking="flight"]')).not.toContainText("14D");
+  await expect(bookings).not.toContainText("Penguin colony tour");
+  await expect(bookings).not.toContainText("Valparaíso");
+
+  // Its days: 8 to 13 December, Chile on each, and the hike on 10 December with its address.
+  const days = sam.page.locator("[data-sheet-day]");
+  expect(await days.evaluateAll((els) => els.map((el) => el.getAttribute("data-sheet-day")))).toEqual(["2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"]);
+  for (const day of await days.all()) await expect(day.locator(".sheet-countries")).toContainText("Chile");
+  await expect(sam.page.locator('[data-sheet-day="2026-12-10"] [data-sheet-firm="hike"]')).toContainText("Hike to the towers");
+  await expect(sam.page.locator('[data-sheet-day="2026-12-10"] [data-address]')).toHaveText("Hotel Las Torres, Torres del Paine");
+
+  // Chile's Emergency Info, and not its other headings' text.
+  const chile = sam.page.locator('[data-sheet-emergency="CL"]');
+  await expect(chile).toContainText("Embassy: +56 2 2370 4100");
+  await expect(chile).not.toContainText("Museo");
+  await expect(chile).not.toContainText("Bellavista");
+
+  // Every member, with the creator marked, and lines to write numbers on.
+  const members = sam.page.locator("[data-sheet-member]");
+  await expect(members).toHaveCount(3);
+  await expect(sam.page.locator(`[data-sheet-member="${ana.account}"]`)).toHaveText("Ana (creator)");
+  await expect(sam.page.locator('[data-sheet-part="numbers"] .sheet-write')).toHaveCount(6);
+  await expect(sam.page.locator('[data-sheet-part="numbers"]')).toContainText("Someone at home");
+
+  // Kim, with no access to the calendar or to Chile, has no days and no Emergency Info for Chile.
+  await clock(kim.page, "2026-12-08T12:00:00");
+  await screen(kim.page, `/trips/${trip}/sheet`, "sheet");
+  await expect(kim.page.locator('[data-sheet-part="days"]')).toHaveCount(0);
+  await expect(kim.page.locator("[data-sheet-day]")).toHaveCount(0);
+  await expect(kim.page.locator('[data-sheet-emergency="CL"]')).toHaveCount(0);
+  await expect(kim.page.locator('[data-screen="sheet"]')).not.toContainText("Embassy");
+  await expect(kim.page.locator("[data-sheet-member]")).toHaveCount(3);
+  for (const t of [ana, sam, kim]) await t.context.close();
+});
+
+test("WEB:SCREENS-F24 — the sheet prints with nothing of the screen around it, with or without a connection", async ({ browser }) => {
+  const { ana, sam, kim, trip } = await sheetTrip(browser);
+  await send(ana.page, trip, "pages", pageChange({ op: "write", id: "country-cl", base: 2, text: "## Emergency Info\n\nEmbassy: +56 2 2370 4100, [the embassy's page](https://www.gov.uk/world/chile), and [Santiago](#page:santiago).\n" }));
+  await catchUp(sam.page);
+
+  // Offline, the sheet opens from the device's copy, saying when it was brought up to date.
+  await clock(sam.page, "2026-12-08T12:00:00");
+  await screen(sam.page, `/trips/${trip}`, "home");
+  await sam.context.setOffline(true);
+  await screen(sam.page, `/trips/${trip}/sheet`, "sheet");
+  await expect(sam.page.locator("[data-sheet-caught-up]")).toContainText(/brought up to date/);
+  await expect(sam.page.locator('[data-sheet-booking="stay"]')).toContainText("K7Q2ZP");
+  await expect(sam.page.locator('[data-action="print-sheet"]')).toBeVisible();
+
+  // Printed, it holds the sheet alone: no bar, no menu, no offline line and no button.
+  await sam.page.emulateMedia({ media: "print" });
+  for (const hidden of [".trip-bar", '[data-action="trip-menu"]', "[data-offline]", '[data-action="print-sheet"]']) {
+    await expect(sam.page.locator(hidden)).toBeHidden();
+  }
+  await expect(sam.page.locator("[data-sheet-trip]")).toBeVisible();
+
+  // A link leaving the trip prints its address beside its text, and a link to a page its text alone.
+  const link = sam.page.locator('[data-sheet-emergency="CL"] a');
+  await expect(link).toHaveCount(1);
+  // Chromium gives the content resolved, and WebKit and Firefox its parts, each quoted.
+  const after = await link.evaluate((el) => getComputedStyle(el, "::after").content);
+  expect(after.replace(/" "/g, "")).toBe('" (https://www.gov.uk/world/chile)"');
+  await expect(sam.page.locator('[data-sheet-emergency="CL"]')).toContainText("Santiago");
+
+  // Nothing printed is wider than the printable width of A4 or Letter, at the browser's own margins.
+  for (const width of [700, 720]) {
+    await sam.page.setViewportSize({ width, height: 1000 });
+    await noSidewaysScroll(sam.page);
+    const widest = await sam.page.evaluate(() => Math.max(...Array.from(document.querySelectorAll(".sheet *")).map((el) => el.getBoundingClientRect().right)));
+    // Firefox lays out in fractions of a pixel, so the edge may fall a sliver past the window's.
+    expect(widest).toBeLessThanOrEqual(width + 0.5);
+  }
+  await sam.context.setOffline(false);
+  for (const t of [ana, sam, kim]) await t.context.close();
+});
+
+test("WEB:SCREENS-F25 — travel advice has a screen of its own, the same on every trip, reached from every menu and read with no connection", async ({ browser }) => {
+  const ana = await traveller(browser, "Ana", "phone");
+  const first = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
+  const second = await createTrip(ana.page, "Japan", "2027-04-01", "2027-04-14", ["JP"]);
+  const sections = ["Before you go", "At the border", "Packing", "Eating and drinking safely", "If your passport is lost"];
+
+  // From the list of trips.
+  await screen(ana.page, "/trips/new", "new-trip");
+  await ana.page.locator('a[href="/"]').first().click();
+  await expect(ana.page.locator('[data-screen="trips"]')).toBeVisible();
+  await ana.page.locator('a[href="/advice"]').click();
+  await expect(ana.page.locator('[data-screen="advice"] .title')).toHaveText("Travel advice");
+  await expect(ana.page.locator('[data-screen="advice"] h2')).toHaveText(sections);
+  await noSidewaysScroll(ana.page);
+
+  // From each trip's menu, the same advice.
+  for (const trip of [first, second]) {
+    await screen(ana.page, `/trips/${trip}`, "home");
+    await ana.page.locator('[data-action="trip-menu"]').click();
+    await ana.page.locator('[data-menu="advice"]').click();
+    await expect(ana.page.locator('[data-screen="advice"] h2')).toHaveText(sections);
+  }
+
+  // Every link leaves Itinero in a new tab, with no referrer.
+  const links = ana.page.locator('[data-screen="advice"] a[href^="https:"]');
+  expect(await links.count()).toBeGreaterThan(0);
+  for (const link of await links.all()) {
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  }
+
+  // With no connection, after closing Itinero, the advice still opens whole.
+  await ana.context.setOffline(true);
+  await ana.page.close();
+  const page = await ana.context.newPage();
+  await screen(page, "/advice", "advice");
+  await expect(page.locator('[data-screen="advice"] h2')).toHaveText(sections);
+  await expect(page.locator('[data-screen="advice"]')).toContainText("+1-613-996-8885");
+  await ana.context.close();
+});
+
 const TRIP_SCREENS = (trip: string, account: string): [string, string][] => [
   [`/trips/${trip}`, "home"],
   [`/trips/${trip}/calendar`, "calendar"],
@@ -1010,6 +1171,7 @@ const TRIP_SCREENS = (trip: string, account: string): [string, string][] => [
   [`/trips/${trip}/graveyard`, "graveyard"],
   [`/trips/${trip}/members`, "members"],
   [`/trips/${trip}/members/${account}`, "member"],
+  [`/trips/${trip}/sheet`, "sheet"],
 ];
 
 test("WEB:SCREENS-F1, WEB:SHELL-F1 — every screen fits a phone, and offline each says so and offers no change", async ({ browser }) => {
@@ -1023,7 +1185,7 @@ test("WEB:SCREENS-F1, WEB:SHELL-F1 — every screen fits a phone, and offline ea
   await ana.page.locator('a[href="/"]').first().click();
   await expect(ana.page.locator('[data-screen="trips"]')).toBeVisible();
   await noSidewaysScroll(ana.page);
-  const all = [...TRIP_SCREENS(trip, ana.account), ["/trips/new", "new-trip"], ["/settings", "settings"], [`/trips/${trip}/bookings/new`, "booking-kind"], [`/trips/${trip}/pages/country-cl/edit`, "page-editor"]] as [string, string][];
+  const all = [...TRIP_SCREENS(trip, ana.account), ["/trips/new", "new-trip"], ["/settings", "settings"], ["/advice", "advice"], [`/trips/${trip}/bookings/new`, "booking-kind"], [`/trips/${trip}/pages/country-cl/edit`, "page-editor"]] as [string, string][];
   for (const [path, name] of all) {
     await screen(ana.page, path, name);
     await noSidewaysScroll(ana.page);
@@ -1037,7 +1199,7 @@ test("WEB:SCREENS-F1, WEB:SHELL-F1 — every screen fits a phone, and offline ea
   for (const [path, name] of TRIP_SCREENS(trip, ana.account)) {
     await screen(page, path, name);
     await expect(page.locator("[data-offline]")).toContainText(/Offline · brought up to date today at \d\d:\d\d/);
-    await expect(page.locator('[data-action]:not([data-action="trip-menu"]):not([data-action="find-country"]):not([data-action="copy-reference"])')).toHaveCount(0);
+    await expect(page.locator('[data-action]:not([data-action="trip-menu"]):not([data-action="find-country"]):not([data-action="copy-reference"]):not([data-action="print-sheet"])')).toHaveCount(0);
     await expect(page.locator('button[type="submit"]:enabled')).toHaveCount(0);
     await expect(page.getByText("Change dates")).toHaveCount(0);
   }
@@ -1101,7 +1263,7 @@ test("WEB:SHELL-F5 — while a new version is required, every trip opens, no scr
       }, path);
       await expect(ana.page.locator(`[data-screen="${name}"]`)).toBeVisible();
       await expect(ana.page.locator('[data-shell="update-required"]')).toBeVisible();
-      await expect(ana.page.locator('[data-action]:not([data-action="trip-menu"]):not([data-action="find-country"])')).toHaveCount(0);
+      await expect(ana.page.locator('[data-action]:not([data-action="trip-menu"]):not([data-action="find-country"]):not([data-action="print-sheet"])')).toHaveCount(0);
     }
   }
   // The trip was caught up before the deploy, so the rename has not reached it.

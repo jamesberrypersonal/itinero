@@ -251,8 +251,8 @@ The build:
 A maintainer publishes newer rules without a new version with `npm run build-rules` in `apps/web/`.
 It writes `/time-zone-rules.json` alone, from the newest rules file of `@itinero/trip-time`.
 `wrangler deploy`, which builds nothing, then serves it beside the version already served
-(`WEB:SHELL-F4`). The online side's `npm run deploy` builds the web app first, and so publishes a
-new version with the newer rules in it.
+(`WEB:SHELL-F4`). The online side's `npm run deploy`, which `just deploy` runs from anywhere in the
+repository, builds the web app first, and so publishes a new version with the newer rules in it.
 
 The online side's Wrangler configuration serves `apps/web/dist/` as the Worker's static files. It
 passes every path under `/api/` to the Worker, and answers any other path it does not hold with

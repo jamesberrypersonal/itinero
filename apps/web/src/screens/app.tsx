@@ -5,6 +5,7 @@ import { useEffect, useState } from "preact/hooks";
 import { UpdateRequired, UpdateWaiting } from "../shell/notices.tsx";
 import * as store from "../store/index.ts";
 import { ChooseName, Invitation, SignIn } from "./account.tsx";
+import { Advice } from "./advice.tsx";
 import { forgetNameOwed, nameOwed } from "./auth.ts";
 import { forgetOpenBranches } from "./branches.ts";
 import { BookingForm, Bookings, BookingView } from "./bookings.tsx";
@@ -14,6 +15,7 @@ import { Member, Members } from "./members.tsx";
 import { Graveyard, PageEditor, PageTree, PageView, Search } from "./pages.tsx";
 import { go, match, useLocation } from "./router.tsx";
 import { Settings } from "./settings.tsx";
+import { Sheet } from "./sheet.tsx";
 import { useShellState } from "./state.ts";
 import { Home, TripFrame } from "./trip.tsx";
 import { NewTrip, Trips } from "./trips.tsx";
@@ -84,6 +86,7 @@ function route(path: string, _search: URLSearchParams, account: string | undefin
   if (path === "/trips/new") return <NewTrip />;
   if (path === "/settings") return <Settings account={account} back={{ href: "/", label: "Trips" }} />;
   if (path === "/library") return <Library />;
+  if (path === "/advice") return <Advice />;
   const template = match("/library/:template", path);
   if (template) return <TemplateScreen id={template["template"]!} />;
 
@@ -103,6 +106,7 @@ function route(path: string, _search: URLSearchParams, account: string | undefin
           if (screen === "settings") return <Settings account={account} back={{ href: `/trips/${encodeURIComponent(id)}`, label: copy.name }} />;
           if (screen === "members") return item ? <Member copy={copy} account={account} id={item} /> : <Members copy={copy} account={account} />;
           if (screen === "search") return <Search copy={copy} />;
+          if (screen === "sheet") return <Sheet copy={copy} account={account} />;
           if (screen === "checklists") return item ? <ChecklistScreen copy={copy} id={item} /> : <Checklists copy={copy} />;
           if (screen === "graveyard") return <Graveyard copy={copy} />;
           if (screen === "pages") {

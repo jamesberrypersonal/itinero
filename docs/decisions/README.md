@@ -51,6 +51,7 @@ keeps:
 | [0024](0024-checklists-are-each-travellers-own.md) | A traveller's checklists are their own, and start from templates kept outside any trip | planner, access | Accepted |
 | [0025](0025-a-firm-item-may-hold-an-address.md) | A firm item may hold an address, kept as written, and takes its time zone from the stretch | planner, web | Accepted |
 | [0026](0026-continuous-integration-runs-the-browser-tests-in-one-engine-and-all-three-by-hand.md) | Continuous integration runs the browser tests in one engine, and all three by hand | workspace | Accepted |
+| [0027](0027-a-trips-sheet-to-print.md) | A trip's sheet to print holds each traveller's bookings, plan and emergency details | web/screens | Accepted |
 
 ## By subject
 
@@ -121,6 +122,12 @@ keeps:
 | ADR | Title | Status |
 |---|---|---|
 | [0016](0016-bookings-are-entered-by-hand.md) | A trip's bookings are entered by hand, as one of four kinds, and kept with the trip online | Accepted |
+
+### web/screens
+
+| ADR | Title | Status |
+|---|---|---|
+| [0027](0027-a-trips-sheet-to-print.md) | A trip's sheet to print holds each traveller's bookings, plan and emergency details | Accepted |
 
 ### shared/doc-check
 
