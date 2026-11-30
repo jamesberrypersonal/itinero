@@ -117,3 +117,15 @@ export async function noSidewaysScroll(page: Page): Promise<void> {
   const { scroll, client } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
   expect(scroll, `the page at ${page.url()} scrolls sideways`).toBeLessThanOrEqual(client);
 }
+
+/**
+ * Shows a day of the calendar: on a phone, taps its cell in the month shown, which draws the day
+ * below the month (WEB:SCREENS-F26). A computer shows every day already.
+ */
+export async function chooseDay(page: Page, date: string): Promise<void> {
+  await expect(page.locator('[data-screen="calendar"]')).toBeVisible();
+  const cell = page.locator(`[data-cell][data-date="${date}"]`);
+  if ((await cell.count()) === 0) return;
+  await cell.click();
+  await expect(page.locator(`section.cal-day[data-date="${date}"]`)).toBeVisible();
+}

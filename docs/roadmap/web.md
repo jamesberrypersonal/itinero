@@ -17,6 +17,18 @@ Each part of a system is named by its address, the system and the part's own nam
 
 ### Phase 2 — Before a first trip
 
+#### Milestone Web-2.7 — A calendar coloured by country, laid out as a month on a phone, and hidden by choice
+
+- On a phone the calendar shows a month at a time, as a grid of weeks, with each day's date, its
+  stretches and a mark for each firm item and booking, and the chosen day below it
+  (`WEB:SCREENS-F26`).
+- Each day is tinted with the colours of its countries, each country's colour the same on every
+  device, with its name beside it, in both themes (`WEB:SCREENS-F27`).
+- A traveller granted the calendar hides it, trip by trip, in the settings, kept on the device until
+  they sign out (`WEB:SCREENS-F28`).
+- The browser tests prove `WEB:SCREENS-F26`, `WEB:SCREENS-F27` and `WEB:SCREENS-F28` by the
+  verification each carries, in all three engines.
+
 #### Milestone Web-2.6 — Travel advice
 
 - Travel advice has a screen of its own, the same on every trip, linked from the list of trips and
@@ -244,12 +256,6 @@ Each part of a system is named by its address, the system and the part's own nam
 ## Pending
 
 ### Phase 2 — Before a first trip
-
-#### Milestone Web-2.7 — A calendar coloured by country, laid out as a month on a phone, and hidden by choice
-
-- Tint each day of the calendar with the colours of the countries covering it. Do TODO-55.
-- Show the calendar on a phone as a grid of weeks, with the chosen day's items below it. Do TODO-56.
-- Let a traveller granted the calendar hide it, trip by trip, in the settings. Do TODO-58.
 
 #### Milestone Web-2.8 — A new page from a traveller's template
 

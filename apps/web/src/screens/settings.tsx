@@ -1,5 +1,5 @@
-// The settings: the traveller's name, the clock and date order, the places the device holds, and
-// signing out (docs/spec/web/screens.md §4.8, §4.1).
+// The settings: the traveller's name, the clock and date order, the calendars shown on the device,
+// the places the device holds, and signing out (docs/spec/web/screens.md §4.8, §4.1).
 
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { countries } from "@itinero/itinerary";
@@ -8,7 +8,8 @@ import { About } from "../shell/notices.tsx";
 import * as store from "../store/index.ts";
 import { setName } from "./auth.ts";
 import { go } from "./router.tsx";
-import { useCanChange, useShellState, useStyle } from "./state.ts";
+import { showCalendar } from "./hidden-calendars.ts";
+import { useCanChange, useHiddenCalendars, useShellState, useStyle, useTrips } from "./state.ts";
 import { chooseStyle } from "./style.ts";
 import { Button, Group, Refused, Row, Title } from "./ui.tsx";
 
@@ -21,6 +22,22 @@ async function myName(account: string): Promise<string> {
     if (member) return member.name;
   }
   return "";
+}
+
+/** The trips whose copy on the device holds a calendar, which the traveller is granted, in the order of the list of trips. */
+function useCalendarTrips(): { id: string; name: string }[] {
+  const trips = useTrips();
+  const [granted, setGranted] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    let live = true;
+    void Promise.all((trips ?? []).map(async (summary) => ((await store.trip(summary.id))?.calendar ? { id: summary.id, name: summary.name } : undefined))).then((found) => {
+      if (live) setGranted(found.filter((trip): trip is { id: string; name: string } => trip !== undefined));
+    });
+    return () => {
+      live = false;
+    };
+  }, [trips]);
+  return granted;
 }
 
 export function Settings({ account, back }: { account: string; back: { href: string; label: string } }) {
@@ -40,6 +57,8 @@ export function Settings({ account, back }: { account: string; back: { href: str
     void places.held().then(setHeld);
   }, [account]);
 
+  const calendars = useCalendarTrips();
+  const hidden = useHiddenCalendars();
   const others = useMemo(() => countries().filter((c) => !held.includes(c.code)), [held]);
 
   return (
@@ -90,6 +109,17 @@ export function Settings({ account, back }: { account: string; back: { href: str
           </div>
         </div>
       </Group>
+
+      {calendars.length ? (
+        <Group heading="Calendars on this device" note="A hidden calendar leaves the trip's bar on this device alone. Its days still show on your sheet to print.">
+          {calendars.map((trip) => (
+            <label key={trip.id} class="row switch-row" data-calendar-trip={trip.id}>
+              <span class="row-main">{trip.name}</span>
+              <input type="checkbox" role="switch" class="switch" aria-label={`Show the calendar of ${trip.name}`} checked={!hidden.has(trip.id)} onChange={(e) => showCalendar(trip.id, e.currentTarget.checked)} />
+            </label>
+          ))}
+        </Group>
+      ) : null}
 
       <Group heading="Places on this device" note="Place names from GeoNames, under CC BY 4.0.">
         {held.map((code) => (

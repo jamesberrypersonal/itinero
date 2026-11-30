@@ -9,6 +9,8 @@ import {
   booking,
   bookingChange,
   calendarChange,
+  chooseDay,
+  COMPUTER,
   createTrip,
   device,
   exact,
@@ -563,6 +565,7 @@ test("WEB:SCREENS-F3 — the calendar shows each day's countries, stretches penc
 
   // Ana pencils Chile from 1 to 10 December, from the calendar.
   await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
+  await chooseDay(ana.page, "2026-12-01");
   await ana.page.locator('[data-date="2026-12-01"] [data-action="add-to-day"]').click();
   await ana.page.locator('[data-action="add-stretch"]').click();
   const stretchForm = ana.page.locator('[data-form="stretch"]');
@@ -577,6 +580,7 @@ test("WEB:SCREENS-F3 — the calendar shows each day's countries, stretches penc
   await send(ana.page, trip, "bookings", bookingChange({ op: "add", booking: booking({ id: "flight", travellers: [ana.account, sam.account], kind: "flight", seats: [], legs: [{ flight: "LA 98", from: { code: "SCL" }, to: { code: "PUQ" }, leaves: exact(SANTIAGO, "2026-12-05", "07:05"), arrives: exact(PUNTA_ARENAS, "2026-12-05", "10:30") }] }) }));
 
   // Ana adds a firm item on 4 December: a train, with its two ends and its duration.
+  await chooseDay(ana.page, "2026-12-04");
   await ana.page.locator('[data-date="2026-12-04"] [data-action="add-to-day"]').click();
   await ana.page.locator('[data-action="add-firm"]').click();
   const firmForm = ana.page.locator('[data-form="firm"]');
@@ -617,11 +621,13 @@ test("WEB:SCREENS-F3 — the calendar shows each day's countries, stretches penc
   // December's flight standing apart.
   await catchUp(sam.page);
   await screen(sam.page, `/trips/${trip}/calendar`, "calendar");
+  await chooseDay(sam.page, "2026-12-02");
   await expect(sam.page.locator('[data-date="2026-12-02"] .cal-countries')).toHaveText("Chile");
   await noSidewaysScroll(sam.page);
   const stretches = sam.page.locator('[data-date="2026-12-02"] .stretch');
   await expect(stretches).toHaveCount(2);
   for (const band of await stretches.all()) expect(await band.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe("dashed");
+  await chooseDay(sam.page, "2026-12-05");
   const flight = sam.page.locator('[data-date="2026-12-05"] [data-booking="flight"]');
   await expect(flight).toContainText("LA 98");
   expect(await flight.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe("none");
@@ -629,6 +635,7 @@ test("WEB:SCREENS-F3 — the calendar shows each day's countries, stretches penc
   await expect(sam.page.locator('[data-action="add-to-day"], [data-action="edit-stretch"], [data-action="resize-stretch"]')).toHaveCount(0);
 
   // Tapping Santiago's stretch opens the page Santiago.
+  await chooseDay(sam.page, "2026-12-02");
   await sam.page.locator('[data-date="2026-12-02"] [data-stretch="santiago"] a').click();
   await expect(sam.page.locator('[data-screen="page"] .title')).toHaveText("Santiago");
 
@@ -643,10 +650,245 @@ test("WEB:SCREENS-F3 — the calendar shows each day's countries, stretches penc
   for (const t of [ana, sam, kim]) await t.context.close();
 });
 
+test("WEB:SCREENS-F26 — on a phone, the calendar shows a month as a grid of weeks, and the chosen day below it", async ({ browser }, info) => {
+  const ana = await traveller(browser, "Ana", "phone");
+  const trip = await createTrip(ana.page, "Patagonia", "2026-11-28", "2026-12-20", ["CL"]);
+  await send(ana.page, trip, "calendar", calendarChange({ op: "pencil", stretch: { id: "chile", place: { country: "CL" }, first: "2026-12-01", last: "2026-12-10" } }));
+  await send(ana.page, trip, "calendar", calendarChange({ op: "add-firm", item: { id: "museum", revision: 0, title: "Museum", when: { kind: "day", date: "2026-12-04" } } as never }));
+  await send(ana.page, trip, "bookings", bookingChange({ op: "add", booking: booking({ id: "flight", travellers: [ana.account], kind: "flight", seats: [], legs: [{ flight: "LA 98", from: { code: "SCL" }, to: { code: "PUQ" }, leaves: exact(SANTIAGO, "2026-12-05", "07:05"), arrives: exact(PUNTA_ARENAS, "2026-12-05", "10:30") }] }) }));
+  await clock(ana.page, "2026-12-03T12:00:00Z");
+  await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
+  const cell = (date: string) => ana.page.locator(`[data-cell][data-date="${date}"]`);
+  const month = ana.page.locator(".cal-month-name");
+  const chosen = ana.page.locator("section.cal-day");
+
+  // It opens at today's month, with today marked and chosen, and nothing to scroll sideways.
+  await expect(month).toHaveText("December 2026");
+  await expect(cell("2026-12-03")).toHaveAttribute("aria-current", "date");
+  await expect(cell("2026-12-03")).toHaveAttribute("aria-pressed", "true");
+  await expect(chosen).toHaveAttribute("data-date", "2026-12-03");
+  await noSidewaysScroll(ana.page);
+
+  // Seven days to a row, Monday first: Tuesday 1 December in the second column, and 8 December
+  // below it; Monday 7 December first in its row, and Sunday 13 December last.
+  const box = async (date: string) => (await cell(date).boundingBox())!;
+  const [d1, d7, d8, d13] = await Promise.all(["2026-12-01", "2026-12-07", "2026-12-08", "2026-12-13"].map(box));
+  expect(Math.abs(d8!.x - d1!.x)).toBeLessThan(1);
+  expect(d8!.y).toBeGreaterThan(d1!.y);
+  expect(Math.abs(d7!.y - d8!.y)).toBeLessThan(1);
+  expect(Math.abs(d13!.x - d7!.x - 6 * (d8!.x - d7!.x))).toBeLessThan(2);
+
+  // Each cell holds its date, a dashed band where a stretch covers it, and a mark for each firm
+  // item or booking, but no card.
+  await expect(cell("2026-12-04")).toContainText("4");
+  await expect(ana.page.locator(".cal-grid .fixed, .cal-grid .stretch")).toHaveCount(0);
+  expect(await cell("2026-12-02").locator("[data-pencilled]").evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe("dashed");
+  await expect(cell("2026-12-15").locator("[data-pencilled]")).toHaveCount(0);
+  await expect(cell("2026-12-04").locator('[data-mark="firm"]')).toHaveCount(1);
+  await expect(cell("2026-12-05").locator('[data-mark="booking"]')).toHaveCount(1);
+  await expect(cell("2026-12-06").locator("[data-mark]")).toHaveCount(0);
+
+  // A tap on 5 December shows its country, its stretch and its flight below the grid.
+  await cell("2026-12-05").click();
+  await expect(chosen).toHaveAttribute("data-date", "2026-12-05");
+  await expect(cell("2026-12-05")).toHaveAttribute("aria-pressed", "true");
+  await expect(chosen.locator(".cal-countries")).toHaveText("Chile");
+  await expect(chosen.locator('[data-stretch="chile"]')).toHaveCount(1);
+  await expect(chosen.locator('[data-booking="flight"]')).toContainText("LA 98");
+  const grid = (await ana.page.locator(".cal-grid").boundingBox())!;
+  expect((await chosen.boundingBox())!.y).toBeGreaterThanOrEqual(grid.y + grid.height);
+
+  // A firm item added from the chosen day adds a mark to its cell.
+  await chosen.locator('[data-action="add-to-day"]').click();
+  await ana.page.locator('[data-action="add-firm"]').click();
+  const firmForm = ana.page.locator('[data-form="firm"]');
+  await firmForm.locator('input[name="title"]').fill("Dinner");
+  await firmForm.locator('input[name="all-day"]').check();
+  await firmForm.locator('[data-action="save-firm"]').click();
+  await expect(firmForm).toHaveCount(0);
+  await expect(chosen.locator(".fixed", { hasText: "Dinner" })).toBeVisible();
+  await expect(cell("2026-12-05").locator("[data-mark]")).toHaveCount(2);
+  await ana.page.screenshot({ path: info.outputPath("calendar-phone.png"), fullPage: true });
+
+  // Chile's last day, dragged from the chosen 10 December onto 12 December's cell, moves there.
+  await cell("2026-12-10").click();
+  await drag(ana.page, chosen.locator('[data-stretch="chile"] [data-end="last"]'), cell("2026-12-12"));
+  await expect(cell("2026-12-12").locator("[data-pencilled]")).toHaveCount(1);
+  expect((await held(ana.page, trip)).calendar!.stretches.find((s) => s.id === "chile")).toMatchObject({ first: "2026-12-01", last: "2026-12-12" });
+
+  // The month before holds only the trip's last three days of November, and is its first.
+  await ana.page.locator('[data-step="previous"]').click();
+  await expect(month).toHaveText("November 2026");
+  await expect(ana.page.locator("[data-cell]")).toHaveCount(3);
+  await expect(chosen).toHaveAttribute("data-date", "2026-11-28");
+  await expect(ana.page.locator('[data-step="previous"]')).toBeDisabled();
+  await ana.page.locator('[data-step="next"]').click();
+  await expect(month).toHaveText("December 2026");
+  await expect(chosen).toHaveAttribute("data-date", "2026-12-03");
+  await expect(ana.page.locator('[data-step="next"]')).toBeDisabled();
+
+  // On a computer's width, every day shows its cards, one week to a row, with no month to step through.
+  await ana.page.setViewportSize(COMPUTER);
+  await expect(ana.page.locator(".cal-month")).toHaveCount(0);
+  await expect(ana.page.locator("li.cal-day")).toHaveCount(23);
+  await expect(ana.page.locator('li.cal-day[data-date="2026-12-05"] [data-booking="flight"]')).toBeVisible();
+  await ana.context.close();
+});
+
+/** A colour as the browser resolves it, as `rgb(r, g, b)`, from `rgb()` or from `color(srgb …)`, which a mix of colours gives. */
+function rgbOf(colour: string): string {
+  const parts = colour.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+  const scale = colour.startsWith("color(") ? 255 : 1;
+  return `rgb(${parts.map((part) => Math.round(part * scale)).join(", ")})`;
+}
+
+/** Colours in the page's own theme, each as the browser resolves it. */
+const resolve = (page: Page, colours: string[]) =>
+  page.evaluate((colours) => {
+    const probe = document.createElement("div");
+    document.body.append(probe);
+    const found = colours.map((colour) => {
+      probe.style.backgroundColor = colour;
+      return getComputedStyle(probe).backgroundColor;
+    });
+    probe.remove();
+    return found;
+  }, colours);
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`WEB:SCREENS-F27 — the calendar tints each day with its countries' colours, the same on every device, with their names, in ${scheme}`, async ({ browser }, info) => {
+    const ana = await traveller(browser, "Ana", "computer", { colorScheme: scheme });
+    const sam = await traveller(browser, "Sam", "phone", { colorScheme: scheme });
+    const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL", "AR"]);
+    await join(ana, sam, trip, "edit", "view");
+    // Chile is pencilled first, so it takes the first colour, and Argentina the second.
+    await send(ana.page, trip, "calendar", calendarChange({ op: "pencil", stretch: { id: "chile", place: { country: "CL" }, first: "2026-12-01", last: "2026-12-05" } }));
+    await send(ana.page, trip, "calendar", calendarChange({ op: "pencil", stretch: { id: "argentina", place: { country: "AR" }, first: "2026-12-05", last: "2026-12-09" } }));
+    await send(ana.page, trip, "calendar", calendarChange({ op: "pencil", stretch: { id: "bariloche", place: { country: "AR", name: "Bariloche" }, first: "2026-12-06", last: "2026-12-07" } }));
+    await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
+    const [chileTint, argentinaTint, chile, argentina, surface] = await resolve(ana.page, ["var(--country-tint-0)", "var(--country-tint-1)", "var(--country-0)", "var(--country-1)", "var(--group-bg)"]);
+    const looks = (where: ReturnType<Page["locator"]>) => where.evaluate((el) => ({ colour: getComputedStyle(el).backgroundColor, image: getComputedStyle(el).backgroundImage }));
+    const day = (page: Page, date: string) => page.locator(`li.cal-day[data-date="${date}"], [data-cell][data-date="${date}"]`);
+
+    // 2 December is tinted Chile's colour, 7 December Argentina's, and 12 December, in no
+    // country, is not tinted.
+    expect((await looks(day(ana.page, "2026-12-02"))).colour).toBe(chileTint);
+    expect((await looks(day(ana.page, "2026-12-07"))).colour).toBe(argentinaTint);
+    expect(await looks(day(ana.page, "2026-12-12"))).toEqual({ colour: surface, image: "none" });
+
+    // 5 December, in both, shows both colours, side by side, and both names, each beside its colour.
+    const both = await looks(day(ana.page, "2026-12-05"));
+    expect(both.image).toContain("linear-gradient");
+    expect(both.image).toContain(chileTint!);
+    expect(both.image).toContain(argentinaTint!);
+    expect(both.image.indexOf(chileTint!)).toBeLessThan(both.image.indexOf(argentinaTint!));
+    await expect(ana.page.locator('li.cal-day[data-date="2026-12-05"] .cal-countries')).toHaveText("Chile, Argentina");
+    const swatches = ana.page.locator('li.cal-day[data-date="2026-12-05"] .cal-swatch');
+    expect(await swatches.evaluateAll((all) => all.map((swatch) => getComputedStyle(swatch).backgroundColor))).toEqual([chile, argentina]);
+    expect(await ana.page.locator('li.cal-day[data-date="2026-12-07"] [data-stretch="bariloche"]').evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(argentina);
+    await ana.page.screenshot({ path: info.outputPath(`calendar-computer-${scheme}.png`) });
+
+    // Sam's phone gives each country the same colour, in its cells and in the chosen day.
+    await catchUp(sam.page);
+    await screen(sam.page, `/trips/${trip}/calendar`, "calendar");
+    expect((await looks(day(sam.page, "2026-12-02"))).colour).toBe(chileTint);
+    expect((await looks(day(sam.page, "2026-12-07"))).colour).toBe(argentinaTint);
+    expect((await looks(day(sam.page, "2026-12-05"))).image).toContain("linear-gradient");
+    await chooseDay(sam.page, "2026-12-05");
+    expect((await looks(sam.page.locator("section.cal-day"))).image).toBe(both.image);
+    await expect(sam.page.locator("section.cal-day .cal-countries")).toHaveText("Chile, Argentina");
+    await sam.page.screenshot({ path: info.outputPath(`calendar-phone-${scheme}.png`) });
+
+    // Every colour stands out from the surface and from its tint, and the text and the accent on a
+    // tint can be read.
+    const colours = Array.from({ length: 8 }, (_, n) => [`var(--country-${n})`, `var(--country-tint-${n})`]).flat();
+    const [text, accent, ...resolved] = await resolve(ana.page, ["var(--text)", "var(--accent)", ...colours]);
+    for (let n = 0; n < 8; n++) {
+      const [colour, tint] = [rgbOf(resolved[2 * n]!), rgbOf(resolved[2 * n + 1]!)];
+      expect(contrast(colour, rgbOf(surface!)), `colour ${n} on the surface`).toBeGreaterThanOrEqual(3);
+      expect(contrast(colour, tint), `colour ${n} on its tint`).toBeGreaterThanOrEqual(3);
+      expect(contrast(rgbOf(text!), tint), `text on tint ${n}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(rgbOf(accent!), tint), `the accent on tint ${n}`).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const t of [ana, sam]) await t.context.close();
+  });
+}
+
+test("WEB:SCREENS-F28 — a traveller granted the calendar hides it trip by trip, on the device, with or without a connection", async ({ browser }, info) => {
+  const ana = await traveller(browser, "Ana", "computer");
+  const sam = await traveller(browser, "Sam", "phone");
+  const samSub = `${engine}-Sam-${count}`;
+  const kim = await traveller(browser, "Kim", "phone");
+  const patagonia = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
+  const peru = await createTrip(ana.page, "Peru", "2027-03-01", "2027-03-10", ["PE"]);
+  for (const trip of [patagonia, peru]) await join(ana, sam, trip, "edit", "view");
+  await join(ana, kim, patagonia, "edit", "none");
+  await send(ana.page, patagonia, "calendar", calendarChange({ op: "pencil", stretch: { id: "chile", place: { country: "CL" }, first: "2026-12-01", last: "2026-12-20" } }));
+  await catchUp(sam.page);
+  const calendars = () => sam.page.locator(".group", { hasText: "Calendars on this device" });
+  const shown = (name: string) => calendars().getByRole("switch", { name: `Show the calendar of ${name}` });
+  const bar = (trip: string) => screen(sam.page, `/trips/${trip}`, "home").then(() => sam.page.locator(".trip-bar"));
+
+  // The settings list each trip Sam is granted the calendar on, each shown.
+  await screen(sam.page, "/settings", "settings");
+  await expect(calendars().locator("[data-calendar-trip]")).toHaveCount(2);
+  await expect(shown("Patagonia")).toBeChecked();
+  await expect(shown("Peru")).toBeChecked();
+  await noSidewaysScroll(sam.page);
+
+  // Hidden on Patagonia, the calendar leaves its bar, and its address opens the home page; Peru keeps its own.
+  await shown("Patagonia").click();
+  await expect(shown("Patagonia")).not.toBeChecked();
+  await calendars().screenshot({ path: info.outputPath("settings-calendars.png") });
+  await expect(await bar(patagonia)).not.toContainText("Calendar");
+  await sam.page.goto(at(`/trips/${patagonia}/calendar`));
+  await expect(sam.page.locator('[data-screen="home"]')).toBeVisible();
+  await expect(sam.page.locator('[data-screen="calendar"]')).toHaveCount(0);
+  await expect(await bar(peru)).toContainText("Calendar");
+
+  // The sheet to print still lists Sam's days in Chile.
+  await screen(sam.page, `/trips/${patagonia}/sheet`, "sheet");
+  await expect(sam.page.locator('[data-sheet-day="2026-12-01"] .sheet-countries')).toContainText("Chile");
+
+  // With no connection, after closing Itinero, the calendar stays hidden, and is shown again from the settings.
+  await sam.context.setOffline(true);
+  await sam.page.close();
+  sam.page = await sam.context.newPage();
+  await expect(await bar(patagonia)).not.toContainText("Calendar");
+  await screen(sam.page, "/settings", "settings");
+  await shown("Patagonia").click();
+  await expect(await bar(patagonia)).toContainText("Calendar");
+  await screen(sam.page, "/settings", "settings");
+  await shown("Patagonia").click();
+  await sam.context.setOffline(false);
+
+  // With the grant on Peru taken away, Peru leaves the list.
+  await screen(ana.page, `/trips/${peru}/members/${sam.account}`, "member");
+  await ana.page.locator('[data-choice="calendar"] [data-value="none"]').click();
+  await expect(ana.page.locator('[data-choice="calendar"] [data-value="none"]')).toHaveAttribute("aria-checked", "true");
+  await catchUp(sam.page);
+  await screen(sam.page, "/settings", "settings");
+  await expect(calendars().locator("[data-calendar-trip]")).toHaveCount(1);
+  await expect(shown("Peru")).toHaveCount(0);
+
+  // Signing out forgets the choice: signed in again, Patagonia's calendar is shown.
+  await sam.page.locator('[data-action="sign-out"]').click();
+  await expect(sam.page.locator('[data-screen="sign-in"]')).toBeVisible();
+  await signIn(sam.page, { sub: samSub, email: sam.email, name: "Sam" });
+  await expect(sam.page.locator('[data-screen="trips"]')).toBeVisible();
+  await expect(await bar(patagonia)).toContainText("Calendar");
+
+  // Kim, granted the calendar on no trip, has no such list.
+  await screen(kim.page, "/settings", "settings");
+  await expect(kim.page.getByText("Calendars on this device")).toHaveCount(0);
+  for (const t of [ana, sam, kim]) await t.context.close();
+});
+
 test("WEB:SCREENS-F19 — a refused firm item shows each problem beside its field, in plain words, with the focus there", async ({ browser }) => {
   const ana = await traveller(browser, "Ana", "phone");
   const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
   await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
+  await chooseDay(ana.page, "2026-12-04");
   await ana.page.locator('[data-date="2026-12-04"] [data-action="add-to-day"]').click();
   await ana.page.locator('[data-action="add-firm"]').click();
   const form = ana.page.locator('[data-form="firm"]');
@@ -703,6 +945,7 @@ test("WEB:SCREENS-F21 — a firm item that starts and ends says so, and labels i
   const ana = await traveller(browser, "Ana", "phone");
   const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
   await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
+  await chooseDay(ana.page, "2026-12-04");
   await ana.page.locator('[data-date="2026-12-04"] [data-action="add-to-day"]').click();
   await ana.page.locator('[data-action="add-firm"]').click();
   const form = ana.page.locator('[data-form="firm"]');
@@ -726,6 +969,7 @@ test("WEB:SCREENS-F21 — a firm item that starts and ends says so, and labels i
   await expect(form).toHaveCount(0);
   expect((await held(ana.page, trip)).calendar!.firm[0]!.when).toMatchObject({ kind: "window", date: "2026-12-04", from: { time: "06:30" }, endDate: "2026-12-05", to: { time: "20:00" } });
   await expect(ana.page.locator('[data-date="2026-12-04"] .fixed')).toContainText("W trek, first two days");
+  await chooseDay(ana.page, "2026-12-05");
   await expect(ana.page.locator('[data-date="2026-12-05"] .fixed')).toContainText("W trek, first two days");
 });
 
@@ -739,6 +983,7 @@ test("WEB:SCREENS-F15 — a firm item's address shows on its card, and opens the
   await join(ana, sam, trip, "edit", "view");
   const form = ana.page.locator('[data-form="firm"]');
   const add = async (title: string, time: string, address: string) => {
+    await chooseDay(ana.page, "2026-12-04");
     await ana.page.locator('[data-date="2026-12-04"] [data-action="add-to-day"]').click();
     await ana.page.locator('[data-action="add-firm"]').click();
     await form.locator('input[name="title"]').fill(title);
@@ -793,6 +1038,7 @@ test("WEB:SCREENS-F22 — a new firm item's zone starts as the zone of the stret
   const form = ana.page.locator('[data-form="firm"]');
   const zone = form.locator('input[name="when-zone"]');
   const open = async (date: string) => {
+    await chooseDay(ana.page, date);
     await ana.page.locator(`[data-date="${date}"] [data-action="add-to-day"]`).click();
     await ana.page.locator('[data-action="add-firm"]').click();
   };
@@ -836,6 +1082,7 @@ for (const scheme of ["light", "dark"] as const) {
     const ana = await traveller(browser, "Ana", "phone", { colorScheme: scheme });
     const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
     await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
+    await chooseDay(ana.page, "2026-12-04");
     await ana.page.locator('[data-date="2026-12-04"] [data-action="add-to-day"]').click();
     await ana.page.locator('[data-action="add-firm"]').click();
     const form = ana.page.locator('[data-form="firm"]');

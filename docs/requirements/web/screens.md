@@ -511,6 +511,87 @@ web app, so it opens with no connection. Each of its links opens in a new tab. ^
 > same for every trip and every traveller, so it ships with the web app, and changes with a new
 > version of it.
 
+### WEB:SCREENS-F26 — On a phone, the calendar shows a month as a grid of weeks, and the chosen day below it
+
+On a phone, the calendar shows a month at a time, as a grid of weeks, seven days to a row, Monday
+first. Each day of the trip has a cell holding its date, a dashed band where a stretch covers it,
+and a mark for each firm item and booking. A tap on a day shows its countries, stretches, firm items
+and bookings below the grid, as a computer shows each day, and a traveller with edit access adds and
+changes them there. The calendar opens at today where the trip covers it, and otherwise at the
+trip's first day. ^web-screens-f26
+
+- **Verification:** on a phone 360 pixels wide, on a trip from 28 November to 20 December, with
+  Chile pencilled from 1 to 10 December, a firm item on 4 December, a booked flight on 5 December,
+  and the device's clock on 3 December,
+    - open the calendar, and confirm it shows December, with 3 December marked as today and chosen,
+      and nothing to scroll sideways
+    - confirm Tuesday 1 December is in the second column, with 8 December below it
+    - confirm 2 December's cell shows a dashed band, 4 December's and 5 December's a mark each, and
+      no cell shows a card
+    - tap 5 December, and confirm Chile and the flight show below the grid
+    - add a firm item to 5 December, and confirm its cell shows two marks
+    - tap 10 December, drag Chile's end onto 12 December's cell, and confirm Chile ends on 12
+      December
+    - go back a month, and confirm November offers only 28 to 30 November, and no month before it
+    - widen the window to a computer's, and confirm every day shows its cards, one week to a row
+
+> **What does this buy?** A traveller planning on a phone sees the shape of the trip at a glance:
+> how long each stretch lasts, which days fall on a weekend, and which are already full, without
+> scrolling past every day (`PLN-F1`, `PLN-F5`).
+
+### WEB:SCREENS-F27 — The calendar tints each day with the colours of its countries, the same on every device
+
+Each country on a trip's calendar has a colour of its own, the same on every device, and the
+calendar tints each day with the colours of the countries covering it. A day in two countries shows
+both, side by side. Each country's name stays beside its colour, and the text on a tint can be read,
+in the light theme and the dark. ^web-screens-f27
+
+- **Verification:** on a trip with Chile pencilled from 1 to 5 December, then Argentina from 5 to 9
+  December, and Bariloche, in Argentina, from 6 to 7 December, in the light theme and then the dark,
+    - on a computer, confirm 2 December is tinted one colour, 7 December another, and 12 December
+      not at all
+    - confirm 5 December shows both colours, Chile's first, and names Chile and Argentina, each
+      beside its colour
+    - confirm Bariloche's stretch is drawn in Argentina's colour
+    - on a phone of another traveller granted the calendar, confirm each day is tinted as on the
+      computer
+    - confirm each colour stands at least 3:1 against the background and against its own tint, and
+      the text and the accent colour at least 4.5:1 against every tint
+
+> **What does this buy?** A traveller reading the calendar sees at a glance which stretch of the
+> trip is in which country, and where it crosses a border, without reading each day's line of
+> countries (`PLN-F2`).
+
+> **Why the same on every device?** Travellers planning together talk of "the blue days". A colour
+> that changed from one phone to another would mislead them.
+
+### WEB:SCREENS-F28 — A traveller granted the calendar hides it, trip by trip, on the device
+
+The settings list each trip the traveller is granted the calendar on, with a switch for each that
+shows or hides it. A hidden calendar leaves the trip's bar, and its address opens the home page, as
+for a traveller with no access. The home page and the sheet to print are unchanged. The choice is
+the device's, holds with no connection, and is forgotten on signing out. A traveller granted the
+calendar on no trip sees no such list, and a trip whose grant is taken away leaves it. ^web-screens-f28
+
+- **Verification:** as a traveller granted the calendar on Patagonia and on Peru,
+    - open the settings, and confirm both trips are listed, each with its calendar shown
+    - hide Patagonia's, and confirm its bar has no calendar, its calendar's address opens its home
+      page, and Peru's bar still has a calendar
+    - open Patagonia's sheet, and confirm it still lists the traveller's days
+    - close Itinero, take the device offline, open Patagonia, and confirm its bar has no calendar
+    - with the device still offline, show Patagonia's calendar in the settings, and confirm its bar
+      has a calendar again
+    - have an admin take away the calendar on Peru, and confirm Peru leaves the list
+    - hide Patagonia's calendar, sign out and back in, and confirm its bar has a calendar
+    - as a traveller granted the calendar on no trip, confirm the settings show no such list
+
+> **What does this buy?** A traveller who plans from the pages and the bookings alone keeps the bar
+> of a trip to what they use, without asking an admin to take a grant away (`ACC-F5`).
+
+> **Why on the device, not with the account?** The choice needs nothing online, so it holds with no
+> connection, as the clock and date order do. A traveller who wants the calendar on a computer but
+> not on a phone can have both.
+
 ---
 
 ## Non-functional requirements

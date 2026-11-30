@@ -23,6 +23,14 @@ export function dateWords(date: string, style: TextStyle, options: { year?: bool
   return style.dateOrder === "day-first" ? `${weekday}${day} ${y}` : `${weekday}${day}, ${y}`;
 }
 
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** A month, such as `December 2026`, from its year and month, such as `2026-12`. */
+export function monthWords(month: string): string {
+  const [y, m] = month.split("-").map(Number) as [number, number];
+  return `${MONTH_NAMES[m - 1]} ${y}`;
+}
+
 /** A trip's dates, such as `1 – 20 Dec 2026` or `Dec 1 – 20, 2026`. */
 export function datesWords(dates: Dates, style: TextStyle): string {
   if (!dates.first) return "";

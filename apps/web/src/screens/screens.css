@@ -13,6 +13,27 @@
   --bar-material: rgba(249, 249, 249, 0.78);
   --bar-height: 56px;
   --side-width: 232px;
+  /* The countries' colours on the calendar, taken in the order each country was first pencilled
+     (§4.4, WEB:SCREENS-F27). A day is tinted with a mix of its country's colour and the surface.
+     Each colour stands at least 3:1 against the surface and against its tint, and the text and
+     the accent on a tint at least 4.5:1. */
+  --country-0: #2f6fde;
+  --country-1: #b85c00;
+  --country-2: #2a8c50;
+  --country-3: #8e5bd0;
+  --country-4: #cc4374;
+  --country-5: #9a7a00;
+  --country-6: #188099;
+  --country-7: #8a6a4f;
+  --country-mix: 20%;
+  --country-tint-0: color-mix(in srgb, var(--country-0) var(--country-mix), var(--surface));
+  --country-tint-1: color-mix(in srgb, var(--country-1) var(--country-mix), var(--surface));
+  --country-tint-2: color-mix(in srgb, var(--country-2) var(--country-mix), var(--surface));
+  --country-tint-3: color-mix(in srgb, var(--country-3) var(--country-mix), var(--surface));
+  --country-tint-4: color-mix(in srgb, var(--country-4) var(--country-mix), var(--surface));
+  --country-tint-5: color-mix(in srgb, var(--country-5) var(--country-mix), var(--surface));
+  --country-tint-6: color-mix(in srgb, var(--country-6) var(--country-mix), var(--surface));
+  --country-tint-7: color-mix(in srgb, var(--country-7) var(--country-mix), var(--surface));
 }
 
 @media (prefers-color-scheme: dark) {
@@ -21,6 +42,15 @@
     --field-edge: #76767c;
     --bar-material: rgba(22, 22, 24, 0.78);
     --row-pressed: rgba(120, 120, 128, 0.32);
+    --country-0: #6ea0ff;
+    --country-1: #ff9f45;
+    --country-2: #5fcf8a;
+    --country-3: #b892ff;
+    --country-4: #ff7aa8;
+    --country-5: #e0bb3a;
+    --country-6: #4fc3e0;
+    --country-7: #c39d7d;
+    --country-mix: 18%;
   }
 }
 
@@ -474,6 +504,60 @@ input[type="checkbox"] {
   height: 1.25rem;
   accent-color: var(--accent);
   box-shadow: none;
+}
+
+/* A switch, in the platform's idiom: a track, the accent's colour when on, and a round thumb. Off,
+   the track is the field's edge, at least 3:1 against the surface (WEB:SCREENS-F28). */
+input.switch {
+  position: relative;
+  flex: none;
+  width: 51px;
+  height: 31px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--field-edge);
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease-out);
+}
+
+input.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s var(--ease-out);
+}
+
+input.switch:checked {
+  background: var(--accent);
+}
+
+input.switch:checked::after {
+  transform: translateX(20px);
+}
+
+input.switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  input.switch,
+  input.switch::after {
+    transition: none;
+  }
+}
+
+.switch-row {
+  justify-content: space-between;
+  cursor: pointer;
 }
 
 textarea {
@@ -1221,7 +1305,7 @@ fieldset {
   font-size: 0.875rem;
 }
 
-/* --- The calendar (§4.4): one day to a row on a phone, one week to a row on a computer --- */
+/* --- The calendar (§4.4): a month at a time on a phone, one week to a row on a computer --- */
 
 .calendar {
   display: flex;
@@ -1265,9 +1349,36 @@ fieldset {
 }
 
 .cal-countries {
-  color: var(--text-secondary);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.625rem;
+  color: var(--text);
   font-size: 0.8125rem;
   overflow-wrap: anywhere;
+}
+
+/* Each country's name keeps its colour beside it, so the colour is never the only sign. */
+.cal-country {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+}
+
+.cal-swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+/* Read between two countries' names, not shown. */
+.cal-sep {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* A stretch is pencilled: a band with a dashed edge. */
@@ -1278,9 +1389,9 @@ fieldset {
   gap: 0.25rem;
   min-height: 32px;
   padding: 0 0.25rem 0 0.625rem;
-  border: 1.5px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+  border: 1.5px dashed var(--band, var(--accent));
   border-radius: 8px;
-  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
   font-size: 0.875rem;
 }
 
@@ -1295,7 +1406,7 @@ fieldset {
   width: 14px;
   height: 28px;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--band, var(--accent)) 55%, transparent);
   cursor: ns-resize;
   touch-action: none;
 }
@@ -1369,6 +1480,157 @@ fieldset {
   font: inherit;
   font-size: 1.125rem;
   cursor: pointer;
+}
+
+/* On a phone, a month at a time: a grid of weeks, each day a cell too small for its cards, holding
+   its date, a dashed band where a stretch covers it, and a mark for each firm item or booking. The
+   chosen day is drawn below, as a computer draws each day (WEB:SCREENS-F26). */
+.cal-month {
+  margin-bottom: 0.75rem;
+  padding: 0.25rem 0.375rem 0.5rem;
+  border-radius: var(--radius);
+  background: var(--group-bg);
+  box-shadow: 0 0 0 0.5px var(--separator);
+}
+
+.cal-month-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cal-month-name {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.cal-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.cal-step:disabled {
+  color: var(--text-secondary);
+  opacity: 0.4;
+  cursor: default;
+}
+
+.cal-weekdays,
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.cal-weekdays {
+  padding-bottom: 0.25rem;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.cal-grid {
+  row-gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cal-cell-outside {
+  display: flex;
+  justify-content: center;
+  padding-top: 0.5rem;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  opacity: 0.45;
+}
+
+.cal-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.25rem 0 0.375rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cal-cell-date {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-today .cal-cell-date {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.cal-chosen-cell .cal-cell-date {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.cal-cell.cal-target {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* A stretch's band, pencilled as on a day: dashed. */
+.cal-cell-band {
+  width: 70%;
+  height: 0;
+}
+
+.cal-cell-pencilled {
+  border-top: 2px dashed color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+.cal-marks {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 6px;
+}
+
+/* A firm item or a booking is solid, as its card is. */
+.cal-mark {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+}
+
+.cal-mark-booking {
+  background: var(--accent);
+}
+
+.cal-more {
+  color: var(--text-secondary);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 6px;
 }
 
 @media (min-width: 721px) {

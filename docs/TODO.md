@@ -562,45 +562,6 @@ whatever their grants and with no connection, deciding it in a decision record s
 
 *Releases:* Milestone Access-2.1 and Milestone Web-2.10.
 
-### TODO-55 — Colour the calendar's days by the country each is in
-
-*Tags:* web/screens
-*Written:* 2026-11-26
-
-*Problem:* A traveller reading the calendar cannot see at a glance which stretch of the trip is in
-which country, since each day names its countries only in a line of text.
-
-*Reason:* The calendar shows each day's countries as their names (`PLN-F2`), and draws every
-stretch alike, as a band with a dashed edge (`spec/web/screens.md` §4.4). A traveller with edit
-access to the calendar already sets each country's stretch, such as France from 1 to 5 June.
-
-*Proposal:* Give each country of a trip a colour of its own, chosen by the web app from the order
-the countries come in, so it is the same on every device. Tint each day with the colours of the
-countries covering it, a day in two countries showing both, and keep the names beside the colours,
-in both themes.
-
-*Releases:* Milestone Web-2.7.
-
-### TODO-56 — Lay the calendar out as a month on a phone, as on a computer
-
-*Tags:* web/screens
-*Written:* 2026-11-30
-
-*Problem:* A traveller reading the calendar on a phone sees one long column of days, and cannot see
-the shape of the trip, which days fall on a weekend, or how far one day is from another.
-
-*Reason:* The calendar shows one week to a row on a computer and one day to a row on a phone
-(`spec/web/screens.md` §4.4). A day's row on a phone is as wide as the screen, so it has room for
-its stretches and its cards, but a trip of three weeks is three weeks of scrolling.
-
-*Proposal:* Show a phone a classic calendar: a grid of weeks, seven days to a row, a month at a
-time. Each day's cell holds its date, its countries' colours and a mark for each firm item or
-booking, too small for their cards. A tap on a day shows its stretches, firm items and bookings
-below the grid, as a day's row shows them now, and a traveller with edit access adds and changes
-them there.
-
-*Releases:* Milestone Web-2.7.
-
 ### TODO-57 — Let a traveller start a new page from a page template of their own
 
 *Tags:* planner/library, planner/pages, web/screens
@@ -623,23 +584,3 @@ side's D1 database, and build the form's choice.
 
 *Releases:* Milestone Planner-3.3 and Milestone Web-2.8.
 
-### TODO-58 — Let a traveller granted the calendar hide it, trip by trip
-
-*Tags:* web/screens
-*Written:* 2026-11-30
-
-*Problem:* A traveller granted a trip's calendar who plans from its pages and bookings alone has the
-calendar in the trip's bar all the same, taking a place they never use.
-
-*Reason:* The bar of a trip links to the calendar wherever the traveller is granted it
-(`spec/web/screens.md` §3.1), and only an admin decides that (`WEB:SCREENS-F3`). Nothing a traveller
-chooses removes it.
-
-*Proposal:* Give the settings a section listing each trip the traveller is granted the calendar on,
-with a switch for each that shows or hides the calendar. A hidden calendar leaves the trip's bar,
-and its address opens the home page, as it does for a traveller with no access. The home page and
-the sheet to print are unchanged. Keep the choice on the device, as the clock and date order are
-(`WEB:SCREENS-F7`), so it holds with no connection and needs nothing online. A traveller granted the
-calendar on no trip sees no such section, and a trip whose grant is taken away leaves it.
-
-*Releases:* Milestone Web-2.7.

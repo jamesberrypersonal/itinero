@@ -65,13 +65,13 @@ Each screen has an address in the web app, so a traveller can return to it, and 
 | `/trips/{trip}/sheet` | The traveller's sheet of the trip, to print (§4.11) |
 | `/library` and `/library/{template}` | The traveller's library of templates, and one template (§4.10) |
 | `/advice` | The travel advice, the same on every trip (§4.12) |
-| `/settings` | The traveller's name, the clock and date order, and signing out (§4.8) |
+| `/settings` | The traveller's name, the clock and date order, the calendars shown on the device, and signing out (§4.8) |
 | `/name` | Choosing a name, at the first sign-in (§4.1) |
 | `/invitations/{invitation}` | Accepting an invitation, from its email (§4.7) |
 
 Every screen of a trip has a bar along its foot on a phone, and down its side on a computer, linking
-to the home page, the calendar where the traveller is granted it, the bookings, the pages, the
-checklists and the members. On a phone each entry is an icon above a label of one short word, so
+to the home page, the calendar where the traveller is granted it and has not hidden it, the
+bookings, the pages, the checklists and the members. On a phone each entry is an icon above a label of one short word, so
 that six fit a screen 360 pixels wide. Each screen also has a menu, holding the settings, the
 library, the travel advice, the list of trips and signing out, and, on a screen of a trip, the sheet
 to print. A screen
@@ -221,11 +221,12 @@ adds Itinero to the home screen before signing in.
 *Invoked from:* the calendar in a trip's bar, shown only where the copy holds a calendar.
 
 The calendar lists the trip's days from its first date to its last, or across the itinerary's
-`extent` where the trip has no dates, one week to a row on a computer and one day to a row on a
-phone (`WEB:SCREENS-F3`). Each day shows:
+`extent` where the trip has no dates (`WEB:SCREENS-F3`). A computer, wider than 720 pixels, shows
+every day, one week to a row. A phone shows a month at a time, as below. Each day shows:
 
-- the countries of the itinerary's `layout` for the day
-- each stretch covering it, as a band drawn with a dashed edge, which marks it pencilled
+- the countries of the itinerary's `layout` for the day, each name beside its country's colour
+- each stretch covering it, as a band drawn with a dashed edge in its country's colour, which marks
+  it pencilled
 - its firm items and its bookings, as solid cards, in one order. The day's firm items whose `when` is
   a `day` come first, as `layout` gives them. Every other firm item and every booking follow, sorted
   together by trip-time's `sort` on the firm item's `when` and the booking's `starts`. A booking
@@ -241,7 +242,35 @@ zone filled in as §4.5 gives. The calendar shows when it leaves and arrives, an
 itinerary's `travelDuration`, as trip-time's `formatDuration` writes it. A firm item's form sends a `change-firm` with the revision it
 was opened from. A `stale` refusal shows the item as it now stands, from `details.item`, beside the
 traveller's own, to start again from (`PLN:ITINERARY-F11`). A traveller with no calendar in their
-copy has no calendar in their bar, and its address opens the home page.
+copy has no calendar in their bar, and its address opens the home page. Nor does a traveller who
+hid the trip's calendar on the device (§4.8, `WEB:SCREENS-F28`).
+
+On a phone, the calendar shows one month as a grid of weeks, seven days to a row, Monday first,
+with a button each for the month before and the month after, among the months the trip's days fall
+in (`WEB:SCREENS-F26`). Every date of the month has a cell, so the month keeps its shape, but only
+a day the calendar lists is a button. A day's cell holds its date, a line with a dashed edge where a
+stretch covers it, and a solid mark for each firm item and booking, up to three, then a plus. A
+booking's mark is in the accent colour. Each cell's label names its day, its countries and how many
+items it holds, for a screen reader. The chosen day is drawn below the grid, as a computer draws each
+day, with its stretches' handles, its pencils and its button to add. A stretch's end dragged from it
+onto a cell moves the stretch's end to that day.
+
+The calendar opens at today, from the device's clock, where it lists today, and otherwise at its
+first day. Another month opens at today where it holds today, and otherwise at the first of its days
+the calendar lists. The layout follows the window's width as it changes.
+
+Each country has a colour of its own, from eight, taken in the order of the itinerary's
+`stretches`, which is the order each country's first stretch was pencilled in (`WEB:SCREENS-F27`).
+A ninth country takes the first colour again. Every copy of the calendar holds its stretches in the
+same order, so every device gives a country the same colour. Removing the first stretch of a country
+pencilled early can change the colours of those pencilled after it. A day, on a computer and on a
+phone alike, and a day's cell on a phone, are tinted with a mix of their countries' colours and the
+surface, 20% of the colour in the light theme and 18% in the dark. A day in several countries is
+split into a band of each, side by side, from left to right in the order of `layout`'s countries.
+Each colour has a value for each theme, and stands at least 3:1 against the surface and against its
+own tint, and the text and the accent colour at least 4.5:1 against each tint (WCAG 2.2). The names
+of a day's countries are written in the text's colour, not the secondary colour, which falls below
+4.5:1 on a tint.
 
 A firm item's form is checked before it is sent, and each problem is shown beside its field, in the
 colour of an error, in words a traveller would use, rather than as trip-time or the itinerary words
@@ -445,16 +474,32 @@ the device's language, and the date order follows where that format puts the day
 kept in `localStorage` as `itinero-style`, which signing out leaves in place, since it holds nothing
 of any trip.
 
+Under Calendars on this device, the settings list each trip whose copy on the device holds a
+calendar, in the order of the list of trips, each with a switch that shows or hides its calendar
+(`WEB:SCREENS-F28`). The list is read from the copies each time the settings open, so a trip whose
+grant is taken away leaves it once its copy catches up, and a traveller granted the calendar on no
+trip sees no heading. A hidden calendar leaves the trip's bar, and its address opens the home page
+(§4.4). The home page and the sheet (§4.11) read the copy's calendar as before. The trips whose
+calendar is hidden are kept in `localStorage` as `itinero-hidden-calendars`, a list of the trips'
+identifiers, so the switch works with no connection and sends nothing online. Every screen that
+reads it draws again when it changes. A trip whose grant is taken away keeps its place in the list
+kept, so a calendar granted again comes back hidden. Signing out deletes it, as it does the open
+branches (§4.6), since it names the traveller's trips.
+
+A switch is a checkbox with the role `switch`, drawn as a track and a round thumb, the track in the
+accent colour when on and in the colour of a field's edge when off, at least 3:1 against the
+surface (`WEB:SCREENS-F20`).
+
 ### 4.9 The test suite
 
 The screens' tests run in the suite of `apps/web/`, which `spec/web/shell.md` §4.5 describes.
 
 - **Unit tests** cover the home page's day, its checklists not yet done before and after the
-  traveller's first date, the calendar's order of firm items and bookings, the zones listed for
-  what is typed and the problems found in a time (§4.4, §4.5), the zone a firm item starts with,
-  and the link that opens its address (§4.4), the
-  default style, writing dates, finding a country, at positions inside, outside and near the border
-  of each of a sample of countries, and the map's size.
+  traveller's first date, the calendar's order of firm items and bookings, the months it lays out
+  on a phone and the day it opens at, the countries' colours and the tint of a day, the zones
+  listed for what is typed and the problems found in a time (§4.4, §4.5), the zone a firm item
+  starts with, and the link that opens its address (§4.4), the default style, writing dates, finding a country, at positions inside, outside and
+  near the border of each of a sample of countries, and the map's size.
 - **Unit tests of the sheet** cover the text taken from under Emergency Info, at every level of
   heading, with headings inside a fence and with none, and the days the sheet lists against today
   and the traveller's dates (§4.11).
@@ -621,6 +666,7 @@ the country that holds it.
 | A name not yet chosen | `localStorage`, `itinero-name-owed`, deleted once the name is chosen or on signing out | The device's browser |
 | The travel advice | `apps/web/src/screens/advice.md`, built into each version | James Berry |
 | The open branches of each trip's tree | `localStorage`, `itinero-open-branches`, deleted on signing out | The device's browser |
+| The trips whose calendar is hidden | `localStorage`, `itinero-hidden-calendars`, deleted on signing out | The device's browser |
 
 The screens' runtime dependencies are Preact, micromark and its extension for GitHub's Markdown,
 and the packages of the trip's parts, which `spec/web/shell.md` §5 lists.
@@ -665,6 +711,9 @@ and the packages of the trip's parts, which `spec/web/shell.md` §5 lists.
 | [WEB:SCREENS-F23](../../requirements/web/screens.md#^web-screens-f23) | The sheet, from the traveller's copy, its bookings not yet over, their days, each country's Emergency Info, the members and the empty lines (§4.11). |
 | [WEB:SCREENS-F24](../../requirements/web/screens.md#^web-screens-f24) | The sheet drawn offline, the styles for printing, and links printed with their addresses (§4.11). |
 | [WEB:SCREENS-F25](../../requirements/web/screens.md#^web-screens-f25) | The advice's screen, linked from the list of trips and each menu, and built into each version (§3.1, §4.2, §4.12). |
+| [WEB:SCREENS-F26](../../requirements/web/screens.md#^web-screens-f26) | The calendar on a phone, a month at a time, with the chosen day below it (§4.4). |
+| [WEB:SCREENS-F27](../../requirements/web/screens.md#^web-screens-f27) | The countries' colours, from the order of the stretches, and each day's tint, in both themes (§4.4). |
+| [WEB:SCREENS-F28](../../requirements/web/screens.md#^web-screens-f28) | The calendars shown on the device, in the settings, kept until signing out, and the bar and the calendar's address that follow them (§3.1, §4.4, §4.8, §5.2). |
 | [PLN-F17](../../requirements/planner/planner.md#^pln-f17) | The library, its templates, saving a checklist as a template, and asking before a delete (§4, §4.10). Keeping the library is `web/trip-store`. |
 | [PLN-F18](../../requirements/planner/planner.md#^pln-f18) | Starting a checklist from a template, ticking, arranging and asking before a delete (§4, §4.10). |
 | [WEB:SCREENS-F10](../../requirements/web/screens.md#^web-screens-f10) | `/name` at the first sign-in, before an invitation is accepted (§4.1, §4.7), and changing the name in the settings (§4.8). |

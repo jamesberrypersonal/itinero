@@ -4,6 +4,35 @@ What has been done, newest first. The live work list, `TODO.md`, numbers each pi
 owed, such as TODO-9. An entry that finishes one of those items names it, so a reader can find what
 became of its number. `documentation-system.md` sets the rules.
 
+## 2026-11-30 — TODO-58, a calendar hidden trip by trip
+
+*By:* James Berry, with Claude
+
+The settings list each trip the traveller is granted the calendar on, with a switch that shows or
+hides it (`WEB:SCREENS-F28`). A hidden calendar leaves the trip's bar, and its address opens the home
+page, while the home page and the sheet to print are unchanged. The choice is kept on the device,
+works with no connection, and is forgotten on signing out. This completes Milestone Web-2.7.
+
+## 2026-11-30 — TODO-55, the calendar's days coloured by country
+
+*By:* James Berry, with Claude
+
+Each country on a trip's calendar has a colour of its own, taken in the order its first stretch was
+pencilled, so it is the same on every device (`WEB:SCREENS-F27`). Each day is tinted with the
+colours of its countries, a day in two showing both side by side, on a computer and in a phone's
+month alike. Each country's name stays beside its colour, and each stretch's dashed edge is drawn in
+it. The colours and the text on them can be read in the light theme and the dark.
+
+## 2026-11-30 — TODO-56, the calendar as a month on a phone
+
+*By:* James Berry, with Claude
+
+On a phone the calendar shows a month at a time, as a grid of weeks, seven days to a row, with
+today marked. Each day's cell shows its date, a dashed line where a stretch covers it, and a mark
+for each firm item and booking. A tap on a day shows its stretches, firm items and bookings below
+the grid, where a traveller with edit access adds and changes them (`WEB:SCREENS-F26`). A computer
+shows every day, one week to a row, as before.
+
 ## 2026-11-29 — TODO-53, travel advice for every trip
 
 *By:* James Berry, with Claude
