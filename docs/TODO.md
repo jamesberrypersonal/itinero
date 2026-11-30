@@ -179,7 +179,7 @@ decision record scoped `access/accounts` and `web`.
 *Written:* 2026-11-19
 
 *Problem:* Any Google account can sign in, create a trip, and make Itinero send as many invitation
-emails as it likes, to any address, from `invitations@useitinero.ca`, carrying its own name and
+emails as it likes, to any address, from `invitations.useitinero.ca`, carrying its own name and
 trip name as free text, which can hold a link.
 
 *Reason:* Signing in is open to every Google account (`ACC:ACCOUNTS-F1`), any traveller can create
@@ -522,7 +522,7 @@ travellers on their trips). Add the requirements to `planner/library` and the we
 give the online side each traveller's trip-mates' shared templates, and show them in the web app
 with their traveller's name. When it is done, accept ADR-0029, and mark ADR-0024 superseded by it.
 
-*Releases:* Milestone Planner-3.4 and Milestone Web-2.10.
+*Releases:* Milestone Planner-3.4 and Milestone Web-2.9.
 
 ### TODO-51 — Prove the checks Phase 1 of the web app left for the iPhone and new time-zone rules
 
@@ -560,7 +560,7 @@ insurer, their policy number, the insurer's emergency line and the dates the cov
 with the account, as its name is, and show them to every member of each trip the traveller is on,
 whatever their grants and with no connection, deciding it in a decision record scoped `access`.
 
-*Releases:* Milestone Access-2.1 and Milestone Web-2.7.
+*Releases:* Milestone Access-2.1 and Milestone Web-2.10.
 
 ### TODO-55 — Colour the calendar's days by the country each is in
 
@@ -579,7 +579,7 @@ the countries come in, so it is the same on every device. Tint each day with the
 countries covering it, a day in two countries showing both, and keep the names beside the colours,
 in both themes.
 
-*Releases:* Milestone Web-2.8.
+*Releases:* Milestone Web-2.7.
 
 ### TODO-56 — Lay the calendar out as a month on a phone, as on a computer
 
@@ -599,7 +599,7 @@ booking, too small for their cards. A tap on a day shows its stretches, firm ite
 below the grid, as a day's row shows them now, and a traveller with edit access adds and changes
 them there.
 
-*Releases:* Milestone Web-2.8.
+*Releases:* Milestone Web-2.7.
 
 ### TODO-57 — Let a traveller start a new page from a page template of their own
 
@@ -621,7 +621,7 @@ are (ADR-0028, a new page can start from one of its traveller's own page templat
 requirements to `planner/library` and the web app's screens, store the templates in the online
 side's D1 database, and build the form's choice.
 
-*Releases:* Milestone Planner-3.3 and Milestone Web-2.9.
+*Releases:* Milestone Planner-3.3 and Milestone Web-2.8.
 
 ### TODO-58 — Let a traveller granted the calendar hide it, trip by trip
 
@@ -642,4 +642,4 @@ the sheet to print are unchanged. Keep the choice on the device, as the clock an
 (`WEB:SCREENS-F7`), so it holds with no connection and needs nothing online. A traveller granted the
 calendar on no trip sees no such section, and a trip whose grant is taken away leaves it.
 
-*Releases:* Milestone Web-2.8.
+*Releases:* Milestone Web-2.7.
