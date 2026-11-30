@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "preact/hooks";
 import type { TextStyle } from "@itinero/trip-time";
+import { hiddenCalendars, onHiddenCalendars } from "./hidden-calendars.ts";
 import { current, onChange, type ShellState } from "../shell/index.ts";
 import * as store from "../store/index.ts";
 import type { Copy, Library, Summary } from "../store/index.ts";
@@ -90,4 +91,11 @@ export function useWide(): boolean {
     return () => list.removeEventListener("change", changed);
   }, []);
   return wide;
+}
+
+/** The trips whose calendar the traveller hid on this device, each time the choice changes (WEB:SCREENS-F28). */
+export function useHiddenCalendars(): ReadonlySet<string> {
+  const [hidden, setHidden] = useState(hiddenCalendars);
+  useEffect(() => onHiddenCalendars(setHidden), []);
+  return hidden;
 }

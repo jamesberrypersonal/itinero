@@ -8,6 +8,7 @@ import { ChooseName, Invitation, SignIn } from "./account.tsx";
 import { Advice } from "./advice.tsx";
 import { forgetNameOwed, nameOwed } from "./auth.ts";
 import { forgetOpenBranches } from "./branches.ts";
+import { forgetHiddenCalendars, hiddenCalendars } from "./hidden-calendars.ts";
 import { BookingForm, Bookings, BookingView } from "./bookings.tsx";
 import { Calendar } from "./calendar.tsx";
 import { ChecklistScreen, Checklists, Library, TemplateScreen } from "./checklists.tsx";
@@ -16,7 +17,7 @@ import { Graveyard, PageEditor, PageTree, PageView, Search } from "./pages.tsx";
 import { go, match, useLocation } from "./router.tsx";
 import { Settings } from "./settings.tsx";
 import { Sheet } from "./sheet.tsx";
-import { useShellState } from "./state.ts";
+import { useHiddenCalendars, useShellState } from "./state.ts";
 import { Home, TripFrame } from "./trip.tsx";
 import { NewTrip, Trips } from "./trips.tsx";
 
@@ -25,6 +26,8 @@ const OPEN = ["/sign-in"];
 
 export function App({ initialAccount }: { initialAccount: string | undefined }) {
   const shell = useShellState();
+  // Read by the routes, which draw again when a calendar is shown or hidden.
+  useHiddenCalendars();
   const { path, search } = useLocation();
   const [account, setAccount] = useState(initialAccount);
   // The address whose account has been read. Signing in, in this window, records the account with
@@ -36,6 +39,7 @@ export function App({ initialAccount }: { initialAccount: string | undefined }) 
       store.onSignedOut(() => {
         forgetNameOwed();
         forgetOpenBranches();
+        forgetHiddenCalendars();
         setAccount(undefined);
         go("/sign-in", true);
       }),
@@ -100,8 +104,9 @@ function route(path: string, _search: URLSearchParams, account: string | undefin
     return (
       <TripFrame id={id}>
         {(copy) => {
-          if (screen === "calendar" && copy.calendar) return <Calendar copy={copy} account={account} />;
-          // A traveller with no calendar in their copy: its address opens the home page (§4.4).
+          if (screen === "calendar" && copy.calendar && !hiddenCalendars().has(copy.id)) return <Calendar copy={copy} account={account} />;
+          // A traveller with no calendar in their copy, or who hid it on this device: its address
+          // opens the home page (§4.4, WEB:SCREENS-F28).
           if (!screen || screen === "calendar") return <Home copy={copy} account={account} />;
           if (screen === "settings") return <Settings account={account} back={{ href: `/trips/${encodeURIComponent(id)}`, label: copy.name }} />;
           if (screen === "members") return item ? <Member copy={copy} account={account} id={item} /> : <Members copy={copy} account={account} />;

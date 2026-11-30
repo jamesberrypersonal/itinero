@@ -65,13 +65,13 @@ Each screen has an address in the web app, so a traveller can return to it, and 
 | `/trips/{trip}/sheet` | The traveller's sheet of the trip, to print (§4.11) |
 | `/library` and `/library/{template}` | The traveller's library of templates, and one template (§4.10) |
 | `/advice` | The travel advice, the same on every trip (§4.12) |
-| `/settings` | The traveller's name, the clock and date order, and signing out (§4.8) |
+| `/settings` | The traveller's name, the clock and date order, the calendars shown on the device, and signing out (§4.8) |
 | `/name` | Choosing a name, at the first sign-in (§4.1) |
 | `/invitations/{invitation}` | Accepting an invitation, from its email (§4.7) |
 
 Every screen of a trip has a bar along its foot on a phone, and down its side on a computer, linking
-to the home page, the calendar where the traveller is granted it, the bookings, the pages, the
-checklists and the members. On a phone each entry is an icon above a label of one short word, so
+to the home page, the calendar where the traveller is granted it and has not hidden it, the
+bookings, the pages, the checklists and the members. On a phone each entry is an icon above a label of one short word, so
 that six fit a screen 360 pixels wide. Each screen also has a menu, holding the settings, the
 library, the travel advice, the list of trips and signing out, and, on a screen of a trip, the sheet
 to print. A screen
@@ -242,7 +242,8 @@ zone filled in as §4.5 gives. The calendar shows when it leaves and arrives, an
 itinerary's `travelDuration`, as trip-time's `formatDuration` writes it. A firm item's form sends a `change-firm` with the revision it
 was opened from. A `stale` refusal shows the item as it now stands, from `details.item`, beside the
 traveller's own, to start again from (`PLN:ITINERARY-F11`). A traveller with no calendar in their
-copy has no calendar in their bar, and its address opens the home page.
+copy has no calendar in their bar, and its address opens the home page. Nor does a traveller who
+hid the trip's calendar on the device (§4.8, `WEB:SCREENS-F28`).
 
 On a phone, the calendar shows one month as a grid of weeks, seven days to a row, Monday first,
 with a button each for the month before and the month after, among the months the trip's days fall
@@ -473,6 +474,22 @@ the device's language, and the date order follows where that format puts the day
 kept in `localStorage` as `itinero-style`, which signing out leaves in place, since it holds nothing
 of any trip.
 
+Under Calendars on this device, the settings list each trip whose copy on the device holds a
+calendar, in the order of the list of trips, each with a switch that shows or hides its calendar
+(`WEB:SCREENS-F28`). The list is read from the copies each time the settings open, so a trip whose
+grant is taken away leaves it once its copy catches up, and a traveller granted the calendar on no
+trip sees no heading. A hidden calendar leaves the trip's bar, and its address opens the home page
+(§4.4). The home page and the sheet (§4.11) read the copy's calendar as before. The trips whose
+calendar is hidden are kept in `localStorage` as `itinero-hidden-calendars`, a list of the trips'
+identifiers, so the switch works with no connection and sends nothing online. Every screen that
+reads it draws again when it changes. A trip whose grant is taken away keeps its place in the list
+kept, so a calendar granted again comes back hidden. Signing out deletes it, as it does the open
+branches (§4.6), since it names the traveller's trips.
+
+A switch is a checkbox with the role `switch`, drawn as a track and a round thumb, the track in the
+accent colour when on and in the colour of a field's edge when off, at least 3:1 against the
+surface (`WEB:SCREENS-F20`).
+
 ### 4.9 The test suite
 
 The screens' tests run in the suite of `apps/web/`, which `spec/web/shell.md` §4.5 describes.
@@ -649,6 +666,7 @@ the country that holds it.
 | A name not yet chosen | `localStorage`, `itinero-name-owed`, deleted once the name is chosen or on signing out | The device's browser |
 | The travel advice | `apps/web/src/screens/advice.md`, built into each version | James Berry |
 | The open branches of each trip's tree | `localStorage`, `itinero-open-branches`, deleted on signing out | The device's browser |
+| The trips whose calendar is hidden | `localStorage`, `itinero-hidden-calendars`, deleted on signing out | The device's browser |
 
 The screens' runtime dependencies are Preact, micromark and its extension for GitHub's Markdown,
 and the packages of the trip's parts, which `spec/web/shell.md` §5 lists.
@@ -695,6 +713,7 @@ and the packages of the trip's parts, which `spec/web/shell.md` §5 lists.
 | [WEB:SCREENS-F25](../../requirements/web/screens.md#^web-screens-f25) | The advice's screen, linked from the list of trips and each menu, and built into each version (§3.1, §4.2, §4.12). |
 | [WEB:SCREENS-F26](../../requirements/web/screens.md#^web-screens-f26) | The calendar on a phone, a month at a time, with the chosen day below it (§4.4). |
 | [WEB:SCREENS-F27](../../requirements/web/screens.md#^web-screens-f27) | The countries' colours, from the order of the stretches, and each day's tint, in both themes (§4.4). |
+| [WEB:SCREENS-F28](../../requirements/web/screens.md#^web-screens-f28) | The calendars shown on the device, in the settings, kept until signing out, and the bar and the calendar's address that follow them (§3.1, §4.4, §4.8, §5.2). |
 | [PLN-F17](../../requirements/planner/planner.md#^pln-f17) | The library, its templates, saving a checklist as a template, and asking before a delete (§4, §4.10). Keeping the library is `web/trip-store`. |
 | [PLN-F18](../../requirements/planner/planner.md#^pln-f18) | Starting a checklist from a template, ticking, arranging and asking before a delete (§4, §4.10). |
 | [WEB:SCREENS-F10](../../requirements/web/screens.md#^web-screens-f10) | `/name` at the first sign-in, before an invitation is accepted (§4.1, §4.7), and changing the name in the settings (§4.8). |

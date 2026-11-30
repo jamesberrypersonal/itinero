@@ -814,6 +814,76 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
+test("WEB:SCREENS-F28 — a traveller granted the calendar hides it trip by trip, on the device, with or without a connection", async ({ browser }, info) => {
+  const ana = await traveller(browser, "Ana", "computer");
+  const sam = await traveller(browser, "Sam", "phone");
+  const samSub = `${engine}-Sam-${count}`;
+  const kim = await traveller(browser, "Kim", "phone");
+  const patagonia = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
+  const peru = await createTrip(ana.page, "Peru", "2027-03-01", "2027-03-10", ["PE"]);
+  for (const trip of [patagonia, peru]) await join(ana, sam, trip, "edit", "view");
+  await join(ana, kim, patagonia, "edit", "none");
+  await send(ana.page, patagonia, "calendar", calendarChange({ op: "pencil", stretch: { id: "chile", place: { country: "CL" }, first: "2026-12-01", last: "2026-12-20" } }));
+  await catchUp(sam.page);
+  const calendars = () => sam.page.locator(".group", { hasText: "Calendars on this device" });
+  const shown = (name: string) => calendars().getByRole("switch", { name: `Show the calendar of ${name}` });
+  const bar = (trip: string) => screen(sam.page, `/trips/${trip}`, "home").then(() => sam.page.locator(".trip-bar"));
+
+  // The settings list each trip Sam is granted the calendar on, each shown.
+  await screen(sam.page, "/settings", "settings");
+  await expect(calendars().locator("[data-calendar-trip]")).toHaveCount(2);
+  await expect(shown("Patagonia")).toBeChecked();
+  await expect(shown("Peru")).toBeChecked();
+  await noSidewaysScroll(sam.page);
+
+  // Hidden on Patagonia, the calendar leaves its bar, and its address opens the home page; Peru keeps its own.
+  await shown("Patagonia").click();
+  await expect(shown("Patagonia")).not.toBeChecked();
+  await calendars().screenshot({ path: info.outputPath("settings-calendars.png") });
+  await expect(await bar(patagonia)).not.toContainText("Calendar");
+  await sam.page.goto(at(`/trips/${patagonia}/calendar`));
+  await expect(sam.page.locator('[data-screen="home"]')).toBeVisible();
+  await expect(sam.page.locator('[data-screen="calendar"]')).toHaveCount(0);
+  await expect(await bar(peru)).toContainText("Calendar");
+
+  // The sheet to print still lists Sam's days in Chile.
+  await screen(sam.page, `/trips/${patagonia}/sheet`, "sheet");
+  await expect(sam.page.locator('[data-sheet-day="2026-12-01"] .sheet-countries')).toContainText("Chile");
+
+  // With no connection, after closing Itinero, the calendar stays hidden, and is shown again from the settings.
+  await sam.context.setOffline(true);
+  await sam.page.close();
+  sam.page = await sam.context.newPage();
+  await expect(await bar(patagonia)).not.toContainText("Calendar");
+  await screen(sam.page, "/settings", "settings");
+  await shown("Patagonia").click();
+  await expect(await bar(patagonia)).toContainText("Calendar");
+  await screen(sam.page, "/settings", "settings");
+  await shown("Patagonia").click();
+  await sam.context.setOffline(false);
+
+  // With the grant on Peru taken away, Peru leaves the list.
+  await screen(ana.page, `/trips/${peru}/members/${sam.account}`, "member");
+  await ana.page.locator('[data-choice="calendar"] [data-value="none"]').click();
+  await expect(ana.page.locator('[data-choice="calendar"] [data-value="none"]')).toHaveAttribute("aria-checked", "true");
+  await catchUp(sam.page);
+  await screen(sam.page, "/settings", "settings");
+  await expect(calendars().locator("[data-calendar-trip]")).toHaveCount(1);
+  await expect(shown("Peru")).toHaveCount(0);
+
+  // Signing out forgets the choice: signed in again, Patagonia's calendar is shown.
+  await sam.page.locator('[data-action="sign-out"]').click();
+  await expect(sam.page.locator('[data-screen="sign-in"]')).toBeVisible();
+  await signIn(sam.page, { sub: samSub, email: sam.email, name: "Sam" });
+  await expect(sam.page.locator('[data-screen="trips"]')).toBeVisible();
+  await expect(await bar(patagonia)).toContainText("Calendar");
+
+  // Kim, granted the calendar on no trip, has no such list.
+  await screen(kim.page, "/settings", "settings");
+  await expect(kim.page.getByText("Calendars on this device")).toHaveCount(0);
+  for (const t of [ana, sam, kim]) await t.context.close();
+});
+
 test("WEB:SCREENS-F19 — a refused firm item shows each problem beside its field, in plain words, with the focus there", async ({ browser }) => {
   const ana = await traveller(browser, "Ana", "phone");
   const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);

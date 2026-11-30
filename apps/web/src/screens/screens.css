@@ -506,6 +506,60 @@ input[type="checkbox"] {
   box-shadow: none;
 }
 
+/* A switch, in the platform's idiom: a track, the accent's colour when on, and a round thumb. Off,
+   the track is the field's edge, at least 3:1 against the surface (WEB:SCREENS-F28). */
+input.switch {
+  position: relative;
+  flex: none;
+  width: 51px;
+  height: 31px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--field-edge);
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease-out);
+}
+
+input.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s var(--ease-out);
+}
+
+input.switch:checked {
+  background: var(--accent);
+}
+
+input.switch:checked::after {
+  transform: translateX(20px);
+}
+
+input.switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  input.switch,
+  input.switch::after {
+    transition: none;
+  }
+}
+
+.switch-row {
+  justify-content: space-between;
+  cursor: pointer;
+}
+
 textarea {
   min-height: 7rem;
   resize: vertical;

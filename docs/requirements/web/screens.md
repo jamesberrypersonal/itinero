@@ -565,6 +565,33 @@ in the light theme and the dark. ^web-screens-f27
 > **Why the same on every device?** Travellers planning together talk of "the blue days". A colour
 > that changed from one phone to another would mislead them.
 
+### WEB:SCREENS-F28 — A traveller granted the calendar hides it, trip by trip, on the device
+
+The settings list each trip the traveller is granted the calendar on, with a switch for each that
+shows or hides it. A hidden calendar leaves the trip's bar, and its address opens the home page, as
+for a traveller with no access. The home page and the sheet to print are unchanged. The choice is
+the device's, holds with no connection, and is forgotten on signing out. A traveller granted the
+calendar on no trip sees no such list, and a trip whose grant is taken away leaves it. ^web-screens-f28
+
+- **Verification:** as a traveller granted the calendar on Patagonia and on Peru,
+    - open the settings, and confirm both trips are listed, each with its calendar shown
+    - hide Patagonia's, and confirm its bar has no calendar, its calendar's address opens its home
+      page, and Peru's bar still has a calendar
+    - open Patagonia's sheet, and confirm it still lists the traveller's days
+    - close Itinero, take the device offline, open Patagonia, and confirm its bar has no calendar
+    - with the device still offline, show Patagonia's calendar in the settings, and confirm its bar
+      has a calendar again
+    - have an admin take away the calendar on Peru, and confirm Peru leaves the list
+    - hide Patagonia's calendar, sign out and back in, and confirm its bar has a calendar
+    - as a traveller granted the calendar on no trip, confirm the settings show no such list
+
+> **What does this buy?** A traveller who plans from the pages and the bookings alone keeps the bar
+> of a trip to what they use, without asking an admin to take a grant away (`ACC-F5`).
+
+> **Why on the device, not with the account?** The choice needs nothing online, so it holds with no
+> connection, as the clock and date order do. A traveller who wants the calendar on a computer but
+> not on a phone can have both.
+
 ---
 
 ## Non-functional requirements

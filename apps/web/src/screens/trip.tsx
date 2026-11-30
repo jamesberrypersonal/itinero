@@ -13,7 +13,7 @@ import type { Copy } from "../store/index.ts";
 import { countryAt, loadBorders } from "./country.ts";
 import { dayOf, dayWords, localToday, utcNow } from "./day.ts";
 import { go, Link, useLocation } from "./router.tsx";
-import { useCanChange, useNow, useOnline, useShellState, useStyle } from "./state.ts";
+import { useCanChange, useHiddenCalendars, useNow, useOnline, useShellState, useStyle } from "./state.ts";
 import { Button, Empty, Field, Group, Refused, Row } from "./ui.tsx";
 import { datesWords, momentWords } from "./words.ts";
 import { checklistPath, progressWords } from "./checklists.tsx";
@@ -67,6 +67,7 @@ export function TripFrame({ id, children }: { id: string; children: (copy: Copy)
       }),
     [id],
   );
+  const hidden = useHiddenCalendars();
   const held = copy !== undefined && copy !== null;
   // The trip opened is the one Itinero opens with next time (§4.2).
   useEffect(() => {
@@ -87,7 +88,7 @@ export function TripFrame({ id, children }: { id: string; children: (copy: Copy)
     <div class="trip">
       <nav class="trip-bar" aria-label={copy.name}>
         <p class="trip-bar-name">{copy.name}</p>
-        {BAR.filter((item) => item.rest !== "/calendar" || copy.calendar).map((item) => {
+        {BAR.filter((item) => item.rest !== "/calendar" || (copy.calendar && !hidden.has(copy.id))).map((item) => {
           const href = tripPath(id, item.rest);
           const current = item.rest === "" ? here === href : here.startsWith(href);
           return (
