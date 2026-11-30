@@ -252,6 +252,7 @@ Each part of a system is named by its address, the system and the part's own nam
 - Keep each member's insurance in the trip's copy on the device, and show it on the members screen,
   with a form in the settings for the traveller's own. Prove its requirements in the three engines.
 
-#### Milestone Web-2.8 — A calendar coloured by country
+#### Milestone Web-2.8 — A calendar coloured by country, and laid out as a month on a phone
 
 - Tint each day of the calendar with the colours of the countries covering it. Do TODO-55.
+- Show the calendar on a phone as a grid of weeks, with the chosen day's items below it. Do TODO-56.
