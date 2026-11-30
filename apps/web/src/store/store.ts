@@ -6,7 +6,7 @@
 
 import { bookingFromText, type Booking } from "@itinero/bookings";
 import { tripFromText, type Dates } from "@itinero/itinerary";
-import { pageFromText, type Page } from "@itinero/pages";
+import { orderedTemplates, pageFromText, templateFromText, type Page, type PageTemplate } from "@itinero/pages";
 import { grantsFromText, type Level, type TripLevel } from "@itinero/permissions";
 import { checklistFromText, checklistToText, ordered, type Checklist } from "@itinero/checklists";
 import {
@@ -58,7 +58,8 @@ type SyncBody = {
 };
 
 /** The answer to a catch-up of the library (spec/planner/library.md §4.4). */
-type LibraryBody = { sequence: number; templates: { id: string; changed: number; template?: string }[] };
+type Listed = { id: string; changed: number; template?: string };
+type LibraryBody = { sequence: number; templates: Listed[]; pageTemplates?: Listed[] };
 
 const CHANNEL = "itinero";
 /** Pages and bookings are fetched in groups of this many (§4.2). */
@@ -74,7 +75,7 @@ const updateFirst = <T>(): Result<T> => ({
   refusal: { code: "update-first", message: "This version of Itinero is too old. Update it, and try again." },
 });
 const NO_DATES: Dates = { first: "", last: "" };
-const EMPTY_LIBRARY: Library = { templates: [], sequence: 0, caughtUp: 0 };
+const EMPTY_LIBRARY: Library = { templates: [], pageTemplates: [], sequence: 0, caughtUp: 0 };
 
 export function createStore(deps: StoreDeps) {
   let db: Promise<IDBDatabase> | undefined;
@@ -395,16 +396,22 @@ export function createStore(deps: StoreDeps) {
   // --- The library (§4.1, §4.2) ---
 
   async function library(): Promise<Library> {
-    const { templates, account } = await readLibrary(await database());
+    const { templates, pageTemplates, account } = await readLibrary(await database());
     let unreadable = false;
     const read = templates.map((r) => {
       const result = checklistFromText(r.text);
       if (!result.ok) unreadable = true;
       return result.ok ? result.value : undefined;
     });
+    const readPages = pageTemplates.map((r) => {
+      const result = templateFromText(r.text);
+      if (!result.ok) unreadable = true;
+      return result.ok ? result.value : undefined;
+    });
     if (unreadable) void markLibraryFromStart();
     return {
       templates: ordered(read.filter((t): t is Checklist => t !== undefined)),
+      pageTemplates: orderedTemplates(readPages.filter((t): t is PageTemplate => t !== undefined)),
       sequence: account?.library?.sequence ?? 0,
       caughtUp: account?.library?.caughtUp ?? 0,
     };
@@ -440,12 +447,15 @@ export function createStore(deps: StoreDeps) {
     const answer = await call("POST", "/api/library/sync", since === undefined ? {} : { since });
     if (answer.kind !== "answered") return;
     const body = answer.body as LibraryBody;
-    const transaction = base.transaction(["templates", "account"], "readwrite");
-    const templates = transaction.objectStore("templates");
-    const listed = new Set(body.templates.map((t) => t.id));
-    const keys = (await done(templates.getAllKeys())) as string[];
-    for (const id of keys) if (!listed.has(id)) templates.delete(id);
-    for (const t of body.templates) if (t.template !== undefined) templates.put({ id: t.id, text: t.template, changed: t.changed } satisfies TemplateRecord);
+    const transaction = base.transaction(["templates", "pageTemplates", "account"], "readwrite");
+    // Each kind is kept in an object store of its own, which drops each template its list leaves out.
+    for (const [name, list] of [["templates", body.templates], ["pageTemplates", body.pageTemplates ?? []]] as const) {
+      const store = transaction.objectStore(name);
+      const listed = new Set(list.map((t) => t.id));
+      const keys = (await done(store.getAllKeys())) as string[];
+      for (const id of keys) if (!listed.has(id)) store.delete(id);
+      for (const t of list) if (t.template !== undefined) store.put({ id: t.id, text: t.template, changed: t.changed } satisfies TemplateRecord);
+    }
     const accounts = transaction.objectStore("account");
     const current = (await done(accounts.get("me"))) as AccountRecord | undefined;
     // A sign-out meanwhile leaves the library as it is.
@@ -721,6 +731,18 @@ export function createStore(deps: StoreDeps) {
     },
     changeTemplate: (change: string) =>
       request("POST", "/api/library/changes", { change }, async () => {
+        await catchUpLibrary();
+        return true as const;
+      }),
+    addPageTemplate: (title: string, text: string) => {
+      const template = crypto.randomUUID();
+      return request("POST", "/api/library/page-templates", { id: template, title, text }, async () => {
+        await catchUpLibrary();
+        return { template };
+      });
+    },
+    changePageTemplate: (change: string) =>
+      request("POST", "/api/library/page-changes", { change }, async () => {
         await catchUpLibrary();
         return true as const;
       }),

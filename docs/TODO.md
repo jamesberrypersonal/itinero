@@ -563,27 +563,3 @@ with the account, as its name is, and show them to every member of each trip the
 whatever their grants and with no connection, deciding it in a decision record scoped `access`.
 
 *Releases:* Milestone Access-2.1 and Milestone Web-2.10.
-
-### TODO-57 — Let a traveller start a new page from a page template of their own
-
-*Tags:* planner/library, planner/pages, web/screens
-*Written:* 2026-11-30
-*Started:* 2026-11-30
-
-*Problem:* A group that researches under headings of its own has to rearrange every new page by
-hand, or copy its text from a page they keep as a template.
-
-*Reason:* The form for a new page starts with the headings the pages component gives
-(`WEB:SCREENS-F14`), and those are fixed in the code (`PLN:PAGES-F11`), so no traveller can change
-them. A beta tester asked for it on 2026-11-27, in
-[issue 42](https://github.com/jamesberrypersonal/itinero/issues/42). Each traveller's library now
-holds page templates online (`PLN:LIBRARY-F7`), but no screen offers them yet.
-
-*Proposal:* Let the form for a new page start from the built-in headings or from one of the
-traveller's page templates. A traveller saves a page as a template, and manages their templates
-where their checklist templates are (ADR-0028, a new page can start from one of its traveller's own
-page templates). Add the requirements to the web app's screens, keep the page templates in the
-library's copy on the device, and build the form's choice.
-
-*Releases:* Milestone Web-2.8.
-

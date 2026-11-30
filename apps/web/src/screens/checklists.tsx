@@ -1,9 +1,11 @@
-// A trip's checklists, the traveller's library of templates, and the editor both share
-// (docs/spec/web/screens.md §4.10, WEB:SCREENS-F11, WEB:SCREENS-F12). A checklist and a template are
-// the traveller's own, so every control that changes one shows whenever the device is online (§4).
+// A trip's checklists, the traveller's library of templates of both kinds, and the editors
+// (docs/spec/web/screens.md §4.10, WEB:SCREENS-F11, WEB:SCREENS-F12, WEB:SCREENS-F30). A checklist
+// and a template are the traveller's own, so every control that changes one shows whenever the
+// device is online (§4).
 
 import { useEffect, useRef, useState } from "preact/hooks";
 import { changeToText, placeAfter, progress, type Change, type Checklist, type Placed } from "@itinero/checklists";
+import { placeTemplateAfter, startingText, templateChangeToText, type PageTemplate, type TemplateChange } from "@itinero/pages";
 import * as store from "../store/index.ts";
 import type { Copy, Result } from "../store/index.ts";
 import { go, Link } from "./router.tsx";
@@ -14,6 +16,7 @@ import { Button, Confirm, Empty, Field, Group, Refused, Row, Title } from "./ui.
 const tripPath = (id: string, rest = "") => `/trips/${encodeURIComponent(id)}${rest}`;
 export const checklistPath = (trip: string, checklist: string) => tripPath(trip, `/checklists/${encodeURIComponent(checklist)}`);
 const templatePath = (template: string) => `/library/${encodeURIComponent(template)}`;
+export const pageTemplatePath = (template: string) => `/library/pages/${encodeURIComponent(template)}`;
 
 /** How far a checklist has got, such as "1 of 4". */
 export function progressWords(checklist: Checklist): string {
@@ -82,41 +85,57 @@ function Handle({ label, id, pointer, action }: { label: string; id: string; poi
   );
 }
 
-/** A list of checklists or templates, each a row with its count, arranged by dragging. */
-function Listed({
+/**
+ * A list of checklists or templates, each a row with its detail, arranged by dragging. `kind` names
+ * the attribute that marks each row, and the action of its handle.
+ */
+function Listed<T extends Placed & { title: string }>({
   checklists,
   href,
   detail,
   canChange,
-  place,
+  move,
+  kind = "checklist",
 }: {
-  checklists: readonly Checklist[];
-  href: (checklist: Checklist) => string;
-  detail: (checklist: Checklist) => string;
+  checklists: readonly T[];
+  href: (checklist: T) => string;
+  detail: (checklist: T) => string;
   canChange: boolean;
-  place: (change: Change) => Promise<void>;
+  /** Moves a row after another, or first where `after` is undefined. */
+  move: (moving: string, after: string | undefined) => void;
+  kind?: "checklist" | "page-template";
 }) {
   const drag = useDrag((moving, onto) => {
     const after = dropAfter(checklists.map((c) => c.id), moving, onto);
-    if (after === "stay") return;
-    const placed = placeAfter(checklists as readonly Placed[], moving, after);
-    if (placed.ok) void place(placed.value);
+    if (after !== "stay") move(moving, after);
   });
   return (
     <div class="group-rows" data-list>
       {checklists.map((checklist) => (
-        <div key={checklist.id} class={`checklist-row${drag.over === checklist.id ? " drop-target" : ""}${drag.held === checklist.id ? " dragging" : ""}`} data-drop={checklist.id} data-checklist={checklist.id}>
+        <div key={checklist.id} class={`checklist-row${drag.over === checklist.id ? " drop-target" : ""}${drag.held === checklist.id ? " dragging" : ""}`} data-drop={checklist.id} {...{ [`data-${kind}`]: checklist.id }}>
           <Link class="row row-link" href={href(checklist)}>
             <span class="row-main">{checklist.title}</span>
             <span class="row-detail" data-progress>
               {detail(checklist)}
             </span>
           </Link>
-          {canChange ? <Handle label={`Drag ${checklist.title} to move it`} id={checklist.id} pointer={drag.pointer} action="move-checklist" /> : null}
+          {canChange ? <Handle label={`Drag ${checklist.title} to move it`} id={checklist.id} pointer={drag.pointer} action={`move-${kind}`} /> : null}
         </div>
       ))}
     </div>
   );
+}
+
+/** Moves a checklist or a checklist template with the place change `placeAfter` works out. */
+const placing = (list: readonly Checklist[], send: (change: Change) => Promise<void>) => (moving: string, after: string | undefined) => {
+  const placed = placeAfter(list as readonly Placed[], moving, after);
+  if (placed.ok) void send(placed.value);
+};
+
+/** How many headings a page template holds, such as "6 headings". */
+export function headingsWords(template: PageTemplate): string {
+  const count = template.text.split("\n").filter((line) => /^#{1,6} /.test(line)).length;
+  return count === 1 ? "1 heading" : `${count} headings`;
 }
 
 /** A trip's checklists: the traveller's own, in their order, and starting a new one (§4.10, WEB:SCREENS-F11). */
@@ -146,10 +165,10 @@ export function Checklists({ copy }: { copy: Copy }) {
             href={(c) => checklistPath(copy.id, c.id)}
             detail={progressWords}
             canChange={canChange}
-            place={async (change) => {
+            move={placing(copy.checklists, async (change) => {
               const result = await store.send(copy.id, "checklists", changeToText(change));
               setError(result.ok ? undefined : result.refusal.message);
-            }}
+            })}
           />
           <p class="group-note">Only you see your checklists.</p>
         </section>
@@ -198,65 +217,180 @@ export function Checklists({ copy }: { copy: Copy }) {
   );
 }
 
-/** The traveller's library of templates (§4.10, WEB:SCREENS-F12). */
+/** The traveller's library of templates: checklist templates, then page templates (§4.10, WEB:SCREENS-F12, WEB:SCREENS-F30). */
 export function Library() {
   const canChange = useCanChange();
   const library = useLibrary();
   const [title, setTitle] = useState("");
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<"checklist" | "page">();
   const [error, setError] = useState<string>();
   if (!library) return <main class="screen" aria-busy="true" />;
+  const report = (result: Result<unknown>) => setError(result.ok ? undefined : result.refusal.message);
+  const addForm = (kind: "checklist" | "page") => (
+    <form
+      class="group-form"
+      data-form={kind === "page" ? "new-page-template" : "new-template"}
+      onSubmit={async (event) => {
+        event.preventDefault();
+        // A new page template starts with the headings a new page does, for the traveller to rewrite.
+        const result = kind === "page" ? await store.addPageTemplate(title, startingText("page")) : await store.addTemplate({ title });
+        if (!result.ok) return setError(result.refusal.message);
+        setError(undefined);
+        setAdding(undefined);
+        setTitle("");
+        go(kind === "page" ? pageTemplatePath(result.value.template) : templatePath(result.value.template));
+      }}
+    >
+      <Field label="Title">
+        <input name="title" value={title} onInput={(e) => setTitle(e.currentTarget.value)} autocomplete="off" />
+      </Field>
+      <Button type="submit" disabled={!title.trim()} data-action={kind === "page" ? "add-page-template" : "add-template"}>
+        Make the template
+      </Button>
+    </form>
+  );
   return (
     <main class="screen" data-screen="library">
       <Title back={{ href: "/", label: "Trips" }}>Your templates</Title>
+      <h2 class="group-heading library-heading">Checklists</h2>
       {library.templates.length ? (
-        <section class="group">
+        <section class="group" data-templates="checklists">
           <Listed
             checklists={library.templates}
             href={(t) => templatePath(t.id)}
             detail={itemsWords}
             canChange={canChange}
-            place={async (change) => {
-              const result = await store.changeTemplate(changeToText(change));
-              setError(result.ok ? undefined : result.refusal.message);
-            }}
+            move={placing(library.templates, async (change) => report(await store.changeTemplate(changeToText(change))))}
           />
           <p class="group-note">Start a trip's checklist from any of these. Only you see them.</p>
         </section>
       ) : (
-        <Empty>No templates yet. Make one here, or save a trip's checklist as one.</Empty>
+        <Empty>No checklist templates yet. Make one here, or save a trip's checklist as one.</Empty>
       )}
       {canChange ? (
-        adding ? (
-          <form
-            class="group-form"
-            data-form="new-template"
-            onSubmit={async (event) => {
-              event.preventDefault();
-              const result = await store.addTemplate({ title });
-              if (!result.ok) return setError(result.refusal.message);
-              setError(undefined);
-              setAdding(false);
-              setTitle("");
-              go(templatePath(result.value.template));
-            }}
-          >
-            <Field label="Title">
-              <input name="title" value={title} onInput={(e) => setTitle(e.currentTarget.value)} autocomplete="off" />
-            </Field>
-            <Button type="submit" disabled={!title.trim()} data-action="add-template">
-              Make the template
-            </Button>
-          </form>
+        adding === "checklist" ? (
+          addForm("checklist")
         ) : (
           <div class="actions">
-            <Button onClick={() => setAdding(true)} data-action="new-template">
+            <Button onClick={() => setAdding("checklist")} data-action="new-template">
               New template
             </Button>
           </div>
         )
       ) : null}
+
+      <h2 class="group-heading library-heading">Pages</h2>
+      {library.pageTemplates.length ? (
+        <section class="group" data-templates="pages">
+          <Listed
+            kind="page-template"
+            checklists={library.pageTemplates}
+            href={(t) => pageTemplatePath(t.id)}
+            detail={headingsWords}
+            canChange={canChange}
+            move={(moving, after) => {
+              const placed = placeTemplateAfter(library.pageTemplates, moving, after);
+              if (placed.ok) void store.changePageTemplate(templateChangeToText(placed.value)).then(report);
+            }}
+          />
+          <p class="group-note">Start a trip's new page from any of these. Only you see them.</p>
+        </section>
+      ) : (
+        <Empty>No page templates yet. Make one here, or save a trip's page as one.</Empty>
+      )}
+      {canChange ? (
+        adding === "page" ? (
+          addForm("page")
+        ) : (
+          <div class="actions">
+            <Button onClick={() => setAdding("page")} data-action="new-page-template">
+              New page template
+            </Button>
+          </div>
+        )
+      ) : null}
       <Refused message={error} />
+    </main>
+  );
+}
+
+/** One of the traveller's page templates: its title and its text, rewritten in a plain text box (§4.10, WEB:SCREENS-F30). */
+export function PageTemplateScreen({ id }: { id: string }) {
+  const canChange = useCanChange();
+  const library = useLibrary();
+  const template = library?.pageTemplates.find((t) => t.id === id);
+  const [title, setTitle] = useState<string>();
+  const [text, setText] = useState<string>();
+  const [error, setError] = useState<string>();
+  const [saved, setSaved] = useState<string>();
+  const [deleting, setDeleting] = useState(false);
+  if (!library) return <main class="screen" aria-busy="true" />;
+  if (!template) {
+    return (
+      <main class="screen" data-screen="page-template">
+        <Title back={{ href: "/library", label: "Your templates" }}>Template not here</Title>
+        <Empty>This template was deleted, or has not reached this device yet.</Empty>
+      </main>
+    );
+  }
+  const shownTitle = title ?? template.title;
+  const shownText = text ?? template.text;
+  const changed = shownTitle !== template.title || shownText !== template.text;
+  const save = async (event: Event) => {
+    event.preventDefault();
+    const changes: TemplateChange[] = [];
+    if (shownTitle !== template.title) changes.push({ op: "rename", template: id, title: shownTitle });
+    if (shownText !== template.text) changes.push({ op: "write", template: id, text: shownText });
+    for (const change of changes) {
+      const result = await store.changePageTemplate(templateChangeToText(change));
+      if (!result.ok) return setError(result.refusal.message);
+    }
+    setError(undefined);
+    setTitle(undefined);
+    setText(undefined);
+    setSaved("Saved.");
+  };
+  return (
+    <main class="screen wide-screen" data-screen="page-template" data-id={id}>
+      <Title back={{ href: "/library", label: "Your templates" }}>{template.title}</Title>
+      <form class="form" onSubmit={save}>
+        <Field label="Title">
+          <input name="title" value={shownTitle} maxLength={200} readOnly={!canChange} onInput={(e) => (setTitle(e.currentTarget.value), setSaved(undefined))} required />
+        </Field>
+        <Field label="Text" hint="A new page started from this template starts with this text.">
+          <textarea name="text" class="template-text" value={shownText} readOnly={!canChange} onInput={(e) => (setText(e.currentTarget.value), setSaved(undefined))} spellcheck />
+        </Field>
+        <Refused message={error} />
+        {saved ? (
+          <p class="group-note" role="status" data-saved>
+            {saved}
+          </p>
+        ) : null}
+        {canChange ? (
+          <div class="actions">
+            <Button type="submit" disabled={!changed || !shownTitle.trim()} data-action="save-page-template">
+              Save
+            </Button>
+            <Button kind="danger" onClick={() => setDeleting(true)} data-action="delete">
+              Delete template
+            </Button>
+          </div>
+        ) : null}
+      </form>
+      {deleting ? (
+        <Confirm
+          title={`Delete ${template.title}?`}
+          message={`${template.title} goes for good. Nothing restores it. Pages already started from it are unchanged.`}
+          confirm="Delete"
+          onCancel={() => setDeleting(false)}
+          onConfirm={async () => {
+            setDeleting(false);
+            const result = await store.deleteTemplate(id);
+            if (!result.ok) return setError(result.refusal.message);
+            go("/library", true);
+          }}
+        />
+      ) : null}
     </main>
   );
 }

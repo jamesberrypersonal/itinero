@@ -4,6 +4,17 @@ What has been done, newest first. The live work list, `TODO.md`, numbers each pi
 owed, such as TODO-9. An entry that finishes one of those items names it, so a reader can find what
 became of its number. `documentation-system.md` sets the rules.
 
+## 2026-11-30 — TODO-57, a new page from a traveller's page template
+
+*By:* James Berry, with Claude
+
+The form for a new page starts from the usual headings, or from one of the traveller's page
+templates, whose text replaces the form's (`WEB:SCREENS-F29`, `PLN-F19`). Any traveller who may see a
+page saves it as a template of their own. The library lists page templates beneath checklist
+templates, each with its number of headings, and each opens on a screen of its own to rename,
+rewrite or delete it (`WEB:SCREENS-F30`). The page templates are kept on the device, and read with no
+connection. Issue 42 asked for it. ADR-0028 is accepted, and this completes Milestone Web-2.8.
+
 ## 2026-11-30 — TODO-50, templates shared with a traveller's trip-mates, online
 
 *By:* James Berry, with Claude

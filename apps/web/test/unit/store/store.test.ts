@@ -329,6 +329,7 @@ describe("WEB:STORE-F5 — signing out deletes every trip first, and a session t
       account: [{ key: "me", signOutOwed: false }],
       bookings: [],
       checklists: [],
+      pageTemplates: [],
       pages: [],
       templates: [],
       trips: [],
@@ -344,7 +345,7 @@ describe("WEB:STORE-F5 — signing out deletes every trip first, and a session t
     offline(samPhone);
     await sam.signOut();
     const held = await everything(samPhone.idb);
-    assert.deepEqual(held, { account: [{ key: "me", signOutOwed: true }], bookings: [], checklists: [], pages: [], templates: [], trips: [] });
+    assert.deepEqual(held, { account: [{ key: "me", signOutOwed: true }], bookings: [], checklists: [], pageTemplates: [], pages: [], templates: [], trips: [] });
     assert.ok(online.sessions.has(samPhone.device.session), "the session is still open online");
     assert.deepEqual(await sam.open(), {}, "the sign-in screen shows");
 

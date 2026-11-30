@@ -2,7 +2,7 @@
 
 import type { Booking } from "@itinero/bookings";
 import type { Dates, Trip } from "@itinero/itinerary";
-import type { Pages } from "@itinero/pages";
+import type { Pages, PageTemplate } from "@itinero/pages";
 import type { Grant, Grants, Level, TripLevel } from "@itinero/permissions";
 import type { Checklist } from "@itinero/checklists";
 
@@ -46,8 +46,8 @@ export type Copy = {
 export type Summary = { id: string; name: string; dates: Dates; caughtUp: number };
 export type Target = "calendar" | "pages" | "grants" | "bookings" | "checklists";
 
-/** The traveller's library of templates (§3.3). */
-export type Library = { templates: readonly Checklist[]; sequence: number; caughtUp: number };
+/** The traveller's library of templates, each kind in their order (§3.3). */
+export type Library = { templates: readonly Checklist[]; pageTemplates: readonly PageTemplate[]; sequence: number; caughtUp: number };
 /** How a new checklist or template starts: empty with a title, or copied from a template or a checklist. */
 export type Start = { title: string } | { from: Checklist };
 

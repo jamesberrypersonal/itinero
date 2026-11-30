@@ -17,6 +17,20 @@ Each part of a system is named by its address, the system and the part's own nam
 
 ### Phase 2 — Before a first trip
 
+#### Milestone Web-2.8 — A new page from a traveller's template
+
+- The form for a new page starts from the usual headings, or from a page template the traveller
+  chooses (`WEB:SCREENS-F29`, ADR-0028, a new page can start from one of its traveller's own page
+  templates).
+- A page saves as a page template, and the library lists the page templates beneath the checklist
+  templates, each with a screen of its own where it is renamed, rewritten and deleted
+  (`WEB:SCREENS-F30`).
+- The trip store keeps the page templates in the library's copy on the device, in a database at
+  version 3, and a device upgraded from version 2 catches its library up from the start.
+- The unit tests prove `WEB:STORE-F8` and `WEB:STORE-F9` for page templates, and the browser tests
+  prove `WEB:SCREENS-F29`, `WEB:SCREENS-F30` and `PLN-F19` by the verification each carries, in all
+  three engines.
+
 #### Milestone Web-2.7 — A calendar coloured by country, laid out as a month on a phone, and hidden by choice
 
 - On a phone the calendar shows a month at a time, as a grid of weeks, with each day's date, its
@@ -256,14 +270,6 @@ Each part of a system is named by its address, the system and the part's own nam
 ## Pending
 
 ### Phase 2 — Before a first trip
-
-#### Milestone Web-2.8 — A new page from a traveller's template
-
-**Waits on:** Milestone Planner-3.3
-
-- Let the form for a new page start from the built-in headings or from one of the traveller's page
-  templates, let a traveller save a page as a template, and show their page templates beside their
-  checklist templates. Keep the templates in the library's copy on the device. Do TODO-57.
 
 #### Milestone Web-2.9 — Templates shared with a trip's members
 

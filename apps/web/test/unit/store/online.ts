@@ -4,16 +4,18 @@
 // kept in memory, as access/membership and access/accounts answer them. Each device has its own
 // fetch, WebSocket and session, and a test can take a device offline, fail one request, end a
 // session or refuse an older version. Each traveller's library is kept in memory, as
-// planner/library answers it, with @itinero/checklists making and changing each template.
+// planner/library answers it, with @itinero/checklists and @itinero/pages making and changing each
+// template.
 
 import { DatabaseSync } from "node:sqlite";
 import { apply, changeFromText, checklistFromText, checklistToText, copyChecklist, newChecklist, ordered } from "@itinero/checklists";
+import { applyToTemplate, newPageTemplate, templateChangeFromText, templateFromText, templateToText } from "@itinero/pages";
 import { TripCore, type Row, type Sql } from "../../../../../services/online/src/trip-core.ts";
 
 type MemberRow = { account: string; admin: boolean; creator: boolean; joined: string; removed?: string };
 type Open = { id: string; email: string; trip: "view" | "edit"; calendar: "none" | "view" | "edit"; expires: string; token: string };
 type Hosted = { core: TripCore; members: Map<string, MemberRow>; invitations: Map<string, Open> };
-type Shelf = { sequence: number; templates: Map<string, { text: string; order: string; changed: number }> };
+type Shelf = { sequence: number; templates: Map<string, { text: string; order: string; changed: number; kind?: "page" }> };
 
 function sqlOf(db: DatabaseSync): Sql {
   return {
@@ -287,13 +289,35 @@ export class Online {
       this.libraries.set(account, shelf);
       return Response.json({ sequence: shelf.sequence });
     };
-    const list = () => [...shelf.templates.entries()].map(([id, t]) => ({ id, order: t.order }));
+    const list = (kind?: "page") => [...shelf.templates.entries()].filter(([, t]) => t.kind === kind).map(([id, t]) => ({ id, order: t.order }));
     if (path === "/api/library/sync" && method === "POST") {
       const since = typeof body["since"] === "number" ? body["since"] : 0;
-      const templates = ordered([...shelf.templates.entries()].map(([id, t]) => ({ id, ...t }))).map((t) =>
-        t.changed > since ? { id: t.id, changed: t.changed, template: t.text } : { id: t.id, changed: t.changed },
-      );
-      return Response.json({ sequence: shelf.sequence, templates });
+      const of = (kind?: "page") =>
+        ordered([...shelf.templates.entries()].filter(([, t]) => t.kind === kind).map(([id, t]) => ({ id, ...t }))).map((t) =>
+          t.changed > since ? { id: t.id, changed: t.changed, template: t.text } : { id: t.id, changed: t.changed },
+        );
+      return Response.json({ sequence: shelf.sequence, templates: of(), pageTemplates: of("page") });
+    }
+    if (path === "/api/library/page-templates" && method === "POST") {
+      const id = String(body["id"]);
+      if (shelf.templates.has(id)) return refused(409, { code: "duplicate-template", message: "Your library already holds a template of that identifier." });
+      const made = newPageTemplate(id, account, String(body["title"]), String(body["text"]), list("page"));
+      if (!made.ok) return refused(409, made.refusal);
+      shelf.sequence++;
+      shelf.templates.set(id, { text: templateToText(made.value), order: made.value.order, changed: shelf.sequence, kind: "page" });
+      this.libraries.set(account, shelf);
+      return Response.json({ sequence: shelf.sequence }, { status: 201 });
+    }
+    if (path === "/api/library/page-changes" && method === "POST") {
+      const change = templateChangeFromText(String(body["change"]));
+      if (!change.ok) return refused(400, change.refusal);
+      const held = shelf.templates.get(change.value.template);
+      if (!held || held.kind !== "page") return unknown();
+      const changed = applyToTemplate((templateFromText(held.text) as { ok: true; value: never }).value, change.value);
+      if (!changed.ok) return refused(409, changed.refusal);
+      shelf.sequence++;
+      shelf.templates.set(changed.value.id, { text: templateToText(changed.value), order: changed.value.order, changed: shelf.sequence, kind: "page" });
+      return written();
     }
     if (path === "/api/library/templates" && method === "POST") {
       const id = String(body["id"]);
@@ -317,7 +341,7 @@ export class Online {
       const change = changeFromText(String(body["change"]));
       if (!change.ok) return refused(400, change.refusal);
       const held = shelf.templates.get(change.value.checklist);
-      if (!held) return unknown();
+      if (!held || held.kind === "page") return unknown();
       const changed = apply((checklistFromText(held.text) as { ok: true; value: never }).value, change.value);
       if (!changed.ok) return refused(409, changed.refusal);
       shelf.sequence++;

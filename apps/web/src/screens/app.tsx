@@ -11,7 +11,7 @@ import { forgetOpenBranches } from "./branches.ts";
 import { forgetHiddenCalendars, hiddenCalendars } from "./hidden-calendars.ts";
 import { BookingForm, Bookings, BookingView } from "./bookings.tsx";
 import { Calendar } from "./calendar.tsx";
-import { ChecklistScreen, Checklists, Library, TemplateScreen } from "./checklists.tsx";
+import { ChecklistScreen, Checklists, Library, PageTemplateScreen, TemplateScreen } from "./checklists.tsx";
 import { Member, Members } from "./members.tsx";
 import { Graveyard, PageEditor, PageTree, PageView, Search } from "./pages.tsx";
 import { go, match, useLocation } from "./router.tsx";
@@ -91,6 +91,8 @@ function route(path: string, _search: URLSearchParams, account: string | undefin
   if (path === "/settings") return <Settings account={account} back={{ href: "/", label: "Trips" }} />;
   if (path === "/library") return <Library />;
   if (path === "/advice") return <Advice />;
+  const pageTemplate = match("/library/pages/:template", path);
+  if (pageTemplate) return <PageTemplateScreen id={pageTemplate["template"]!} />;
   const template = match("/library/:template", path);
   if (template) return <TemplateScreen id={template["template"]!} />;
 

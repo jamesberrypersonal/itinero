@@ -1,9 +1,10 @@
-// The requirements of web/screens for checklists and the library, and the checks of PLN-F17 and
-// PLN-F18 that need the screens, each by the verification it carries, in each engine, at a phone's
+// The requirements of web/screens for checklists and the library, and the checks of PLN-F17,
+// PLN-F18 and PLN-F19 that need the screens, each by the verification it carries, in each engine, at a phone's
 // width and a computer's (docs/spec/web/screens.md §4.9, §4.10). The online side runs in Wrangler,
 // with stand-ins for Google and Resend.
 
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { startingText } from "@itinero/pages";
 import { startOutside, type Outside } from "./outside.ts";
 import { calendarChange, createTrip, device, invite, newTraveller, noSidewaysScroll, send } from "./screens-helpers.ts";
 import { versionDir } from "./versions.ts";
@@ -249,6 +250,148 @@ test("WEB:SCREENS-F8 — deleting a checklist and a template each ask first", as
   await ana.page.locator('[data-dialog="confirm"]').click();
   await expect(ana.page.locator('[data-screen="library"]')).toBeVisible();
   await expect(ana.page.locator("[data-checklist]")).toHaveCount(0);
+  await ana.context.close();
+});
+
+const RESEARCH = "## Visas\n\n## Money\n\n## Getting Around\n";
+
+/** Writes a new page at the top of a trip, from the form, starting from the template named, if any. */
+async function newPage(page: Page, trip: string, title: string, text?: string, from?: string): Promise<void> {
+  await screen(page, `/trips/${trip}/pages/new`, "page-editor");
+  if (from) await page.locator('select[name="start-from"]').selectOption({ label: from });
+  await page.locator('input[name="title"]').fill(title);
+  if (text !== undefined) await page.locator('textarea[name="text"]').fill(text);
+  await page.locator('[data-action="save-page"]').click();
+  await expect(page.locator('[data-screen="page"] .title')).toHaveText(title);
+}
+
+/** Saves the page open as a page template, from its screen. */
+async function saveAsTemplate(page: Page): Promise<void> {
+  await page.locator('[data-action="save-page-template"]').click();
+  await expect(page.locator("[data-saved]")).toHaveText("Saved to your templates.");
+}
+
+test("WEB:SCREENS-F30 — a traveller saves a page as a template, and keeps their page templates beside their checklist templates", async ({ browser }) => {
+  const ana = await traveller(browser, "Ana", "computer");
+  await beforeLeaving(ana.page);
+  const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
+  await newPage(ana.page, trip, "Country research", RESEARCH);
+  await saveAsTemplate(ana.page);
+
+  // The library lists the page template beneath the checklist templates, with its headings.
+  await screen(ana.page, "/library", "library");
+  await expect(ana.page.locator('[data-templates="checklists"] [data-checklist]')).toHaveCount(1);
+  const pageRows = ana.page.locator("[data-page-template]");
+  await expect(pageRows).toHaveCount(1);
+  await expect(pageRows.first()).toContainText("Country research");
+  await expect(pageRows.first().locator("[data-progress]")).toHaveText("3 headings");
+
+  // A new page template starts with the usual headings, and is listed after the first.
+  await ana.page.locator('[data-action="new-page-template"]').click();
+  await ana.page.locator('[data-form="new-page-template"] input[name="title"]').fill("City research");
+  await ana.page.locator('[data-action="add-page-template"]').click();
+  await expect(ana.page.locator('[data-screen="page-template"]')).toBeVisible();
+  await expect(ana.page.locator('textarea[name="text"]')).toHaveValue(startingText("page"));
+
+  // Renamed and rewritten on its screen.
+  await ana.page.locator('input[name="title"]').fill("City notes");
+  await ana.page.locator('textarea[name="text"]').fill("## Getting Around\n\n## Food to Eat\n");
+  await ana.page.locator('[data-action="save-page-template"]').click();
+  await expect(ana.page.locator("[data-saved]")).toHaveText("Saved.");
+  await expect(ana.page.locator('[data-screen="page-template"] .title')).toHaveText("City notes");
+
+  // Moved to the top of the page templates, by dragging, with the checklist templates unchanged.
+  await screen(ana.page, "/library", "library");
+  await expect(pageRows).toHaveCount(2);
+  await drag(ana.page, ana.page.locator('[data-action="move-page-template"]').last(), pageRows.first());
+  await expect(pageRows.first()).toContainText("City notes");
+  await expect(pageRows.first().locator("[data-progress]")).toHaveText("2 headings");
+  await expect(ana.page.locator('[data-templates="checklists"] [data-checklist]')).toContainText("Before leaving");
+
+  // With the device offline, the page templates show, and no control changes them.
+  await ana.context.setOffline(true);
+  await ana.page.evaluate(() => dispatchEvent(new Event("offline")));
+  await expect(pageRows).toHaveCount(2);
+  await expect(ana.page.locator('[data-action="new-page-template"], [data-action="move-page-template"]')).toHaveCount(0);
+  await pageRows.first().locator("a").click();
+  await expect(ana.page.locator('textarea[name="text"]')).toHaveValue("## Getting Around\n\n## Food to Eat\n");
+  await expect(ana.page.locator('[data-action="save-page-template"], [data-action="delete"]')).toHaveCount(0);
+  await ana.context.setOffline(false);
+  await ana.context.close();
+});
+
+test("WEB:SCREENS-F29, PLN-F19 — a new page starts from the usual headings or from one of the traveller's page templates", async ({ browser }) => {
+  const sam = await traveller(browser, "Sam", "computer");
+  const ana = await traveller(browser, "Ana", "computer");
+  const chile = await createTrip(sam.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
+  const peru = await createTrip(sam.page, "Andes", "2027-03-01", "2027-03-20", ["PE"]);
+  await join(sam, ana, chile);
+  await join(sam, ana, peru);
+
+  // On one trip, a page holding Visas, Money and Getting Around is saved as a template.
+  await newPage(ana.page, chile, "Country research", RESEARCH);
+  await saveAsTemplate(ana.page);
+  await screen(ana.page, "/library", "library");
+  await ana.page.locator("[data-page-template] a", { hasText: "Country research" }).click();
+  await expect(ana.page.locator('textarea[name="text"]')).toHaveValue(RESEARCH);
+
+  // On the other, a new page started from it holds its text.
+  await newPage(ana.page, peru, "Peru research", undefined, "Country research");
+  await expect(ana.page.locator(".prose h2")).toHaveText(["Visas", "Money", "Getting Around"]);
+  const peruPage = new URL(ana.page.url()).pathname;
+
+  // The template rewritten leaves the page unchanged.
+  await screen(ana.page, "/library", "library");
+  await ana.page.locator("[data-page-template] a", { hasText: "Country research" }).click();
+  await ana.page.locator('textarea[name="text"]').fill("## Visas\n");
+  await ana.page.locator('[data-action="save-page-template"]').click();
+  await expect(ana.page.locator("[data-saved]")).toHaveText("Saved.");
+  await screen(ana.page, peruPage, "page");
+  await expect(ana.page.locator(".prose h2")).toHaveText(["Visas", "Money", "Getting Around"]);
+
+  // The page rewritten leaves the template unchanged.
+  await ana.page.locator('[data-action="edit-page"]').click();
+  await ana.page.locator('textarea[name="text"]').fill("## Visas\n\nA visa on arrival.\n");
+  await ana.page.locator('[data-action="save-page"]').click();
+  await expect(ana.page.locator(".prose p")).toHaveText("A visa on arrival.");
+  await screen(ana.page, "/library", "library");
+  await ana.page.locator("[data-page-template] a", { hasText: "Country research" }).click();
+  await expect(ana.page.locator('textarea[name="text"]')).toHaveValue("## Visas\n");
+
+  // A new page whose template is not chosen holds the usual headings, and choosing one and then
+  // the usual headings again gives them back.
+  await screen(ana.page, `/trips/${peru}/pages/new`, "page-editor");
+  const text = ana.page.locator('textarea[name="text"]');
+  await expect(text).toHaveValue(startingText("page"));
+  await ana.page.locator('select[name="start-from"]').selectOption({ label: "Country research" });
+  await expect(text).toHaveValue("## Visas\n");
+  await ana.page.locator('select[name="start-from"]').selectOption({ label: "The usual headings" });
+  await expect(text).toHaveValue(startingText("page"));
+
+  // The admin of both trips is offered the template on neither.
+  for (const trip of [chile, peru]) {
+    await screen(sam.page, `/trips/${trip}/pages/new`, "page-editor");
+    await expect(sam.page.locator('textarea[name="text"]')).toHaveValue(startingText("page"));
+    await expect(sam.page.locator('select[name="start-from"]')).toHaveCount(0);
+  }
+
+  // With no connection, the library reads as it was last changed.
+  await screen(ana.page, "/library", "library");
+  await ana.context.setOffline(true);
+  await ana.page.evaluate(() => dispatchEvent(new Event("offline")));
+  await ana.page.locator("[data-page-template] a", { hasText: "Country research" }).click();
+  await expect(ana.page.locator('textarea[name="text"]')).toHaveValue("## Visas\n");
+  await ana.context.setOffline(false);
+  await ana.page.evaluate(() => dispatchEvent(new Event("online")));
+
+  // The template deleted, once the traveller is asked, is gone.
+  await expect(ana.page.locator('[data-action="delete"]')).toBeVisible();
+  await ana.page.locator('[data-action="delete"]').click();
+  await expect(ana.page.getByRole("alertdialog")).toContainText("Country research goes for good");
+  await ana.page.locator('[data-dialog="confirm"]').click();
+  await expect(ana.page.locator('[data-screen="library"]')).toBeVisible();
+  await expect(ana.page.locator("[data-page-template]")).toHaveCount(0);
+  await sam.context.close();
   await ana.context.close();
 });
 

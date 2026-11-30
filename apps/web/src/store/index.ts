@@ -58,5 +58,7 @@ export const {
   deleteChecklist,
   addTemplate,
   changeTemplate,
+  addPageTemplate,
+  changePageTemplate,
   deleteTemplate,
 } = store;
