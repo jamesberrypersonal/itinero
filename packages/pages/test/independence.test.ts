@@ -1,5 +1,5 @@
 // PLN:PAGES-NFR1 — search gives the same results on a device set to English and London time and on
-// one set to Turkish and Tokyo time (spec §4.9). The checks on a phone with no connection wait for
+// one set to Turkish and Tokyo time (spec §4.10). The checks on a phone with no connection wait for
 // the web app.
 
 import assert from "node:assert/strict";

@@ -148,7 +148,8 @@ accepted. ^web-store-f7
 The trip store holds a copy of its traveller's library, and gives it with no connection, as it
 stood when last brought up to date. It brings the library up to date each time it brings the trips
 up to date, whole or not at all. It drops each template the traveller deleted on another
-device. ^web-store-f8
+device. The library holds the traveller's checklist templates and page templates
+alike. ^web-store-f8
 
 - **Verification:** with a traveller signed in on two devices, and a library holding Before leaving
   and Packing,
@@ -157,15 +158,19 @@ device. ^web-store-f8
       it holds Packing under its new name, and no Before leaving
     - cut the connection halfway through bringing the library up to date, and confirm the copy is as
       it was before
+    - on the first, add two page templates, then, with the second offline, rewrite one and delete
+      the other, connect the second, and confirm it holds the one rewritten, with its new text
+    - upgrade a device that held the library before page templates, and confirm its next catch-up
+      gives it a page template made before
 
 > **What does this buy?** A traveller reads their library on a phone with no connection, and it is
-> the same on each of their devices (`PLN-F17`, `PLN:LIBRARY-F4`).
+> the same on each of their devices (`PLN-F17`, `PLN-F19`, `PLN:LIBRARY-F4`).
 
 ### WEB:STORE-F9 — The trip store carries each request about a checklist or a template, and the copy shows what each did
 
 The trip store carries each request a traveller makes about their checklists and templates:
-starting a checklist on a trip, empty or from a template, saving a checklist as a template, and
-adding, changing and deleting either. It sends each only while the device is online, and returns a
+starting a checklist on a trip, empty or from a template, saving a checklist as a template, adding,
+changing and deleting either, and adding, changing and deleting a page template. It sends each only while the device is online, and returns a
 refusal unchanged. It reports a request answered only once the device's copy holds what the request
 did. ^web-store-f9
 
@@ -175,14 +180,44 @@ did. ^web-store-f9
     - tick an item of it, and confirm the copy holds the tick
     - save the checklist as a template, and confirm the library's copy holds it
     - delete the checklist and the new template, and confirm neither copy holds them
+    - add a page template, rename it, rewrite it and move it, then delete it, and confirm the
+      library's copy holds each as soon as it is reported
     - with the device offline, make each request, and confirm each is refused as offline, and
       nothing is sent
 
-> **What does this buy?** A traveller sees at once what they did to their checklists, on the device
-> they did it on (`PLN-F17`, `PLN-F18`).
+> **What does this buy?** A traveller sees at once what they did to their checklists and templates,
+> on the device they did it on (`PLN-F17`, `PLN-F18`, `PLN-F19`).
 
 > **Can a traveller tick an item with no connection?** No. A tick is a change, and the trip store
 > sends a change only while the device is online (`WEB:STORE-NR1`).
+
+### WEB:STORE-F10 — The trip store keeps the templates trip-mates share, and carries each request to share or copy one
+
+The trip store holds the templates its traveller's trip-mates share, with each trip-mate's name,
+and gives them with no connection, as they stood when last brought up to date. It brings them up to
+date with the library, and drops each no longer shared with the traveller. It marks each of the
+traveller's own templates they share. It carries each request to share one of the traveller's
+templates, or stop sharing it, and to copy a trip-mate's into their library. It starts a checklist
+on a trip from a trip-mate's template as the traveller's own. It sends each request only while the
+device is online, returns a refusal unchanged, and reports a request answered only once the copy
+holds what it did. ^web-store-f10
+
+- **Verification:** with a traveller sharing Before leaving and Country research, and keeping
+  Packing unshared, on a trip with a second traveller,
+    - confirm the first traveller's copy marks the two as shared, and, once they stop sharing
+      Country research, marks it no longer
+    - take the second traveller's device offline, and confirm it gives the two, with the first
+      traveller's name, and not Packing
+    - rewrite Country research, and confirm the second device holds the new text once it catches up
+    - stop sharing Before leaving, and confirm the second device no longer holds it
+    - remove the second traveller from the trip, and confirm their device holds no shared template
+    - as the second traveller, copy Before leaving and Country research, and start a checklist on
+      the trip from Before leaving, and confirm each is theirs
+    - copy Packing, and confirm it is refused unchanged, and, offline, confirm each request is
+      refused as offline and nothing is sent
+
+> **What does this buy?** A traveller uses their trip-mates' lists and layouts on any of their
+> devices, with no connection (`PLN-F20`, `PLN:LIBRARY-F10`).
 
 ---
 

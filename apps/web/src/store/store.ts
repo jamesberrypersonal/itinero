@@ -6,7 +6,7 @@
 
 import { bookingFromText, type Booking } from "@itinero/bookings";
 import { tripFromText, type Dates } from "@itinero/itinerary";
-import { pageFromText, type Page } from "@itinero/pages";
+import { orderedTemplates, pageFromText, templateFromText, type Page, type PageTemplate } from "@itinero/pages";
 import { grantsFromText, type Level, type TripLevel } from "@itinero/permissions";
 import { checklistFromText, checklistToText, ordered, type Checklist } from "@itinero/checklists";
 import {
@@ -24,7 +24,7 @@ import {
   writeAccount,
   type Held,
 } from "./db.ts";
-import type { AccountRecord, Copy, Invitation, Library, Member, Result, Start, Summary, Target, TemplateRecord, TextRecord, TripRecord } from "./types.ts";
+import type { AccountRecord, Copy, Invitation, Library, Mate, Member, Result, SharedRecord, Start, Summary, Target, TemplateRecord, TextRecord, TripRecord } from "./types.ts";
 
 export type StoreDeps = {
   indexedDB: IDBFactory;
@@ -58,7 +58,9 @@ type SyncBody = {
 };
 
 /** The answer to a catch-up of the library (spec/planner/library.md §4.4). */
-type LibraryBody = { sequence: number; templates: { id: string; changed: number; template?: string }[] };
+type Listed = { id: string; changed: number; template?: string; shared?: true };
+type MateBody = { owner: string; name: string; sequence: number; templates: Listed[]; pageTemplates: Listed[] };
+type LibraryBody = { sequence: number; templates: Listed[]; pageTemplates?: Listed[]; mates?: MateBody[] };
 
 const CHANNEL = "itinero";
 /** Pages and bookings are fetched in groups of this many (§4.2). */
@@ -74,7 +76,7 @@ const updateFirst = <T>(): Result<T> => ({
   refusal: { code: "update-first", message: "This version of Itinero is too old. Update it, and try again." },
 });
 const NO_DATES: Dates = { first: "", last: "" };
-const EMPTY_LIBRARY: Library = { templates: [], sequence: 0, caughtUp: 0 };
+const EMPTY_LIBRARY: Library = { templates: [], pageTemplates: [], shared: [], mates: [], sequence: 0, caughtUp: 0 };
 
 export function createStore(deps: StoreDeps) {
   let db: Promise<IDBDatabase> | undefined;
@@ -395,16 +397,43 @@ export function createStore(deps: StoreDeps) {
   // --- The library (§4.1, §4.2) ---
 
   async function library(): Promise<Library> {
-    const { templates, account } = await readLibrary(await database());
+    const { templates, pageTemplates, shared, account } = await readLibrary(await database());
     let unreadable = false;
     const read = templates.map((r) => {
       const result = checklistFromText(r.text);
       if (!result.ok) unreadable = true;
       return result.ok ? result.value : undefined;
     });
+    const readPages = pageTemplates.map((r) => {
+      const result = templateFromText(r.text);
+      if (!result.ok) unreadable = true;
+      return result.ok ? result.value : undefined;
+    });
+    // Each trip-mate's shared templates, grouped by their owner, each kind in its order.
+    const byOwner = new Map<string, { templates: Checklist[]; pageTemplates: PageTemplate[] }>();
+    for (const r of shared) {
+      const group = byOwner.get(r.owner) ?? { templates: [], pageTemplates: [] };
+      byOwner.set(r.owner, group);
+      if (r.kind === "page") {
+        const result = templateFromText(r.text);
+        if (result.ok) group.pageTemplates.push(result.value);
+        else unreadable = true;
+      } else {
+        const result = checklistFromText(r.text);
+        if (result.ok) group.templates.push(result.value);
+        else unreadable = true;
+      }
+    }
+    const names = account?.library?.mates ?? {};
+    const mates: Mate[] = [...byOwner.entries()]
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([owner, group]) => ({ owner, name: names[owner]?.name ?? "", templates: ordered(group.templates), pageTemplates: orderedTemplates(group.pageTemplates) }));
     if (unreadable) void markLibraryFromStart();
     return {
       templates: ordered(read.filter((t): t is Checklist => t !== undefined)),
+      pageTemplates: orderedTemplates(readPages.filter((t): t is PageTemplate => t !== undefined)),
+      shared: [...templates, ...pageTemplates].filter((r) => r.shared === true).map((r) => r.id),
+      mates,
       sequence: account?.library?.sequence ?? 0,
       caughtUp: account?.library?.caughtUp ?? 0,
     };
@@ -436,16 +465,43 @@ export function createStore(deps: StoreDeps) {
     const account = await readAccount(base);
     if (!account?.account) return;
     const held = account.library;
-    const since = held && !held.fromStart ? held.sequence : undefined;
-    const answer = await call("POST", "/api/library/sync", since === undefined ? {} : { since });
+    const fromStart = !held || held.fromStart === true;
+    const since = fromStart ? undefined : held.sequence;
+    // The sequence of each trip-mate's library the device holds their shared templates as of (§4.2).
+    const mates = fromStart ? {} : Object.fromEntries(Object.entries(held.mates ?? {}).map(([owner, m]) => [owner, m.sequence]));
+    const answer = await call("POST", "/api/library/sync", since === undefined ? { mates } : { since, mates });
     if (answer.kind !== "answered") return;
     const body = answer.body as LibraryBody;
-    const transaction = base.transaction(["templates", "account"], "readwrite");
-    const templates = transaction.objectStore("templates");
-    const listed = new Set(body.templates.map((t) => t.id));
-    const keys = (await done(templates.getAllKeys())) as string[];
-    for (const id of keys) if (!listed.has(id)) templates.delete(id);
-    for (const t of body.templates) if (t.template !== undefined) templates.put({ id: t.id, text: t.template, changed: t.changed } satisfies TemplateRecord);
+    const transaction = base.transaction(["templates", "pageTemplates", "shared", "account"], "readwrite");
+    // Each kind is kept in an object store of its own, which drops each template its list leaves out.
+    for (const [name, list] of [["templates", body.templates], ["pageTemplates", body.pageTemplates ?? []]] as const) {
+      const store = transaction.objectStore(name);
+      const listed = new Set(list.map((t) => t.id));
+      const keys = (await done(store.getAllKeys())) as string[];
+      for (const id of keys) if (!listed.has(id)) store.delete(id);
+      for (const t of list) {
+        if (t.template === undefined) continue;
+        const record: TemplateRecord = { id: t.id, text: t.template, changed: t.changed };
+        if (t.shared) record.shared = true;
+        store.put(record);
+      }
+    }
+    // Trip-mates' shared templates: each listed is kept, and every other dropped, with every
+    // template of a trip-mate no longer listed.
+    const sharedStore = transaction.objectStore("shared");
+    const listedShared = new Set<string>();
+    const nextMates: Record<string, { name: string; sequence: number }> = {};
+    for (const mate of body.mates ?? []) {
+      nextMates[mate.owner] = { name: mate.name, sequence: mate.sequence };
+      for (const [kind, list] of [["checklist", mate.templates], ["page", mate.pageTemplates]] as const) {
+        for (const t of list) {
+          listedShared.add(JSON.stringify([mate.owner, t.id]));
+          if (t.template !== undefined) sharedStore.put({ owner: mate.owner, id: t.id, kind, text: t.template, changed: t.changed } satisfies SharedRecord);
+        }
+      }
+    }
+    const sharedKeys = (await done(sharedStore.getAllKeys())) as [string, string][];
+    for (const key of sharedKeys) if (!listedShared.has(JSON.stringify(key))) sharedStore.delete(key);
     const accounts = transaction.objectStore("account");
     const current = (await done(accounts.get("me"))) as AccountRecord | undefined;
     // A sign-out meanwhile leaves the library as it is.
@@ -454,7 +510,7 @@ export function createStore(deps: StoreDeps) {
       await committed(transaction).catch(() => undefined);
       return;
     }
-    accounts.put({ ...current, library: { sequence: body.sequence, caughtUp: deps.now() } } satisfies AccountRecord);
+    accounts.put({ ...current, library: { sequence: body.sequence, caughtUp: deps.now(), mates: nextMates } } satisfies AccountRecord);
     await committed(transaction);
     await libraryChanged(true);
   }
@@ -634,7 +690,14 @@ export function createStore(deps: StoreDeps) {
   const trip_ = (id: string) => `/api/trips/${encodeURIComponent(id)}`;
 
   /** The body that starts a checklist or a template (§4.9). */
-  const startBody = (id: string, start: Start) => ("title" in start ? { id, title: start.title } : { id, from: checklistToText(start.from) });
+  const startBody = async (id: string, start: Start) => {
+    if ("title" in start) return { id, title: start.title };
+    if ("from" in start) return { id, from: checklistToText(start.from) };
+    // A checklist started from a trip-mate's template is the traveller's own, so it is sent with
+    // their account as its owner (spec/planner/library.md §4.7).
+    const me = (await readAccount(await database()))?.account ?? "";
+    return { id, from: checklistToText({ ...start.shared, owner: me }) };
+  };
 
   return {
     open,
@@ -700,9 +763,9 @@ export function createStore(deps: StoreDeps) {
       libraryListeners.add(listener);
       return () => libraryListeners.delete(listener);
     },
-    addChecklist: (id: string, start: Start) => {
+    addChecklist: async (id: string, start: Start) => {
       const checklist = crypto.randomUUID();
-      return request("POST", `${trip_(id)}/checklists`, startBody(checklist, start), async () => {
+      return request("POST", `${trip_(id)}/checklists`, await startBody(checklist, start), async () => {
         await catchUp(id);
         return { checklist };
       });
@@ -712,9 +775,9 @@ export function createStore(deps: StoreDeps) {
         await catchUp(id);
         return true as const;
       }),
-    addTemplate: (start: Start) => {
+    addTemplate: async (start: Start) => {
       const template = crypto.randomUUID();
-      return request("POST", "/api/library/templates", startBody(template, start), async () => {
+      return request("POST", "/api/library/templates", await startBody(template, start), async () => {
         await catchUpLibrary();
         return { template };
       });
@@ -724,6 +787,30 @@ export function createStore(deps: StoreDeps) {
         await catchUpLibrary();
         return true as const;
       }),
+    addPageTemplate: (title: string, text: string) => {
+      const template = crypto.randomUUID();
+      return request("POST", "/api/library/page-templates", { id: template, title, text }, async () => {
+        await catchUpLibrary();
+        return { template };
+      });
+    },
+    changePageTemplate: (change: string) =>
+      request("POST", "/api/library/page-changes", { change }, async () => {
+        await catchUpLibrary();
+        return true as const;
+      }),
+    shareTemplate: (template: string, shared: boolean) =>
+      request("POST", "/api/library/shares", { id: template, shared }, async () => {
+        await catchUpLibrary();
+        return true as const;
+      }),
+    copyShared: (owner: string, from: string) => {
+      const template = crypto.randomUUID();
+      return request("POST", "/api/library/copies", { id: template, owner, template: from }, async () => {
+        await catchUpLibrary();
+        return { template };
+      });
+    },
     deleteTemplate: (template: string) =>
       request("DELETE", `/api/library/templates/${encodeURIComponent(template)}`, undefined, async () => {
         await catchUpLibrary();

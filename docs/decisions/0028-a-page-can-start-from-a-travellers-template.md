@@ -1,6 +1,6 @@
 # ADR-0028 — A new page can start from one of its traveller's own page templates
 
-- **Status:** Proposed until TODO-57 is done
+- **Status:** Accepted
 - **Date:** 2026-11-30
 - **Scope:** planner, web/screens
 

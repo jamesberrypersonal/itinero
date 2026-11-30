@@ -1961,3 +1961,28 @@ fieldset {
     break-after: avoid;
   }
 }
+
+/* The library's two kinds of template, each under a heading of its own (§4.10). */
+.library-heading {
+  margin-top: 1.5rem;
+}
+
+/* A page template's text, written as a page's is, in the editor's type (§4.10). */
+.template-text {
+  min-height: 18rem;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 16px;
+}
+
+/* Whether a template is shared, and the switch, set apart from the actions below (§4.10). */
+.share {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-block: 1rem;
+}
+
+.share .group-note {
+  margin: 0;
+}

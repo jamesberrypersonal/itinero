@@ -2,7 +2,7 @@
 
 import type { Booking } from "@itinero/bookings";
 import type { Dates, Trip } from "@itinero/itinerary";
-import type { Pages } from "@itinero/pages";
+import type { Pages, PageTemplate } from "@itinero/pages";
 import type { Grant, Grants, Level, TripLevel } from "@itinero/permissions";
 import type { Checklist } from "@itinero/checklists";
 
@@ -46,10 +46,25 @@ export type Copy = {
 export type Summary = { id: string; name: string; dates: Dates; caughtUp: number };
 export type Target = "calendar" | "pages" | "grants" | "bookings" | "checklists";
 
-/** The traveller's library of templates (§3.3). */
-export type Library = { templates: readonly Checklist[]; sequence: number; caughtUp: number };
-/** How a new checklist or template starts: empty with a title, or copied from a template or a checklist. */
-export type Start = { title: string } | { from: Checklist };
+/** A trip-mate who shares templates, with each they share, each kind in their order (§3.3). */
+export type Mate = { owner: string; name: string; templates: readonly Checklist[]; pageTemplates: readonly PageTemplate[] };
+/**
+ * The traveller's library of templates, each kind in their order, the identifiers of those they
+ * share, and the templates their trip-mates share, ordered by account (§3.3).
+ */
+export type Library = {
+  templates: readonly Checklist[];
+  pageTemplates: readonly PageTemplate[];
+  shared: readonly string[];
+  mates: readonly Mate[];
+  sequence: number;
+  caughtUp: number;
+};
+/**
+ * How a new checklist or template starts: empty with a title, copied from a template or a checklist
+ * of the traveller's own, or, for a checklist, from a template a trip-mate shares.
+ */
+export type Start = { title: string } | { from: Checklist } | { shared: Checklist };
 
 export type Refusal = { code: string; message: string; details?: Record<string, string> };
 export type Result<T> = { ok: true; value: T } | { ok: false; refusal: Refusal };
@@ -75,7 +90,10 @@ export type TripRecord = {
 };
 
 export type TextRecord = { trip: string; id: string; text: string; changed: number };
-export type TemplateRecord = { id: string; text: string; changed: number };
+/** `shared`: a template of the traveller's own that they share. */
+export type TemplateRecord = { id: string; text: string; changed: number; shared?: true };
+/** A template a trip-mate shares, keyed by its owner and its identifier (§4.1). */
+export type SharedRecord = { owner: string; id: string; kind: "checklist" | "page"; text: string; changed: number };
 /**
  * `last`: the trip this account last opened on the device (§4.5). `library`: the library's sequence
  * and when it was last caught up, or `fromStart` where a template could not be read (§4.2).
@@ -85,5 +103,5 @@ export type AccountRecord = {
   account?: string;
   signOutOwed: boolean;
   last?: string;
-  library?: { sequence: number; caughtUp: number; fromStart?: true };
+  library?: { sequence: number; caughtUp: number; fromStart?: true; mates?: Record<string, { name: string; sequence: number }> };
 };

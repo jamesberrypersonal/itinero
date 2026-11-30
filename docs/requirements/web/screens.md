@@ -159,8 +159,8 @@ with it. ^web-screens-f8
     - delete a page with three pages beneath it, and confirm the screen says four pages will go, and
       asks first
     - decline, and confirm nothing is deleted
-    - remove a booking, remove a traveller, delete a checklist and delete a template, and confirm
-      each asks first
+    - remove a booking, remove a traveller, delete a checklist, delete a checklist template and
+      delete a page template, and confirm each asks first
 
 > **What does this buy?** A slip of the finger never removes something a traveller then has to
 > enter again, or an admin has to restore (`PLN-F8`, `BKG-NR5`). A deleted checklist or template
@@ -222,8 +222,9 @@ and remove them. A ticked item keeps its place, marked as done. ^web-screens-f11
 ### WEB:SCREENS-F12 — A traveller keeps their templates on a screen of their own, reached from any trip
 
 A traveller's library has a screen of its own, which every screen's menu links to, whichever trip
-is open, and which the checklists of a trip link to. It lists the traveller's templates, in their
-order, each with how many items it holds. A traveller adds, renames, arranges and deletes templates
+is open, and which the checklists of a trip link to. It lists the traveller's checklist templates,
+in their order, each with how many items it holds, and their page templates beneath them
+(`WEB:SCREENS-F30`). A traveller adds, renames, arranges and deletes templates
 there, and adds, changes, reorders and removes each template's items. ^web-screens-f12
 
 - **Verification:** as a traveller with a library holding Before leaving,
@@ -591,6 +592,99 @@ calendar on no trip sees no such list, and a trip whose grant is taken away leav
 > **Why on the device, not with the account?** The choice needs nothing online, so it holds with no
 > connection, as the clock and date order do. A traveller who wants the calendar on a computer but
 > not on a phone can have both.
+
+### WEB:SCREENS-F29 — The form for a new page starts from the usual headings, or from a page template the traveller chooses
+
+The form for a new page, at the top of the trip or beneath another page, opens with the headings
+the pages component gives a new page (`WEB:SCREENS-F14`). Where the traveller keeps page templates,
+the form also offers a choice of where to start: the usual headings, or any of their page
+templates, in their order. Choosing one replaces the form's text with its text, and choosing the
+usual headings gives them back. The page saved holds the text as the traveller left it, and no
+link to the template. A traveller with no page templates is offered no choice. ^web-screens-f29
+
+- **Verification:** with a traveller whose library holds the page template Country research, on a
+  trip with another traveller who keeps no page template,
+    - open the form for a new page, and confirm its text holds the usual headings
+    - choose Country research, and confirm the text is the template's
+    - choose the usual headings, and confirm the text holds them again
+    - choose Country research, save the page, and confirm it holds the template's text
+    - as the other traveller, open the form for a new page, and confirm no choice is offered
+
+> **What does this buy?** A traveller starts each page laid out as their group researches, without
+> rearranging it by hand (`PLN-F19`).
+
+### WEB:SCREENS-F30 — A traveller saves a page as a page template, and keeps their page templates beside their checklist templates
+
+A page offers to save it as a template to any traveller who may see it, while the device is online.
+The template saved holds the page's title and text, and the page says it is saved. The library's
+screen lists the traveller's page templates beneath their checklist templates, in their order, each
+with how many headings it holds. There the traveller adds a page template, starting with the usual
+headings, and opens each on a screen of its own, to rename it, rewrite its text, or delete it. They
+arrange their page templates by dragging. With the device offline, the page templates still show,
+and no control changes them. ^web-screens-f30
+
+- **Verification:** as a traveller with the checklist template Before leaving, on a trip,
+    - write a page Country research, with the headings Visas, Money and Getting Around, save it as a
+      template, and confirm the page says it is saved
+    - open the library, and confirm it lists Before leaving, then, beneath it, Country research with
+      3 headings
+    - add the page template City research, and confirm its text holds the usual headings
+    - rename it City notes, rewrite it with two headings, and confirm both are kept
+    - drag City notes to the top of the page templates, and confirm it is listed first, with
+      Before leaving unchanged
+    - with the device offline, confirm the page templates show, and no control changes them
+
+> **What does this buy?** A traveller keeps a page's layout from any trip, and changes it in one
+> place for every page they start from it (`PLN-F19`).
+
+> **Can a traveller who may only view a page save it?** Yes. The template is theirs alone, and
+> changes nothing on the trip (ADR-0028, a new page can start from one of its traveller's own page
+> templates).
+
+### WEB:SCREENS-F31 — A traveller shares a template, or stops sharing it, and the library marks each shared
+
+The screen of each of the traveller's templates, a checklist template or a page template, says
+whether it is shared, and, while the device is online, shares it with everyone on the traveller's
+trips, or stops sharing it. The library marks each template the traveller shares. ^web-screens-f31
+
+- **Verification:** as a traveller with the checklist template Before leaving and the page template
+  Country research,
+    - open Before leaving, and confirm it says only they see it
+    - share it, and confirm it says it is shared, and the library marks it shared
+    - share Country research from its screen, and confirm it says it is shared
+    - stop sharing Before leaving, and confirm the library no longer marks it
+    - with the device offline, confirm Country research says it is shared, and no control shares or
+      stops sharing
+
+> **What does this buy?** A traveller chooses which lists and layouts the travellers they plan with
+> see, and always knows which they are (`PLN-F20`).
+
+### WEB:SCREENS-F32 — The library shows the templates trip-mates share, to read, copy and start from, and never to change
+
+The library lists the templates the traveller's trip-mates share, under the heading Shared with
+you, grouped by each trip-mate's name. Each opens on a screen that shows it, says who shares it,
+and, while the device is online, copies it into the traveller's own templates, with no control that
+changes it. Starting a checklist on a trip offers each checklist template a trip-mate shares, with
+their name, after the traveller's own. The form for a new page offers each page template a trip-mate
+shares, under their name, after the traveller's own (`WEB:SCREENS-F29`). ^web-screens-f32
+
+- **Verification:** with a traveller sharing Before leaving and Country research, and keeping
+  Packing unshared, on one trip with a second traveller and on another with a third,
+    - as the second and the third traveller, confirm the library lists the two under From and the
+      first traveller's name, and not Packing
+    - as the second traveller, start a checklist on the trip from Before leaving, and a page from
+      Country research, and confirm each holds its items or its text
+    - open Before leaving, confirm it says who shares it and offers no control that changes it,
+      copy it, and confirm the copy is the second traveller's, and unshared
+    - as the first traveller, rewrite Country research, and confirm the second traveller's library
+      shows the new text, while the page started from it is unchanged
+    - stop sharing Before leaving, and confirm the library no longer lists it, while the copy stays
+    - with the second traveller's device offline, confirm Country research shows as last caught up,
+      and offers no copy
+    - remove the second traveller from the trip, and confirm their library lists no shared template
+
+> **What does this buy?** A traveller borrows the lists and layouts of the travellers they plan
+> with, at the moment they start a checklist or a page (`PLN-F20`).
 
 ---
 

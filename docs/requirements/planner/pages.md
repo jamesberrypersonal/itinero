@@ -23,6 +23,11 @@ links between any two):
 
 A change is one edit to a trip's pages, such as moving a page or rewriting its text.
 
+A page template is a title and text a traveller keeps outside any trip, to start new pages from
+(ADR-0028, a new page can start from one of its traveller's own page templates). It is not a page:
+it belongs to no trip, and sits in no tree. A traveller's page templates are listed in the order
+they give.
+
 ---
 
 ## Functional requirements
@@ -251,6 +256,30 @@ traveller rewrites or deletes like any other. ^pln-pages-f11
 > **Does this give a page a structure?** No. A page's text is still kept exactly as written
 > (`PLN:PAGES-F2`), so a traveller who deletes every heading keeps a page with none.
 
+### PLN:PAGES-F12 — A page template keeps a title and text as a page does, and is placed among its traveller's others
+
+The pages component makes a page template for one traveller, with a title and text, and applies
+each change to one: a new title, new text, or a new place among the traveller's templates. It keeps
+the title and text as it keeps a page's, and refuses each over a page's limits, saying why
+(`PLN:PAGES-F2`). A new template goes after every other the traveller holds. Each template is
+written in a stored form of its own, and read back unchanged. ^pln-pages-f12
+
+- **Verification:**
+    - make a template titled Country research, with text holding a heading, a checklist and a line
+      in Chilean Spanish, and confirm its text reads back unchanged, through its stored form too
+    - make a second template, City research, and confirm it is placed after Country research
+    - place City research first, and confirm it is listed before Country research
+    - rewrite Country research with text of exactly 100,000 characters, and confirm it is accepted
+    - rewrite it with text of 100,001 characters, and rename it with a title of 201 characters, and
+      confirm each is refused, with the reason, and the template is unchanged
+    - apply a change naming another template, and confirm it is refused
+
+> **What does this buy?** A traveller keeps the layout they research under, and starts a new page
+> from it on any trip (`PLN-F19`).
+
+> **Does a page made from a template follow it?** No. A caller adds the page with the template's
+> text, as any new page's, so the two change apart from each other (ADR-0028).
+
 ---
 
 ## Non-functional requirements
@@ -289,5 +318,6 @@ depend on the language or the time zone the device is set to. ^pln-pages-nfr1
 | **PLN:PAGES-NR5** | Delete a page from the graveyard | The graveyard only grows, so a delete made by mistake can always be undone (ADR-0011) |
 | **PLN:PAGES-NR6** | List the pages that link to a page | Finding the links back to a page is future work |
 | **PLN:PAGES-NR7** | Merge changes made on two devices while apart | A trip changes only while the traveller is online (ADR-0004, a trip is read-only offline) |
+| **PLN:PAGES-NR8** | Store a traveller's page templates, or decide who sees them | `planner/library`, which holds each traveller's templates online, does that |
 
 ^pln-pages-nr

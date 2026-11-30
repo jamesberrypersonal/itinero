@@ -501,29 +501,6 @@ seemed to do nothing.
 
 *Releases:* Nothing is planned for it yet.
 
-### TODO-50 — Let a traveller share a template with the travellers on their trips
-
-*Tags:* planner/library, planner/checklists, planner/pages, web/screens
-*Written:* 2026-11-26
-
-*Problem:* No other traveller on a trip can see a traveller's checklists or templates, so a
-traveller cannot show the group what they check before leaving, or give it a layout for its pages.
-
-*Reason:* Each traveller's checklists and templates are their own, and no other traveller sees
-them, admins included (ADR-0024, a traveller's checklists are their own, and start from templates
-kept outside any trip). A page can hold a checklist in Markdown, but every member ticks the same
-one. A beta tester asked to share a checklist on 2026-11-26, in
-[issue 35](https://github.com/jamesberrypersonal/itinero/issues/35).
-
-*Proposal:* Let a traveller share any template of theirs, a checklist template or a page template,
-with every member of each trip they are on, who starts a checklist or a page from it or copies it
-into their own library, and never changes it (ADR-0029, a traveller can share a template with the
-travellers on their trips). Add the requirements to `planner/library` and the web app's screens,
-give the online side each traveller's trip-mates' shared templates, and show them in the web app
-with their traveller's name. When it is done, accept ADR-0029, and mark ADR-0024 superseded by it.
-
-*Releases:* Milestone Planner-3.4 and Milestone Web-2.9.
-
 ### TODO-51 — Prove the checks Phase 1 of the web app left for the iPhone and new time-zone rules
 
 *Tags:* web, access/membership, shared/trip-time
@@ -561,26 +538,3 @@ with the account, as its name is, and show them to every member of each trip the
 whatever their grants and with no connection, deciding it in a decision record scoped `access`.
 
 *Releases:* Milestone Access-2.1 and Milestone Web-2.10.
-
-### TODO-57 — Let a traveller start a new page from a page template of their own
-
-*Tags:* planner/library, planner/pages, web/screens
-*Written:* 2026-11-30
-
-*Problem:* A group that researches under headings of its own has to rearrange every new page by
-hand, or copy its text from a page they keep as a template.
-
-*Reason:* The form for a new page starts with the headings the pages component gives
-(`WEB:SCREENS-F14`), and those are fixed in the code (`PLN:PAGES-F11`), so no traveller can change
-them. A beta tester asked for it on 2026-11-27, in
-[issue 42](https://github.com/jamesberrypersonal/itinero/issues/42).
-
-*Proposal:* Keep each traveller's page templates in their library, beside their checklist
-templates, and let the form for a new page start from the built-in headings or from one of them. A
-traveller saves a page as a template, and manages their templates where their checklist templates
-are (ADR-0028, a new page can start from one of its traveller's own page templates). Add the
-requirements to `planner/library` and the web app's screens, store the templates in the online
-side's D1 database, and build the form's choice.
-
-*Releases:* Milestone Planner-3.3 and Milestone Web-2.8.
-

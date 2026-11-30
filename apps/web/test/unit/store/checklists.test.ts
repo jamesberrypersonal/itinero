@@ -1,6 +1,7 @@
-// The trip store's checklists and library: WEB:STORE-F8 and WEB:STORE-F9, the library's part of
-// WEB:STORE-F5, the cut tests of the library's catch-up, and the upgrade of the device's database
-// from version 1 (docs/spec/web/trip-store.md §4.1, §4.2, §4.7, §4.9). The stand-in runs the trip
+// The trip store's checklists and library: WEB:STORE-F8 and WEB:STORE-F9, for templates of both
+// kinds, WEB:STORE-F10, for templates trip-mates share, the library's part of WEB:STORE-F5, the cut tests of the library's catch-up, and the
+// upgrades of the device's database from versions 1 and 2 (docs/spec/web/trip-store.md §4.1, §4.2,
+// §4.7, §4.9). The stand-in runs the trip
 // host's own logic, and keeps each library as planner/library does.
 
 import "fake-indexeddb/auto";
@@ -9,6 +10,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, beforeEach, describe, test } from "node:test";
 import { changeToText, newChecklist, placeAfter, type Checklist } from "@itinero/checklists";
+import { placeTemplateAfter, startingText, templateChangeToText } from "@itinero/pages";
 import { loadRules } from "@itinero/trip-time";
 import { createStore, type Store } from "../../../src/store/store.ts";
 import { channelsOfOneDevice, Online, type Device } from "./online.ts";
@@ -78,6 +80,8 @@ async function connect(on: Phone): Promise<void> {
 }
 
 const titles = async (store: Store) => (await store.library()).templates.map((t) => t.title);
+const pageTitles = async (store: Store) => (await store.library()).pageTemplates.map((t) => t.title);
+const RESEARCH = "## Visas\n\n## Money\n\n## Getting Around\n";
 const DEC = { first: "2026-12-01", last: "2026-12-20" };
 
 /** Adds an item to a template, which must be accepted. */
@@ -129,6 +133,23 @@ describe("WEB:STORE-F8 — a device holds a copy of its traveller's library, bro
     assert.deepEqual(await ana.library(), before);
     await ana.catchUpAll();
     assert.deepEqual(await titles(ana), ["Before leaving", "Packing for Chile"]);
+  });
+
+  test("a page template added, rewritten and deleted on the first reaches the second, which gives it offline", async () => {
+    const ana = await window(phone("ana"), "ana");
+    const research = ok(await ana.addPageTemplate("Country research", RESEARCH)).template;
+    const city = ok(await ana.addPageTemplate("City research", startingText("page"))).template;
+    const secondPhone = phone("ana");
+    const second = await window(secondPhone, "ana");
+    await second.catchUpAll();
+    offline(secondPhone);
+    assert.deepEqual(await pageTitles(second), ["Country research", "City research"]);
+    assert.equal((await second.library()).pageTemplates[0]!.text, RESEARCH);
+    ok(await ana.changePageTemplate(templateChangeToText({ op: "write", template: research, text: "## Visas\n" })));
+    ok(await ana.deleteTemplate(city));
+    await connect(secondPhone);
+    assert.deepEqual((await second.library()).pageTemplates.map((t) => [t.title, t.text]), [["Country research", "## Visas\n"]]);
+    assert.deepEqual(await titles(second), []);
   });
 
   test("another window on the device is told of a change to the library", async () => {
@@ -199,6 +220,22 @@ describe("WEB:STORE-F9 — the trip store carries each request about a checklist
     assert.deepEqual((await ana.trip(trip))!.checklists.map((c) => c.title), ["Third", "First", "Second"]);
   });
 
+  test("a page template added, renamed, rewritten, placed and deleted is in the library's copy as soon as each is reported", async () => {
+    const ana = await window(phone("ana"), "ana");
+    const research = ok(await ana.addPageTemplate("Country research", RESEARCH)).template;
+    assert.deepEqual(await pageTitles(ana), ["Country research"]);
+    const city = ok(await ana.addPageTemplate("City research", "")).template;
+    ok(await ana.changePageTemplate(templateChangeToText({ op: "rename", template: research, title: "Research" })));
+    ok(await ana.changePageTemplate(templateChangeToText({ op: "write", template: city, text: RESEARCH })));
+    const placed = placeTemplateAfter((await ana.library()).pageTemplates, city);
+    assert.ok(placed.ok);
+    ok(await ana.changePageTemplate(templateChangeToText(placed.value)));
+    assert.deepEqual((await ana.library()).pageTemplates.map((t) => [t.title, t.text]), [["City research", RESEARCH], ["Research", RESEARCH]]);
+    ok(await ana.deleteTemplate(research));
+    assert.deepEqual(await pageTitles(ana), ["City research"]);
+    assert.equal(code(await ana.changePageTemplate(templateChangeToText({ op: "rename", template: research, title: "Gone" }))), "unknown-template");
+  });
+
   test("with the device offline, each request is refused as offline, and nothing is sent", async () => {
     const { anaPhone, ana, before, trip } = await setUp();
     const from: Checklist = await template(ana, before);
@@ -211,8 +248,10 @@ describe("WEB:STORE-F9 — the trip store carries each request about a checklist
       await ana.changeTemplate(changeToText({ op: "rename", checklist: before, title: "Offline" })),
       await ana.deleteTemplate(before),
       await ana.send(trip, "checklists", changeToText({ op: "tick", checklist: "any", item: "i1", ticked: true })),
+      await ana.addPageTemplate("Offline", ""),
+      await ana.changePageTemplate(templateChangeToText({ op: "rename", template: "any", title: "Offline" })),
     ];
-    assert.deepEqual(results.map(code), Array(6).fill("offline"));
+    assert.deepEqual(results.map(code), Array(8).fill("offline"));
     assert.equal(online.requests.length, sent);
   });
 
@@ -233,7 +272,7 @@ describe("WEB:STORE-F5 — signing out deletes the library too", () => {
     const told: number[] = [];
     ana.onLibrary((library) => told.push(library.templates.length));
     await ana.signOut();
-    assert.deepEqual(await ana.library(), { templates: [], sequence: 0, caughtUp: 0 });
+    assert.deepEqual(await ana.library(), { templates: [], pageTemplates: [], shared: [], mates: [], sequence: 0, caughtUp: 0 });
     assert.equal(told.at(-1), 0);
   });
 });
@@ -285,5 +324,111 @@ describe("§4.1 — a database at version 1 is upgraded, and every trip caught u
     assert.equal((await upgraded.trip(trip))!.checklists.length, 0);
     await upgraded.catchUpAll();
     assert.deepEqual((await upgraded.trip(trip))!.checklists.map((c) => c.title), ["Packing"]);
+  });
+});
+
+describe("§4.1 — a database at version 2 is upgraded, and the library caught up from the start", () => {
+  test("a page template made before the upgrade, at a sequence the device already held, reaches it", async () => {
+    const ana = await window(phone("ana"), "ana");
+    ok(await ana.addPageTemplate("Country research", RESEARCH));
+    const { sequence } = await ana.library();
+
+    // Version 2 of the device's database, as a device held it before page templates, caught up to
+    // the library's latest sequence, with no page template among its records.
+    const v2 = new IDBFactory();
+    await new Promise<void>((resolve, reject) => {
+      const request = v2.open("itinero", 2);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        for (const name of ["account", "trips"]) db.createObjectStore(name, { keyPath: name === "account" ? "key" : "id" });
+        for (const name of ["pages", "bookings", "checklists"]) db.createObjectStore(name, { keyPath: ["trip", "id"] });
+        db.createObjectStore("templates", { keyPath: "id" });
+        request.transaction!.objectStore("account").put({ key: "me", account: "ana", signOutOwed: false, library: { sequence, caughtUp: 1 } });
+      };
+      request.onsuccess = () => {
+        request.result.close();
+        resolve();
+      };
+      request.onerror = () => reject(request.error);
+    });
+
+    const upgraded = await window({ ...phone("ana", v2), device: online.device("ana") });
+    assert.deepEqual(await pageTitles(upgraded), []);
+    await upgraded.catchUpAll();
+    assert.deepEqual(await pageTitles(upgraded), ["Country research"]);
+  });
+});
+
+describe("WEB:STORE-F10 — the trip store keeps the templates the traveller's trip-mates share, and carries each request to share or copy one", () => {
+  /** Ana, sharing Before leaving and the page template Country research, on a trip with Sam. */
+  async function sharing() {
+    const anaPhone = phone("ana");
+    const ana = await window(anaPhone, "ana");
+    const { before, packing } = await anasLibrary(ana);
+    const research = ok(await ana.addPageTemplate("Country research", RESEARCH)).template;
+    ok(await ana.shareTemplate(before, true));
+    ok(await ana.shareTemplate(research, true));
+    online.names.set("ana", "Ana");
+    const samPhone = phone("sam");
+    const sam = await window(samPhone, "sam");
+    const trip = ok(await ana.create("Patagonia", DEC, ["CL"])).trip;
+    const invitation = ok(await ana.invite(trip, "sam@example.com", "edit", "none"));
+    ok(await sam.accept(invitation.id, online.tokenOf(trip, invitation.id)));
+    await sam.catchUpAll();
+    return { ana, sam, samPhone, before, packing, research, trip };
+  }
+
+  test("a traveller's own shared templates are marked, and stop being once unshared", async () => {
+    const { ana, before, packing, research } = await sharing();
+    assert.deepEqual([...(await ana.library()).shared].sort(), [before, research].sort());
+    ok(await ana.shareTemplate(research, false));
+    assert.deepEqual((await ana.library()).shared, [before]);
+    assert.equal((await ana.library()).shared.includes(packing), false);
+  });
+
+  test("a trip-mate is given each shared template, with its traveller's name, and reads them offline", async () => {
+    const { sam, samPhone } = await sharing();
+    offline(samPhone);
+    const { mates } = await sam.library();
+    assert.equal(mates.length, 1);
+    assert.equal(mates[0]!.name, "Ana");
+    assert.deepEqual(mates[0]!.templates.map((t) => [t.title, t.items.length]), [["Before leaving", 3]]);
+    assert.deepEqual(mates[0]!.pageTemplates.map((t) => [t.title, t.text]), [["Country research", RESEARCH]]);
+  });
+
+  test("a rewrite reaches the trip-mate, a template no longer shared leaves them, and all leave once they leave the trip", async () => {
+    const { ana, sam, before, research, trip } = await sharing();
+    ok(await ana.changePageTemplate(templateChangeToText({ op: "write", template: research, text: "## Visas\n" })));
+    await sam.catchUpAll();
+    assert.equal((await sam.library()).mates[0]!.pageTemplates[0]!.text, "## Visas\n");
+    ok(await ana.shareTemplate(before, false));
+    await sam.catchUpAll();
+    assert.deepEqual((await sam.library()).mates[0]!.templates, []);
+    ok(await ana.remove(trip, "sam"));
+    await sam.catchUpAll();
+    assert.deepEqual((await sam.library()).mates, []);
+  });
+
+  test("a shared template copied is in the traveller's own library, theirs and unshared, and a checklist started from one is theirs", async () => {
+    const { sam, before, research, trip } = await sharing();
+    const shared = (await sam.library()).mates[0]!;
+    const copied = ok(await sam.copyShared("ana", before)).template;
+    ok(await sam.copyShared("ana", research));
+    const own = await sam.library();
+    assert.deepEqual(own.templates.map((t) => [t.id, t.owner, t.title]), [[copied, "sam", "Before leaving"]]);
+    assert.deepEqual(own.pageTemplates.map((t) => [t.owner, t.text]), [["sam", RESEARCH]]);
+    assert.deepEqual(own.shared, []);
+    const { checklist } = ok(await sam.addChecklist(trip, { shared: shared.templates[0]! }));
+    const started = (await sam.trip(trip))!.checklists.find((c) => c.id === checklist)!;
+    assert.deepEqual([started.owner, started.items.length], ["sam", 3]);
+  });
+
+  test("a copy of a template not shared with the traveller is refused unchanged, and offline both requests are refused as offline", async () => {
+    const { sam, samPhone, packing } = await sharing();
+    assert.equal(code(await sam.copyShared("ana", packing)), "unknown-template");
+    offline(samPhone);
+    const sent = online.requests.length;
+    assert.deepEqual([code(await sam.shareTemplate("any", true)), code(await sam.copyShared("ana", "any"))], ["offline", "offline"]);
+    assert.equal(online.requests.length, sent);
   });
 });

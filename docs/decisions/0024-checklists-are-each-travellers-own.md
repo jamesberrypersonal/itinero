@@ -1,6 +1,6 @@
 # ADR-0024 — A traveller's checklists are their own, and start from templates kept outside any trip
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0029
 - **Date:** 2026-11-23
 - **Scope:** planner, access
 

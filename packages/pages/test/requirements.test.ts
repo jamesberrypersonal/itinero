@@ -1,4 +1,4 @@
-// Every check in the verification of each requirement the pages component claims (spec §4.9, §7).
+// Every check in the verification of each requirement the pages component claims (spec §4.10, §7).
 // The search of PLN:PAGES-NFR1 under two languages and time zones is in independence.test.ts.
 
 import assert from "node:assert/strict";

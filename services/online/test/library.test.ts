@@ -1,13 +1,16 @@
 // Every check in the verification of each requirement planner/library claims, each refusal of
-// docs/spec/planner/library.md §3.2, and its isolation, race and cost tests (§4.7).
+// docs/spec/planner/library.md §3.2, and its isolation, race and cost tests (§4.9).
 
 import { afterEach, describe, expect, test } from "vitest";
+import { startingText, templateChangeToText, templateFromText, type PageTemplate, type TemplateChange } from "@itinero/pages";
 import { apply, changeToText, checklistFromText, checklistToText, copyChecklist, newChecklist, placeAfter, type Change, type Checklist } from "@itinero/checklists";
+import { placeTemplateAfter } from "@itinero/pages";
 import { DEFAULT_TEMPLATES } from "../src/defaults.ts";
 import { MAX_TEMPLATES, setMeter } from "../src/library.ts";
 import { api, expectRefused, json, rows, signIn, type SignedIn } from "./helpers.ts";
 
-type Synced = { sequence: number; templates: { id: string; changed: number; template?: string }[] };
+type Listed = { id: string; changed: number; template?: string };
+type Synced = { sequence: number; templates: Listed[]; pageTemplates: Listed[] };
 
 let count = 0;
 /** A traveller just signed in, whose library has not been made. */
@@ -26,6 +29,9 @@ const defaultTitles = DEFAULT_TEMPLATES.map((t) => t.title);
 const add = (who: SignedIn, body: unknown) => api("/api/library/templates", { method: "POST", session: who.session, body });
 const change = (who: SignedIn, c: Change | string) =>
   api("/api/library/changes", { method: "POST", session: who.session, body: { change: typeof c === "string" ? c : changeToText(c) } });
+const addPage = (who: SignedIn, body: unknown) => api("/api/library/page-templates", { method: "POST", session: who.session, body });
+const changePage = (who: SignedIn, c: TemplateChange | string) =>
+  api("/api/library/page-changes", { method: "POST", session: who.session, body: { change: typeof c === "string" ? c : templateChangeToText(c) } });
 const remove = (who: SignedIn, id: string) => api(`/api/library/templates/${id}`, { method: "DELETE", session: who.session });
 const syncOf = async (who: SignedIn, since?: number) =>
   json<Synced>(await api("/api/library/sync", { method: "POST", session: who.session, body: since === undefined ? {} : { since } }));
@@ -39,6 +45,18 @@ async function library(who: SignedIn): Promise<Checklist[]> {
   });
 }
 const titles = async (who: SignedIn) => (await library(who)).map((t) => t.title);
+/** The page templates as a device holds them after catching up from the start, in order. */
+async function pageLibrary(who: SignedIn): Promise<PageTemplate[]> {
+  return (await syncOf(who)).pageTemplates.map((t) => {
+    const read = templateFromText(t.template!);
+    if (!read.ok) throw new Error(read.refusal.message);
+    return read.value;
+  });
+}
+const pageTitles = async (who: SignedIn) => (await pageLibrary(who)).map((t) => t.title);
+const pageTemplate = async (who: SignedIn, id: string) => (await pageLibrary(who)).find((t) => t.id === id)!;
+/** Text saved from a page: a heading, a checklist and a line in Chilean Spanish. */
+const FROM_PAGE = "## Getting Around\n\n- [ ] Bip! card\n- [x] Metro map\n\n¿Cachai? Al tiro, po.\n";
 const template = async (who: SignedIn, id: string) => (await library(who)).find((t) => t.id === id)!;
 
 async function made(response: Response): Promise<number> {
@@ -64,6 +82,13 @@ function packing(owner: string): Checklist {
     checklist = next.value;
   }
   return checklist;
+}
+
+/** The place change that moves a page template first, worked out as a device would. */
+function placeTemplateAfterOf(list: PageTemplate[], id: string): TemplateChange {
+  const placed = placeTemplateAfter(list, id);
+  if (!placed.ok) throw new Error(placed.refusal.message);
+  return placed.value;
 }
 
 afterEach(() => setMeter(undefined));
@@ -145,6 +170,14 @@ describe("PLN:LIBRARY-F3 — a traveller deletes a template for good", () => {
     expect(checklistToText((copied as { value: Checklist }).value)).toBe(onTrip);
     await expectRefused(await remove(t, "before"), 404, "unknown-template");
   });
+
+  test("a deleted page template is gone, and a second delete is refused", async () => {
+    const t = await traveller("Ana");
+    await made(await addPage(t, { id: "country", title: "Country research", text: startingText("country") }));
+    expect((await remove(t, "country")).status).toBe(200);
+    expect(await pageTitles(t)).toEqual([]);
+    await expectRefused(await remove(t, "country"), 404, "unknown-template");
+  });
 });
 
 describe("PLN:LIBRARY-F4 — each of a traveller's devices catches up on every template that changed while it was away", () => {
@@ -174,6 +207,22 @@ describe("PLN:LIBRARY-F4 — each of a traveller's devices catches up on every t
     expect(third.templates).toHaveLength(3);
   });
 
+  test("a second device takes a page template added and one rewritten, then nothing more, and a third takes them all", async () => {
+    const t = await traveller("Ana");
+    await made(await addPage(t, { id: "country", title: "Country research", text: "" }));
+    await made(await addPage(t, { id: "city", title: "City research", text: "" }));
+    const second = await syncOf(t);
+    await made(await addPage(t, { id: "food", title: "Food", text: "" }));
+    await changePage(t, { op: "write", template: "city", text: FROM_PAGE });
+    const caught = await syncOf(t, second.sequence);
+    expect(caught.pageTemplates.map((x) => [x.id, x.template !== undefined])).toEqual([["country", false], ["city", true], ["food", true]]);
+    expect(caught.templates).toEqual([]);
+    expect((await syncOf(t, caught.sequence)).pageTemplates.every((x) => x.template === undefined)).toBe(true);
+    const third = await syncOf(t);
+    expect(third.pageTemplates.every((x) => x.template !== undefined)).toBe(true);
+    expect(templateFromText(third.pageTemplates[1]!.template!)).toMatchObject({ ok: true, value: { text: FROM_PAGE } });
+  });
+
   test("a traveller's first catch-up makes their library, with the default templates", async () => {
     const t = await newcomer("Ana");
     const first = await syncOf(t);
@@ -190,6 +239,87 @@ describe("PLN:LIBRARY-F5 — a traveller's library holds at most 100 templates",
     expect(await expectRefused(await add(t, { id: "one-more", title: "One more" }), 409, "library-full")).toMatch(/100/);
     await remove(t, "t0");
     await made(await add(t, { id: "one-more", title: "One more" }));
+  });
+
+  test("the 101st page template is refused, with the reason, while a checklist template is still accepted", async () => {
+    const t = await traveller("Ana");
+    for (let n = 0; n < MAX_TEMPLATES; n++) await made(await addPage(t, { id: `p${n}`, title: `Page ${n}`, text: "" }));
+    expect(await expectRefused(await addPage(t, { id: "one-more", title: "One more", text: "" }), 409, "library-full")).toMatch(/100 page templates/);
+    await made(await add(t, { id: "before", title: "Before leaving" }));
+    await remove(t, "p0");
+    await made(await addPage(t, { id: "one-more", title: "One more", text: "" }));
+  });
+});
+
+describe("PLN:LIBRARY-F7 — a traveller adds a page template to their library, with a title and text", () => {
+  test("Country research, then City research saved from a page, each with its text unchanged, apart from the checklist templates", async () => {
+    const t = await traveller("Ana");
+    await made(await addPage(t, { id: "country", title: "Country research", text: startingText("country") }));
+    expect(await pageTitles(t)).toEqual(["Country research"]);
+    expect((await pageTemplate(t, "country")).text).toBe(startingText("country"));
+    expect(await titles(t)).toEqual([]);
+    await made(await addPage(t, { id: "city", title: "City research", text: FROM_PAGE }));
+    expect(await pageTitles(t)).toEqual(["Country research", "City research"]);
+    const city = await pageTemplate(t, "city");
+    expect(city.text).toBe(FROM_PAGE);
+    expect(city.owner).toBe(t.account);
+  });
+
+  test("text of 100,001 characters is refused, with the reason", async () => {
+    const t = await traveller("Ana");
+    expect(await expectRefused(await addPage(t, { id: "long", title: "Long", text: "a".repeat(100_001) }), 409, "text-length")).toMatch(/100,000/);
+    expect(await pageTitles(t)).toEqual([]);
+  });
+});
+
+describe("PLN:LIBRARY-F8 — a traveller renames, rewrites and orders their page templates", () => {
+  async function library78(): Promise<SignedIn> {
+    const t = await traveller("Ana");
+    await made(await addPage(t, { id: "country", title: "Country research", text: startingText("country") }));
+    await made(await addPage(t, { id: "city", title: "City research", text: FROM_PAGE }));
+    await made(await add(t, { id: "before", title: "Before leaving" }));
+    return t;
+  }
+
+  test("Country research renamed and rewritten holds both", async () => {
+    const t = await library78();
+    expect((await changePage(t, { op: "rename", template: "country", title: "Research" })).status).toBe(200);
+    expect((await changePage(t, { op: "write", template: "country", text: "## Visas\n" })).status).toBe(200);
+    expect(await pageTemplate(t, "country")).toMatchObject({ title: "Research", text: "## Visas\n" });
+  });
+
+  test("City research moved before Country research is listed first, and the checklist templates are unchanged", async () => {
+    const t = await library78();
+    const checklists = (await syncOf(t)).templates;
+    const placed = placeTemplateAfterOf(await pageLibrary(t), "city");
+    expect((await changePage(t, placed)).status).toBe(200);
+    expect(await pageTitles(t)).toEqual(["City research", "Country research"]);
+    expect((await syncOf(t)).templates.map((x) => x.template)).toEqual(checklists.map((x) => x.template));
+  });
+
+  test("another traveller's rewrite is refused as for a page template nobody holds, and changes nothing", async () => {
+    const t = await library78();
+    const other = await traveller("Ben");
+    const before = await pageTemplate(t, "city");
+    const theirs = await expectRefused(await changePage(other, { op: "write", template: "city", text: "Mine" }), 404, "unknown-template");
+    const nobody = await expectRefused(await changePage(other, { op: "write", template: "nowhere", text: "Mine" }), 404, "unknown-template");
+    expect(theirs).toBe(nobody);
+    expect(await pageTemplate(t, "city")).toEqual(before);
+  });
+
+  test("a checklist's rename naming City research is refused as for a template not held, and a page change naming Before leaving too", async () => {
+    const t = await library78();
+    const before = await syncOf(t);
+    await expectRefused(await change(t, { op: "rename", checklist: "city", title: "X" }), 404, "unknown-template");
+    await expectRefused(await changePage(t, { op: "rename", template: "before", title: "X" }), 404, "unknown-template");
+    expect(await syncOf(t)).toEqual(before);
+  });
+
+  test("a title of 201 characters is refused, with the reason, and changes nothing", async () => {
+    const t = await library78();
+    const before = await syncOf(t);
+    await expectRefused(await changePage(t, { op: "rename", template: "city", title: "a".repeat(201) }), 409, "bad-title");
+    expect(await syncOf(t)).toEqual(before);
   });
 });
 
@@ -246,8 +376,20 @@ describe("PLN:LIBRARY-NFR1 — nothing of a library leaves the library except to
     expect(await titles(owner)).toEqual(["Before leaving"]);
   });
 
+  test("a traveller is given nothing of another's page templates, and every request about one is refused as for nobody's", async () => {
+    const owner = await traveller("Ana");
+    await made(await addPage(owner, { id: "city", title: "City research", text: FROM_PAGE }));
+    const other = await traveller("Ben");
+    expect((await syncOf(other)).pageTemplates).toEqual([]);
+    const nobody = await expectRefused(await remove(other, "nowhere"), 404, "unknown-template");
+    expect(await expectRefused(await changePage(other, { op: "rename", template: "city", title: "X" }), 404, "unknown-template")).toBe(nobody);
+    expect(await expectRefused(await remove(other, "city"), 404, "unknown-template")).toBe(nobody);
+    expect(await pageTitles(owner)).toEqual(["City research"]);
+  });
+
   test("a request with no session is refused", async () => {
-    for (const [path, method] of [["/api/library/sync", "POST"], ["/api/library/templates", "POST"], ["/api/library/changes", "POST"], ["/api/library/templates/x", "DELETE"]]) {
+    for (const [path, method] of [["/api/library/sync", "POST"], ["/api/library/templates", "POST"], ["/api/library/changes", "POST"],
+      ["/api/library/page-templates", "POST"], ["/api/library/page-changes", "POST"], ["/api/library/templates/x", "DELETE"]]) {
       await expectRefused(await api(path!, { method: method!, body: {} }), 401, "no-session");
     }
   });
@@ -262,6 +404,11 @@ describe("the refusals of §3.2", () => {
     await expectRefused(await api("/api/library/changes", { method: "POST", session: t.session, body: { change: 3 } }), 400, "malformed");
     await expectRefused(await change(t, "not a change"), 400, "malformed");
     await expectRefused(await api("/api/library/sync", { method: "POST", session: t.session, body: { since: -1 } }), 400, "malformed");
+    for (const body of [{}, { id: "a", title: "A" }, { id: "a", title: "A", text: 1 }, { id: "a", title: "A", text: "", extra: 1 }]) {
+      await expectRefused(await addPage(t, body), 400, "malformed");
+    }
+    await expectRefused(await api("/api/library/page-changes", { method: "POST", session: t.session, body: { change: 3 } }), 400, "malformed");
+    await expectRefused(await changePage(t, '{"op":"bury","template":"a"}'), 400, "malformed");
   });
 
   test("duplicate-template, and the checklists' own refusals, with status 409", async () => {
@@ -271,6 +418,11 @@ describe("the refusals of §3.2", () => {
     await expectRefused(await add(t, { id: "blank", title: "   " }), 409, "bad-title");
     await expectRefused(await add(t, { id: "a b", title: "Spaces" }), 409, "bad-id");
     await expectRefused(await change(t, { op: "remove", checklist: "before", item: "nowhere" }), 409, "unknown-item");
+    await expectRefused(await addPage(t, { id: "before", title: "Before leaving", text: "" }), 409, "duplicate-template");
+    await expectRefused(await addPage(t, { id: "blank", title: " ", text: "" }), 409, "bad-title");
+    await expectRefused(await addPage(t, { id: "a b", title: "Spaces", text: "" }), 409, "bad-id");
+    await made(await addPage(t, { id: "city", title: "City research", text: "" }));
+    await expectRefused(await changePage(t, { op: "place", template: "city", order: "V0" }), 409, "bad-order");
   });
 
   test("two templates of the same identifier in two libraries stand apart", async () => {
@@ -283,7 +435,7 @@ describe("the refusals of §3.2", () => {
   });
 });
 
-describe("races (§4.7)", () => {
+describe("races (§4.9)", () => {
   test("twenty changes sent at once to one library are each applied, with a sequence of its own", async () => {
     const t = await traveller("Ana");
     await made(await add(t, { id: "before", title: "Before leaving" }));
@@ -303,9 +455,10 @@ describe("races (§4.7)", () => {
 });
 
 describe("cost (PLN:LIBRARY-NFR2)", () => {
-  test("ten travellers' day, with 50 templates and three devices each, stays within the free plan", async () => {
+  test("ten travellers' day, with 50 templates of each kind and three devices each, stays within the free plan", async () => {
     const t = await traveller("Ana");
     for (let n = 0; n < 50; n++) await made(await add(t, { id: `t${n}`, title: `Template ${n}` }));
+    for (let n = 0; n < 50; n++) await made(await addPage(t, { id: `p${n}`, title: `Page ${n}`, text: startingText("page") }));
     let read = 0;
     let written = 0;
     setMeter((meta) => {
@@ -321,7 +474,7 @@ describe("cost (PLN:LIBRARY-NFR2)", () => {
     setMeter(undefined);
     // Each traveller: three devices catching up thirty times a day, and ten changes a day.
     const day = { read: 10 * (3 * 30 * perSync + 10 * perChange.read), written: 10 * 10 * perChange.written };
-    expect(perSync).toBeLessThanOrEqual(60);
+    expect(perSync).toBeLessThanOrEqual(110);
     expect(day.read).toBeLessThan(5_000_000);
     expect(day.written).toBeLessThan(100_000);
   });

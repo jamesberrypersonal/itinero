@@ -42,20 +42,20 @@ export function length(value: string): number {
   return count;
 }
 
-function checkId(id: string, what: string): void {
+export function checkId(id: string, what: string): void {
   if (!ID.test(id)) fail("bad-id", `The ${what} ${JSON.stringify(id)} is not 1 to 64 letters, digits, hyphens or underscores.`);
 }
 
-/** Trims a title, and checks it (§4.2). */
-function checkTitle(title: string): string {
+/** Trims a title, and checks it (§4.2). A page template's is checked the same way (§4.9). */
+export function checkTitle(title: string, of = "page"): string {
   const trimmed = title.trim();
-  if (trimmed === "") fail("bad-title", "The page's title is empty.");
-  if (length(trimmed) > MAX_TITLE) fail("bad-title", `The page's title is longer than ${MAX_TITLE} characters.`);
+  if (trimmed === "") fail("bad-title", `The ${of}'s title is empty.`);
+  if (length(trimmed) > MAX_TITLE) fail("bad-title", `The ${of}'s title is longer than ${MAX_TITLE} characters.`);
   return trimmed;
 }
 
-function checkText(value: string): void {
-  if (length(value) > MAX_TEXT) fail("text-length", `The page's text is longer than 100,000 characters.`);
+export function checkText(value: string, of = "page"): void {
+  if (length(value) > MAX_TEXT) fail("text-length", `The ${of}'s text is longer than 100,000 characters.`);
 }
 
 export function readWhere(value: unknown, what: string): Where {
