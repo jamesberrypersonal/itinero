@@ -3,7 +3,7 @@
 What needs active work, and what waits on a decision. `documentation-system.md` gives the list's
 rules. When an item is done, it leaves this list for `CHANGELOG.md` in the commit that finishes it.
 
-*Next free:* TODO-58
+*Next free:* TODO-59
 
 ## Tags
 
@@ -622,3 +622,24 @@ requirements to `planner/library` and the web app's screens, store the templates
 side's D1 database, and build the form's choice.
 
 *Releases:* Milestone Planner-3.3 and Milestone Web-2.9.
+
+### TODO-58 — Let a traveller granted the calendar hide it, trip by trip
+
+*Tags:* web/screens
+*Written:* 2026-11-30
+
+*Problem:* A traveller granted a trip's calendar who plans from its pages and bookings alone has the
+calendar in the trip's bar all the same, taking a place they never use.
+
+*Reason:* The bar of a trip links to the calendar wherever the traveller is granted it
+(`spec/web/screens.md` §3.1), and only an admin decides that (`WEB:SCREENS-F3`). Nothing a traveller
+chooses removes it.
+
+*Proposal:* Give the settings a section listing each trip the traveller is granted the calendar on,
+with a switch for each that shows or hides the calendar. A hidden calendar leaves the trip's bar,
+and its address opens the home page, as it does for a traveller with no access. The home page and
+the sheet to print are unchanged. Keep the choice on the device, as the clock and date order are
+(`WEB:SCREENS-F7`), so it holds with no connection and needs nothing online. A traveller granted the
+calendar on no trip sees no such section, and a trip whose grant is taken away leaves it.
+
+*Releases:* Milestone Web-2.8.
