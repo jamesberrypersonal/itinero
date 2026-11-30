@@ -3,7 +3,7 @@
 What needs active work, and what waits on a decision. `documentation-system.md` gives the list's
 rules. When an item is done, it leaves this list for `CHANGELOG.md` in the commit that finishes it.
 
-*Next free:* TODO-56
+*Next free:* TODO-59
 
 ## Tags
 
@@ -179,7 +179,7 @@ decision record scoped `access/accounts` and `web`.
 *Written:* 2026-11-19
 
 *Problem:* Any Google account can sign in, create a trip, and make Itinero send as many invitation
-emails as it likes, to any address, from `invitations@useitinero.ca`, carrying its own name and
+emails as it likes, to any address, from `invitations.useitinero.ca`, carrying its own name and
 trip name as free text, which can hold a link.
 
 *Reason:* Signing in is open to every Google account (`ACC:ACCOUNTS-F1`), any traveller can create
@@ -501,25 +501,28 @@ seemed to do nothing.
 
 *Releases:* Nothing is planned for it yet.
 
-### TODO-50 — Decide whether a traveller can share a checklist with the trip
+### TODO-50 — Let a traveller share a template with the travellers on their trips
 
-*Tags:* planner/checklists, web/screens
+*Tags:* planner/library, planner/checklists, planner/pages, web/screens
 *Written:* 2026-11-26
 
-*Problem:* No other traveller on a trip can see a traveller's checklist, so a traveller cannot show
-the group what they check before leaving.
+*Problem:* No other traveller on a trip can see a traveller's checklists or templates, so a
+traveller cannot show the group what they check before leaving, or give it a layout for its pages.
 
-*Reason:* Each traveller's checklists are their own, and no other traveller sees them, admins
-included (ADR-0024, a traveller's checklists are their own, and start from templates kept outside
-any trip). A page can hold a checklist in Markdown, but every member ticks the same one. A beta
-tester asked for it on 2026-11-26, in
+*Reason:* Each traveller's checklists and templates are their own, and no other traveller sees
+them, admins included (ADR-0024, a traveller's checklists are their own, and start from templates
+kept outside any trip). A page can hold a checklist in Markdown, but every member ticks the same
+one. A beta tester asked to share a checklist on 2026-11-26, in
 [issue 35](https://github.com/jamesberrypersonal/itinero/issues/35).
 
-*Proposal:* Decide whether a traveller can share a checklist with the trip, off by default, and
-whether others can only read it or also copy it into their own, as `PLN:CHECKLISTS-F4` copies one.
-Record it in a decision record that supersedes ADR-0024.
+*Proposal:* Let a traveller share any template of theirs, a checklist template or a page template,
+with every member of each trip they are on, who starts a checklist or a page from it or copies it
+into their own library, and never changes it (ADR-0029, a traveller can share a template with the
+travellers on their trips). Add the requirements to `planner/library` and the web app's screens,
+give the online side each traveller's trip-mates' shared templates, and show them in the web app
+with their traveller's name. When it is done, accept ADR-0029, and mark ADR-0024 superseded by it.
 
-*Releases:* Nothing is planned for it yet.
+*Releases:* Milestone Planner-3.4 and Milestone Web-2.9.
 
 ### TODO-51 — Prove the checks Phase 1 of the web app left for the iPhone and new time-zone rules
 
@@ -557,7 +560,7 @@ insurer, their policy number, the insurer's emergency line and the dates the cov
 with the account, as its name is, and show them to every member of each trip the traveller is on,
 whatever their grants and with no connection, deciding it in a decision record scoped `access`.
 
-*Releases:* Milestone Access-2.1 and Milestone Web-2.7.
+*Releases:* Milestone Access-2.1 and Milestone Web-2.10.
 
 ### TODO-55 — Colour the calendar's days by the country each is in
 
@@ -576,4 +579,67 @@ the countries come in, so it is the same on every device. Tint each day with the
 countries covering it, a day in two countries showing both, and keep the names beside the colours,
 in both themes.
 
-*Releases:* Milestone Web-2.8.
+*Releases:* Milestone Web-2.7.
+
+### TODO-56 — Lay the calendar out as a month on a phone, as on a computer
+
+*Tags:* web/screens
+*Written:* 2026-11-30
+
+*Problem:* A traveller reading the calendar on a phone sees one long column of days, and cannot see
+the shape of the trip, which days fall on a weekend, or how far one day is from another.
+
+*Reason:* The calendar shows one week to a row on a computer and one day to a row on a phone
+(`spec/web/screens.md` §4.4). A day's row on a phone is as wide as the screen, so it has room for
+its stretches and its cards, but a trip of three weeks is three weeks of scrolling.
+
+*Proposal:* Show a phone a classic calendar: a grid of weeks, seven days to a row, a month at a
+time. Each day's cell holds its date, its countries' colours and a mark for each firm item or
+booking, too small for their cards. A tap on a day shows its stretches, firm items and bookings
+below the grid, as a day's row shows them now, and a traveller with edit access adds and changes
+them there.
+
+*Releases:* Milestone Web-2.7.
+
+### TODO-57 — Let a traveller start a new page from a page template of their own
+
+*Tags:* planner/library, planner/pages, web/screens
+*Written:* 2026-11-30
+
+*Problem:* A group that researches under headings of its own has to rearrange every new page by
+hand, or copy its text from a page they keep as a template.
+
+*Reason:* The form for a new page starts with the headings the pages component gives
+(`WEB:SCREENS-F14`), and those are fixed in the code (`PLN:PAGES-F11`), so no traveller can change
+them. A beta tester asked for it on 2026-11-27, in
+[issue 42](https://github.com/jamesberrypersonal/itinero/issues/42).
+
+*Proposal:* Keep each traveller's page templates in their library, beside their checklist
+templates, and let the form for a new page start from the built-in headings or from one of them. A
+traveller saves a page as a template, and manages their templates where their checklist templates
+are (ADR-0028, a new page can start from one of its traveller's own page templates). Add the
+requirements to `planner/library` and the web app's screens, store the templates in the online
+side's D1 database, and build the form's choice.
+
+*Releases:* Milestone Planner-3.3 and Milestone Web-2.8.
+
+### TODO-58 — Let a traveller granted the calendar hide it, trip by trip
+
+*Tags:* web/screens
+*Written:* 2026-11-30
+
+*Problem:* A traveller granted a trip's calendar who plans from its pages and bookings alone has the
+calendar in the trip's bar all the same, taking a place they never use.
+
+*Reason:* The bar of a trip links to the calendar wherever the traveller is granted it
+(`spec/web/screens.md` §3.1), and only an admin decides that (`WEB:SCREENS-F3`). Nothing a traveller
+chooses removes it.
+
+*Proposal:* Give the settings a section listing each trip the traveller is granted the calendar on,
+with a switch for each that shows or hides the calendar. A hidden calendar leaves the trip's bar,
+and its address opens the home page, as it does for a traveller with no access. The home page and
+the sheet to print are unchanged. Keep the choice on the device, as the clock and date order are
+(`WEB:SCREENS-F7`), so it holds with no connection and needs nothing online. A traveller granted the
+calendar on no trip sees no such section, and a trip whose grant is taken away leaves it.
+
+*Releases:* Milestone Web-2.7.

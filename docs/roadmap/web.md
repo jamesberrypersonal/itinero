@@ -245,13 +245,33 @@ Each part of a system is named by its address, the system and the part's own nam
 
 ### Phase 2 — Before a first trip
 
-#### Milestone Web-2.7 — A traveller's insurance
+#### Milestone Web-2.7 — A calendar coloured by country, laid out as a month on a phone, and hidden by choice
+
+- Tint each day of the calendar with the colours of the countries covering it. Do TODO-55.
+- Show the calendar on a phone as a grid of weeks, with the chosen day's items below it. Do TODO-56.
+- Let a traveller granted the calendar hide it, trip by trip, in the settings. Do TODO-58.
+
+#### Milestone Web-2.8 — A new page from a traveller's template
+
+**Waits on:** Milestone Planner-3.3
+
+- Let the form for a new page start from the built-in headings or from one of the traveller's page
+  templates, let a traveller save a page as a template, and show their page templates beside their
+  checklist templates. Keep the templates in the library's copy on the device. Do TODO-57.
+
+#### Milestone Web-2.9 — Templates shared with a trip's members
+
+**Waits on:** Milestone Planner-3.4
+
+- Let a traveller share or stop sharing each of their templates, and show them their trip-mates'
+  shared templates with each traveller's name, to start a checklist or a page from, or to copy into
+  their own library. Keep the shared templates in the library's copy on the device. Do TODO-50.
+
+#### Milestone Web-2.10 — A traveller's insurance
 
 **Waits on:** Milestone Access-2.1
 
 - Keep each member's insurance in the trip's copy on the device, and show it on the members screen,
   with a form in the settings for the traveller's own. Prove its requirements in the three engines.
-
-#### Milestone Web-2.8 — A calendar coloured by country
-
-- Tint each day of the calendar with the colours of the countries covering it. Do TODO-55.
+- This work moved here from Milestone Web-2.7 on 2026-11-30, so that the calendar and the templates
+  need not wait on Milestone Access-2.1.

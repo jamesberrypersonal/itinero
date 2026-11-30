@@ -187,3 +187,20 @@ the planner's itinerary. The planner is the first system that needs that compone
 
 The checks of the planner's requirements that need a phone or the screens wait in the web app's
 roadmap.
+
+### Phase 3 — Before a first trip
+
+#### Milestone Planner-3.3 — A traveller's page templates
+
+- Keep each traveller's page templates in their library, beside their checklist templates
+  (ADR-0028, a new page can start from one of its traveller's own page templates). Add the
+  requirements to `planner/library`, and give how in its specification. Do TODO-57.
+- Store the templates in the online side's D1 database, and prove their requirements in its suite.
+
+#### Milestone Planner-3.4 — Templates shared with a trip's members
+
+- Let a traveller share any template of theirs with every member of each trip they are on, who uses
+  it and never changes it (ADR-0029, a traveller can share a template with the travellers on their
+  trips). Add the requirements to `planner/library`, and give how in its specification. Do TODO-50.
+- Give each traveller the shared templates of the members of their trips, from the online side,
+  and prove their requirements in its suite.
