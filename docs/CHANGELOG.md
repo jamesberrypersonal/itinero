@@ -4,6 +4,16 @@ What has been done, newest first. The live work list, `TODO.md`, numbers each pi
 owed, such as TODO-9. An entry that finishes one of those items names it, so a reader can find what
 became of its number. `documentation-system.md` sets the rules.
 
+## 2026-11-30 — TODO-56, the calendar as a month on a phone
+
+*By:* James Berry, with Claude
+
+On a phone the calendar shows a month at a time, as a grid of weeks, seven days to a row, with
+today marked. Each day's cell shows its date, a dashed line where a stretch covers it, and a mark
+for each firm item and booking. A tap on a day shows its stretches, firm items and bookings below
+the grid, where a traveller with edit access adds and changes them (`WEB:SCREENS-F26`). A computer
+shows every day, one week to a row, as before.
+
 ## 2026-11-29 — TODO-53, travel advice for every trip
 
 *By:* James Berry, with Claude

@@ -511,6 +511,34 @@ web app, so it opens with no connection. Each of its links opens in a new tab. ^
 > same for every trip and every traveller, so it ships with the web app, and changes with a new
 > version of it.
 
+### WEB:SCREENS-F26 — On a phone, the calendar shows a month as a grid of weeks, and the chosen day below it
+
+On a phone, the calendar shows a month at a time, as a grid of weeks, seven days to a row, Monday
+first. Each day of the trip has a cell holding its date, a dashed band where a stretch covers it,
+and a mark for each firm item and booking. A tap on a day shows its countries, stretches, firm items
+and bookings below the grid, as a computer shows each day, and a traveller with edit access adds and
+changes them there. The calendar opens at today where the trip covers it, and otherwise at the
+trip's first day. ^web-screens-f26
+
+- **Verification:** on a phone 360 pixels wide, on a trip from 28 November to 20 December, with
+  Chile pencilled from 1 to 10 December, a firm item on 4 December, a booked flight on 5 December,
+  and the device's clock on 3 December,
+    - open the calendar, and confirm it shows December, with 3 December marked as today and chosen,
+      and nothing to scroll sideways
+    - confirm Tuesday 1 December is in the second column, with 8 December below it
+    - confirm 2 December's cell shows a dashed band, 4 December's and 5 December's a mark each, and
+      no cell shows a card
+    - tap 5 December, and confirm Chile and the flight show below the grid
+    - add a firm item to 5 December, and confirm its cell shows two marks
+    - tap 10 December, drag Chile's end onto 12 December's cell, and confirm Chile ends on 12
+      December
+    - go back a month, and confirm November offers only 28 to 30 November, and no month before it
+    - widen the window to a computer's, and confirm every day shows its cards, one week to a row
+
+> **What does this buy?** A traveller planning on a phone sees the shape of the trip at a glance:
+> how long each stretch lasts, which days fall on a weekend, and which are already full, without
+> scrolling past every day (`PLN-F1`, `PLN-F5`).
+
 ---
 
 ## Non-functional requirements

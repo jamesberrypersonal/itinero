@@ -581,26 +581,6 @@ in both themes.
 
 *Releases:* Milestone Web-2.7.
 
-### TODO-56 — Lay the calendar out as a month on a phone, as on a computer
-
-*Tags:* web/screens
-*Written:* 2026-11-30
-
-*Problem:* A traveller reading the calendar on a phone sees one long column of days, and cannot see
-the shape of the trip, which days fall on a weekend, or how far one day is from another.
-
-*Reason:* The calendar shows one week to a row on a computer and one day to a row on a phone
-(`spec/web/screens.md` §4.4). A day's row on a phone is as wide as the screen, so it has room for
-its stretches and its cards, but a trip of three weeks is three weeks of scrolling.
-
-*Proposal:* Show a phone a classic calendar: a grid of weeks, seven days to a row, a month at a
-time. Each day's cell holds its date, its countries' colours and a mark for each firm item or
-booking, too small for their cards. A tap on a day shows its stretches, firm items and bookings
-below the grid, as a day's row shows them now, and a traveller with edit access adds and changes
-them there.
-
-*Releases:* Milestone Web-2.7.
-
 ### TODO-57 — Let a traveller start a new page from a page template of their own
 
 *Tags:* planner/library, planner/pages, web/screens

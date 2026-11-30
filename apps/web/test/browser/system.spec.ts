@@ -7,7 +7,7 @@ import { expect, test, type Browser, type BrowserContext, type Locator, type Pag
 import { grantChangeToText, type GrantChange } from "@itinero/permissions";
 import { pageLink } from "@itinero/pages";
 import { startOutside, type Outside, type Person } from "./outside.ts";
-import { booking, bookingChange, calendarChange, createTrip, device, exact, invite, newTraveller, pageChange, send, signIn } from "./screens-helpers.ts";
+import { booking, bookingChange, calendarChange, chooseDay, createTrip, device, exact, invite, newTraveller, pageChange, send, signIn } from "./screens-helpers.ts";
 import { versionDir } from "./versions.ts";
 import { startWrangler, type Wrangler } from "./wrangler.ts";
 
@@ -238,6 +238,7 @@ test("ACC-F5 — a traveller sees a trip's calendar only once an admin grants it
   await expect(ana.page.locator('[data-choice="calendar"] [data-value="view"]')).toHaveAttribute("aria-checked", "true");
   await catchUp(sam.page);
   await screen(sam.page, `/trips/${trip}/calendar`, "calendar");
+  await chooseDay(sam.page, "2026-12-02");
   await expect(sam.page.locator('[data-date="2026-12-02"] [data-stretch="santiago"]')).toBeVisible();
   await expect(sam.page.locator('[data-action="resize-stretch"], [data-action="edit-stretch"]')).toHaveCount(0);
   const move = calendarChange({ op: "move", id: "santiago", first: "2026-12-02", last: "2026-12-04" });
@@ -261,6 +262,7 @@ test("ACC-F5 — a traveller sees a trip's calendar only once an admin grants it
   // Kim, invited with view access to the calendar, sees the stretch once she accepts.
   await join(ana, kim, trip, "edit", "view");
   await screen(kim.page, `/trips/${trip}/calendar`, "calendar");
+  await chooseDay(kim.page, "2026-12-02");
   await expect(kim.page.locator('[data-stretch="santiago"]').first()).toBeVisible();
   for (const t of [ana, sam, kim]) await t.context.close();
 });
@@ -496,6 +498,7 @@ test("PLN-F11 — a stretch or a firm item links to a page of its trip", async (
   await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
 
   // Santiago pencilled in, linked to the page Santiago.
+  await chooseDay(ana.page, "2026-12-02");
   await ana.page.locator('[data-date="2026-12-02"] [data-action="add-to-day"]').click();
   await ana.page.locator('[data-action="add-stretch"]').click();
   const stretchForm = ana.page.locator('[data-form="stretch"]');
@@ -509,6 +512,7 @@ test("PLN-F11 — a stretch or a firm item links to a page of its trip", async (
 
   // A market visit linked to Eating in Santiago.
   await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
+  await chooseDay(ana.page, "2026-12-03");
   await ana.page.locator('[data-date="2026-12-03"] [data-action="add-to-day"]').click();
   await ana.page.locator('[data-action="add-firm"]').click();
   const firmForm = ana.page.locator('[data-form="firm"]');

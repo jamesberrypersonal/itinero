@@ -76,3 +76,18 @@ export function useLibrary(): Library | undefined {
   }, []);
   return library;
 }
+
+const WIDE = "(min-width: 721px)";
+
+/** Whether the window is wider than 720 pixels, the width the screens lay out for a computer from (§3.1), as it changes. */
+export function useWide(): boolean {
+  const [wide, setWide] = useState(() => matchMedia(WIDE).matches);
+  useEffect(() => {
+    const list = matchMedia(WIDE);
+    const changed = () => setWide(list.matches);
+    list.addEventListener("change", changed);
+    changed();
+    return () => list.removeEventListener("change", changed);
+  }, []);
+  return wide;
+}

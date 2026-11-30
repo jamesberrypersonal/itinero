@@ -1,6 +1,7 @@
 // The calendar, shown only to a traveller granted it: each day's countries, its stretches drawn
 // pencilled, and its firm items and bookings standing apart from them, in the order they happen
-// (docs/spec/web/screens.md §4.4, WEB:SCREENS-F3).
+// (docs/spec/web/screens.md §4.4, WEB:SCREENS-F3). A phone shows a month at a time, as a grid of
+// weeks, with the chosen day below it (WEB:SCREENS-F26).
 
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
@@ -11,9 +12,10 @@ import { format, formatDuration, type TextStyle, type TripTime } from "@itinero/
 import * as store from "../store/index.ts";
 import { allows } from "./access.ts";
 import type { Copy } from "../store/index.ts";
-import { calendarDays, type CalendarDay, type Fixed } from "./calendar-days.ts";
+import { calendarDays, calendarMonths, openingDay, type CalendarDay, type CalendarMonth, type Fixed } from "./calendar-days.ts";
+import { localToday } from "./day.ts";
 import { Link } from "./router.tsx";
-import { useCanChange, useStyle } from "./state.ts";
+import { useCanChange, useNow, useStyle, useWide } from "./state.ts";
 import { checkTime, knownZone, type TimePart, type TimeProblem } from "./time-draft.ts";
 import { draftOf, emptyTime, timeOf, TimeField, TownField, type TimeDraft } from "./time-field.tsx";
 import { zoneNames } from "../shell/index.ts";
@@ -21,7 +23,7 @@ import * as places from "../places/index.ts";
 import { mapsLink, stretchZone } from "./firm-place.ts";
 import { TripMenu } from "./trip.tsx";
 import { Button, Confirm, Empty, Field, Refused, Title } from "./ui.tsx";
-import { dateWords } from "./words.ts";
+import { dateWords, monthWords } from "./words.ts";
 
 const tripPath = (id: string, rest = "") => `/trips/${encodeURIComponent(id)}${rest}`;
 const COUNTRIES = countries();
@@ -88,6 +90,7 @@ export function Calendar({ copy, account }: { copy: Copy; account: string }) {
   const [error, setError] = useState<string>();
   const [dragging, setDragging] = useState<{ stretch: Stretch; end: "first" | "last"; over?: string }>();
   const lead = days.length ? (new Date(`${days[0]!.date}T00:00:00Z`).getUTCDay() + 6) % 7 : 0;
+  const wide = useWide();
 
   const send = async (change: Change) => {
     const result = await store.send(copy.id, "calendar", changeToText(change));
@@ -122,30 +125,37 @@ export function Calendar({ copy, account }: { copy: Copy; account: string }) {
 
   const covered = (date: string) => dragging?.over !== undefined && (dragging.end === "first" ? dragging.over <= date && date <= dragging.stretch.last : dragging.stretch.first <= date && date <= dragging.over);
 
+  const day = (day: CalendarDay, as: "li" | "section" = "li") => (
+    <Day
+      key={day.date}
+      as={as}
+      copy={copy}
+      day={day}
+      style={style}
+      edit={edit}
+      target={covered(day.date)}
+      onAdd={() => setEditing({ kind: "choose", date: day.date })}
+      onStretch={(stretch) => setEditing({ kind: "stretch", stretch, date: day.date })}
+      onFirm={(item) => setEditing({ kind: "firm", item, date: day.date })}
+      onDrag={dragEnd}
+    />
+  );
+
   return (
     <main class="screen wide-screen" data-screen="calendar">
       <Title action={<TripMenu id={copy.id} />}>Calendar</Title>
       <Refused message={error} />
       {days.length === 0 ? <Empty>Nothing on the calendar yet.</Empty> : null}
-      <ol class="calendar" aria-label="Days">
-        {Array.from({ length: lead }, (_, i) => (
-          <li key={`pad-${i}`} class="cal-pad" aria-hidden="true" />
-        ))}
-        {days.map((day) => (
-          <Day
-            key={day.date}
-            copy={copy}
-            day={day}
-            style={style}
-            edit={edit}
-            target={covered(day.date)}
-            onAdd={() => setEditing({ kind: "choose", date: day.date })}
-            onStretch={(stretch) => setEditing({ kind: "stretch", stretch, date: day.date })}
-            onFirm={(item) => setEditing({ kind: "firm", item, date: day.date })}
-            onDrag={dragEnd}
-          />
-        ))}
-      </ol>
+      {wide ? (
+        <ol class="calendar" aria-label="Days">
+          {Array.from({ length: lead }, (_, i) => (
+            <li key={`pad-${i}`} class="cal-pad" aria-hidden="true" />
+          ))}
+          {days.map((d) => day(d))}
+        </ol>
+      ) : days.length ? (
+        <Months days={days} style={style} covered={covered} render={(d) => day(d, "section")} />
+      ) : null}
       {editing?.kind === "choose" ? (
         <Sheet title={`Add to ${dateWords(editing.date, style, { weekday: true })}`} onClose={() => setEditing(undefined)}>
           <div class="sheet-choices">
@@ -164,7 +174,145 @@ export function Calendar({ copy, account }: { copy: Copy; account: string }) {
   );
 }
 
+const WEEKDAY_LETTERS = [
+  ["M", "Monday"],
+  ["T", "Tuesday"],
+  ["W", "Wednesday"],
+  ["T", "Thursday"],
+  ["F", "Friday"],
+  ["S", "Saturday"],
+  ["S", "Sunday"],
+] as const;
+
+/** At most this many marks in a day's cell; a day holding more shows a plus after them. */
+const MARKS = 3;
+
+/** What a day's cell says to a screen reader: its date, its countries, and how many firm items and bookings it holds. */
+function cellWords(day: CalendarDay, style: TextStyle): string {
+  const words = [dateWords(day.date, style, { weekday: true })];
+  if (day.countries.length) words.push(day.countries.map((c) => COUNTRY_NAMES.get(c) ?? c).join(" and "));
+  if (day.stretches.length && !day.countries.length) words.push("pencilled");
+  if (day.fixed.length) words.push(day.fixed.length === 1 ? "1 item" : `${day.fixed.length} items`);
+  return words.join(", ");
+}
+
+/**
+ * The calendar on a phone: a month at a time, as a grid of weeks, Monday first, and the chosen day
+ * below it, as a computer shows each day (WEB:SCREENS-F26). It opens at today where the calendar
+ * lists it, and otherwise at the first day.
+ */
+function Months({ days, style, covered, render }: { days: readonly CalendarDay[]; style: TextStyle; covered: (date: string) => boolean; render: (day: CalendarDay) => ComponentChildren }) {
+  const today = localToday(useNow());
+  const months = useMemo(() => calendarMonths(days), [days]);
+  const [picked, setPicked] = useState<string>();
+  const chosenDay = days.find((d) => d.date === picked) ?? days.find((d) => d.date === openingDay(days, today))!;
+  const at = months.findIndex((m) => m.month === chosenDay.date.slice(0, 7));
+  const month = months[at]!;
+  /** Another month opens at its first day the calendar lists, or today where it lists that. */
+  const step = (by: number) => {
+    const next = months[at + by]!;
+    const listed = next.weeks.flat().filter((cell): cell is { date: string; day: CalendarDay } => cell?.day !== undefined);
+    setPicked(listed.find((cell) => cell.date === today)?.date ?? listed[0]!.date);
+  };
+  return (
+    <>
+      <section class="cal-month" aria-label={monthWords(month.month)} data-month={month.month}>
+        <div class="cal-month-bar">
+          <button type="button" class="cal-step" aria-label="Previous month" data-step="previous" disabled={at === 0} onClick={() => step(-1)}>
+            <Chevron back />
+          </button>
+          <h2 class="cal-month-name">{monthWords(month.month)}</h2>
+          <button type="button" class="cal-step" aria-label="Next month" data-step="next" disabled={at === months.length - 1} onClick={() => step(1)}>
+            <Chevron />
+          </button>
+        </div>
+        <div class="cal-weekdays" aria-hidden="true">
+          {WEEKDAY_LETTERS.map(([letter, name]) => (
+            <span key={name} title={name}>
+              {letter}
+            </span>
+          ))}
+        </div>
+        <MonthGrid month={month} chosen={chosenDay.date} today={today} style={style} covered={covered} onChoose={setPicked} />
+      </section>
+      <div class="cal-chosen" aria-live="polite">
+        {render(chosenDay)}
+      </div>
+    </>
+  );
+}
+
+function MonthGrid({
+  month,
+  chosen,
+  today,
+  style,
+  covered,
+  onChoose,
+}: {
+  month: CalendarMonth;
+  chosen: string;
+  today: string;
+  style: TextStyle;
+  covered: (date: string) => boolean;
+  onChoose: (date: string) => void;
+}) {
+  return (
+    <ol class="cal-grid" aria-label={`Days of ${monthWords(month.month)}`}>
+      {month.weeks.flat().map((cell, i) => {
+        if (!cell) return <li key={`gap-${i}`} class="cal-gap" aria-hidden="true" />;
+        const number = Number(cell.date.slice(8));
+        const day = cell.day;
+        if (!day) {
+          // A date of the month outside the trip: shown, so the month keeps its shape, but not chosen.
+          return (
+            <li key={cell.date} class="cal-cell-outside" aria-hidden="true">
+              {number}
+            </li>
+          );
+        }
+        const classes = ["cal-cell"];
+        if (day.date === chosen) classes.push("cal-chosen-cell");
+        if (day.date === today) classes.push("cal-today");
+        if (covered(day.date)) classes.push("cal-target");
+        return (
+          <li key={cell.date}>
+            <button
+              type="button"
+              class={classes.join(" ")}
+              data-date={day.date}
+              data-cell=""
+              aria-pressed={day.date === chosen}
+              aria-label={cellWords(day, style)}
+              {...(day.date === today ? { "aria-current": "date" as const } : {})}
+              onClick={() => onChoose(day.date)}
+            >
+              <span class="cal-cell-date">{number}</span>
+              <span class={`cal-cell-band${day.stretches.length ? " cal-cell-pencilled" : ""}`} {...(day.stretches.length ? { "data-pencilled": "" } : {})} />
+              <span class="cal-marks">
+                {day.fixed.slice(0, MARKS).map((fixed, n) => (
+                  <span key={n} class={`cal-mark cal-mark-${fixed.kind}`} data-mark={fixed.kind} />
+                ))}
+                {day.fixed.length > MARKS ? <span class="cal-more">+</span> : null}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Chevron({ back = false }: { back?: boolean }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16">
+      <path d={back ? "M10 3L5 8l5 5" : "M6 3l5 5-5 5"} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  );
+}
+
 function Day({
+  as = "li",
   copy,
   day,
   style,
@@ -175,6 +323,7 @@ function Day({
   onFirm,
   onDrag,
 }: {
+  as?: "li" | "section";
   copy: Copy;
   day: CalendarDay;
   style: TextStyle;
@@ -198,8 +347,9 @@ function Day({
       onPointerUp={(e) => onDrag(e, stretch, end, "up")}
     />
   );
+  const Tag = as;
   return (
-    <li class={`cal-day${target ? " cal-target" : ""}`} data-date={day.date}>
+    <Tag class={`cal-day${target ? " cal-target" : ""}`} data-date={day.date} {...(as === "section" ? { "aria-label": dateWords(day.date, style, { weekday: true }) } : {})}>
       <header class="cal-date">
         <span class="cal-weekday">{dateWords(day.date, style, { weekday: true })}</span>
         {day.countries.length ? (
@@ -230,7 +380,7 @@ function Day({
           +
         </button>
       ) : null}
-    </li>
+    </Tag>
   );
 }
 
