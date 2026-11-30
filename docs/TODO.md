@@ -501,31 +501,6 @@ seemed to do nothing.
 
 *Releases:* Nothing is planned for it yet.
 
-### TODO-50 — Let a traveller share a template with the travellers on their trips
-
-*Tags:* planner/library, planner/checklists, planner/pages, web/screens
-*Written:* 2026-11-26
-*Started:* 2026-11-30
-
-*Problem:* No other traveller on a trip can see a traveller's checklists or templates, so a
-traveller cannot show the group what they check before leaving, or give it a layout for its pages.
-
-*Reason:* Each traveller's checklists and templates are their own, and no other traveller sees
-them, admins included (ADR-0024, a traveller's checklists are their own, and start from templates
-kept outside any trip). A page can hold a checklist in Markdown, but every member ticks the same
-one. A beta tester asked to share a checklist on 2026-11-26, in
-[issue 35](https://github.com/jamesberrypersonal/itinero/issues/35). The online side now shares a
-template, gives each traveller their trip-mates' shared templates, and copies one
-(`PLN:LIBRARY-F9` to `PLN:LIBRARY-F11`), but no screen offers them yet.
-
-*Proposal:* Let a traveller share or stop sharing each of their templates, and show them their
-trip-mates' shared templates with each traveller's name, to start a checklist or a page from, or to
-copy into their own library (ADR-0029, a traveller can share a template with the travellers on
-their trips). Add the requirements to the web app's screens, and keep the shared templates in the
-library's copy on the device. When it is done, accept ADR-0029, and mark ADR-0024 superseded by it.
-
-*Releases:* Milestone Web-2.9.
-
 ### TODO-51 — Prove the checks Phase 1 of the web app left for the iPhone and new time-zone rules
 
 *Tags:* web, access/membership, shared/trip-time

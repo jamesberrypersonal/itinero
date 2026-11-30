@@ -460,6 +460,9 @@ export function PageEditor({ copy, id, parent }: { copy: Copy; id?: string; pare
   const [text, setText] = useState(existing?.text ?? (id ? "" : startingText("page")));
   const [from, setFrom] = useState("");
   const templates = existing ? [] : (library?.pageTemplates ?? []);
+  // The page templates trip-mates share, each under its traveller's name (WEB:SCREENS-F32).
+  const mates = existing ? [] : (library?.mates ?? []).filter((m) => m.pageTemplates.length);
+  const offered = [...templates, ...mates.flatMap((m) => m.pageTemplates.map((t) => ({ ...t, id: `${m.owner}/${t.id}` })))];
   const [base, setBase] = useState(existing?.revision ?? 0);
   const [theirs, setTheirs] = useState<string>();
   const [tab, setTab] = useState<"write" | "see">("write");
@@ -506,22 +509,35 @@ export function PageEditor({ copy, id, parent }: { copy: Copy; id?: string; pare
         <Field label="Title">
           <input name="title" value={title} maxLength={200} onInput={(e) => setTitle(e.currentTarget.value)} required />
         </Field>
-        {templates.length ? (
+        {offered.length ? (
           <Field label="Start from" hint="Choosing replaces the text below.">
             <select
               name="start-from"
               value={from}
               onChange={(e) => {
-                const chosen = templates.find((t) => t.id === e.currentTarget.value);
+                const chosen = offered.find((t) => t.id === e.currentTarget.value);
                 setFrom(chosen?.id ?? "");
                 setText(chosen ? chosen.text : startingText("page"));
               }}
             >
               <option value="">The usual headings</option>
-              {templates.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.title}
-                </option>
+              {templates.length ? (
+                <optgroup label="Yours">
+                  {templates.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.title}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+              {mates.map((m) => (
+                <optgroup key={m.owner} label={`Shared by ${m.name}`}>
+                  {m.pageTemplates.map((t) => (
+                    <option key={t.id} value={`${m.owner}/${t.id}`}>
+                      {t.title}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </Field>

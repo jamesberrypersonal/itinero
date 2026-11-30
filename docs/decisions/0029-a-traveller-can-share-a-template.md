@@ -1,6 +1,6 @@
 # ADR-0029 — A traveller can share a template with the travellers on their trips
 
-- **Status:** Proposed until TODO-50 is done
+- **Status:** Accepted
 - **Date:** 2026-11-30
 - **Scope:** planner, access, web/screens
 

@@ -641,6 +641,51 @@ and no control changes them. ^web-screens-f30
 > changes nothing on the trip (ADR-0028, a new page can start from one of its traveller's own page
 > templates).
 
+### WEB:SCREENS-F31 — A traveller shares a template, or stops sharing it, and the library marks each shared
+
+The screen of each of the traveller's templates, a checklist template or a page template, says
+whether it is shared, and, while the device is online, shares it with everyone on the traveller's
+trips, or stops sharing it. The library marks each template the traveller shares. ^web-screens-f31
+
+- **Verification:** as a traveller with the checklist template Before leaving and the page template
+  Country research,
+    - open Before leaving, and confirm it says only they see it
+    - share it, and confirm it says it is shared, and the library marks it shared
+    - share Country research from its screen, and confirm it says it is shared
+    - stop sharing Before leaving, and confirm the library no longer marks it
+    - with the device offline, confirm Country research says it is shared, and no control shares or
+      stops sharing
+
+> **What does this buy?** A traveller chooses which lists and layouts the travellers they plan with
+> see, and always knows which they are (`PLN-F20`).
+
+### WEB:SCREENS-F32 — The library shows the templates trip-mates share, to read, copy and start from, and never to change
+
+The library lists the templates the traveller's trip-mates share, under the heading Shared with
+you, grouped by each trip-mate's name. Each opens on a screen that shows it, says who shares it,
+and, while the device is online, copies it into the traveller's own templates, with no control that
+changes it. Starting a checklist on a trip offers each checklist template a trip-mate shares, with
+their name, after the traveller's own. The form for a new page offers each page template a trip-mate
+shares, under their name, after the traveller's own (`WEB:SCREENS-F29`). ^web-screens-f32
+
+- **Verification:** with a traveller sharing Before leaving and Country research, and keeping
+  Packing unshared, on one trip with a second traveller and on another with a third,
+    - as the second and the third traveller, confirm the library lists the two under From and the
+      first traveller's name, and not Packing
+    - as the second traveller, start a checklist on the trip from Before leaving, and a page from
+      Country research, and confirm each holds its items or its text
+    - open Before leaving, confirm it says who shares it and offers no control that changes it,
+      copy it, and confirm the copy is the second traveller's, and unshared
+    - as the first traveller, rewrite Country research, and confirm the second traveller's library
+      shows the new text, while the page started from it is unchanged
+    - stop sharing Before leaving, and confirm the library no longer lists it, while the copy stays
+    - with the second traveller's device offline, confirm Country research shows as last caught up,
+      and offers no copy
+    - remove the second traveller from the trip, and confirm their library lists no shared template
+
+> **What does this buy?** A traveller borrows the lists and layouts of the travellers they plan
+> with, at the moment they start a checklist or a page (`PLN-F20`).
+
 ---
 
 ## Non-functional requirements

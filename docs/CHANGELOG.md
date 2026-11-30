@@ -4,6 +4,18 @@ What has been done, newest first. The live work list, `TODO.md`, numbers each pi
 owed, such as TODO-9. An entry that finishes one of those items names it, so a reader can find what
 became of its number. `documentation-system.md` sets the rules.
 
+## 2026-11-30 — TODO-50, templates shared with a traveller's trip-mates
+
+*By:* James Berry, with Claude
+
+A traveller shares any template of theirs, a checklist template or a page template, from its
+screen, and stops sharing it when they choose, and the library marks each shared
+(`WEB:SCREENS-F31`, `PLN-F20`). The library lists the templates trip-mates share, under each one's
+name, to read and to copy into the traveller's own, with no way to change them, and starting a
+checklist or a page offers them after the traveller's own (`WEB:SCREENS-F32`). The device keeps them
+to read with no connection (`WEB:STORE-F10`). Issue 35 asked for it. ADR-0029 is accepted, and
+supersedes ADR-0024. This completes Milestone Web-2.9.
+
 ## 2026-11-30 — TODO-57, a new page from a traveller's page template
 
 *By:* James Berry, with Claude

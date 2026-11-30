@@ -1,5 +1,5 @@
 // The requirements of web/screens for checklists and the library, and the checks of PLN-F17,
-// PLN-F18 and PLN-F19 that need the screens, each by the verification it carries, in each engine, at a phone's
+// PLN-F18, PLN-F19 and PLN-F20 that need the screens, each by the verification it carries, in each engine, at a phone's
 // width and a computer's (docs/spec/web/screens.md §4.9, §4.10). The online side runs in Wrangler,
 // with stand-ins for Google and Resend.
 
@@ -393,6 +393,141 @@ test("WEB:SCREENS-F29, PLN-F19 — a new page starts from the usual headings or 
   await expect(ana.page.locator("[data-page-template]")).toHaveCount(0);
   await sam.context.close();
   await ana.context.close();
+});
+
+/** Opens one of the traveller's own templates from the library, by its title. */
+async function openTemplate(page: Page, title: string): Promise<void> {
+  await screen(page, "/library", "library");
+  await page.locator('[data-checklist] a, [data-page-template] a', { hasText: title }).first().click();
+}
+
+test("WEB:SCREENS-F31 — a traveller shares a template, or stops sharing it, and the library marks it shared", async ({ browser }) => {
+  const ana = await traveller(browser, "Ana", "phone");
+  await beforeLeaving(ana.page);
+  await openTemplate(ana.page, "Before leaving");
+  await expect(ana.page.locator("[data-sharing]")).toHaveText("Only you see this template.");
+  await ana.page.locator('[data-action="share"]').click();
+  await expect(ana.page.locator("[data-sharing]")).toContainText("Shared with everyone on your trips");
+  await screen(ana.page, "/library", "library");
+  await expect(ana.page.locator("[data-checklist]", { hasText: "Before leaving" }).locator("[data-progress]")).toHaveText("4 items · Shared");
+
+  // A page template is shared the same way, from its screen.
+  await ana.page.locator('[data-action="new-page-template"]').click();
+  await ana.page.locator('[data-form="new-page-template"] input[name="title"]').fill("Country research");
+  await ana.page.locator('[data-action="add-page-template"]').click();
+  await ana.page.locator('[data-action="share"]').click();
+  await expect(ana.page.locator("[data-sharing]")).toContainText("Shared with everyone on your trips");
+
+  // Stopped, it is the traveller's alone again.
+  await openTemplate(ana.page, "Before leaving");
+  await ana.page.locator('[data-action="stop-sharing"]').click();
+  await expect(ana.page.locator("[data-sharing]")).toHaveText("Only you see this template.");
+  await screen(ana.page, "/library", "library");
+  await expect(ana.page.locator("[data-checklist]", { hasText: "Before leaving" }).locator("[data-progress]")).toHaveText("4 items");
+  await expect(ana.page.locator("[data-page-template]", { hasText: "Country research" }).locator("[data-progress]")).toHaveText("8 headings · Shared");
+
+  // With the device offline, no control shares or stops sharing.
+  await ana.context.setOffline(true);
+  await ana.page.evaluate(() => dispatchEvent(new Event("offline")));
+  await ana.page.locator("[data-page-template] a", { hasText: "Country research" }).click();
+  await expect(ana.page.locator("[data-sharing]")).toContainText("Shared");
+  await expect(ana.page.locator('[data-action="share"], [data-action="stop-sharing"]')).toHaveCount(0);
+  await ana.context.setOffline(false);
+  await ana.context.close();
+});
+
+test("WEB:SCREENS-F32, PLN-F20 — a traveller uses and copies the templates their trip-mates share, and never changes them", async ({ browser }) => {
+  const ana = await traveller(browser, "Ana", "computer");
+  const ben = await traveller(browser, "Ben", "computer");
+  const cleo = await traveller(browser, "Cleo", "phone");
+  const chile = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
+  const peru = await createTrip(ana.page, "Andes", "2027-03-01", "2027-03-20", ["PE"]);
+  await join(ana, ben, chile);
+  await join(ana, cleo, peru);
+
+  // Ana shares Before leaving and Country research, and keeps Packing to herself.
+  await beforeLeaving(ana.page);
+  await ana.page.locator('[data-action="share"]').click();
+  await expect(ana.page.locator('[data-action="stop-sharing"]')).toBeVisible();
+  await screen(ana.page, "/library", "library");
+  await ana.page.locator('[data-action="new-template"]').click();
+  await ana.page.locator('[data-form="new-template"] input[name="title"]').fill("Packing");
+  await ana.page.locator('[data-action="add-template"]').click();
+  await expect(ana.page.locator('[data-screen="template"]')).toBeVisible();
+  await screen(ana.page, "/library", "library");
+  await ana.page.locator('[data-action="new-page-template"]').click();
+  await ana.page.locator('[data-form="new-page-template"] input[name="title"]').fill("Country research");
+  await ana.page.locator('[data-action="add-page-template"]').click();
+  await ana.page.locator('textarea[name="text"]').fill(RESEARCH);
+  await ana.page.locator('[data-action="save-page-template"]').click();
+  await expect(ana.page.locator("[data-saved]")).toHaveText("Saved.");
+  await ana.page.locator('[data-action="share"]').click();
+  await expect(ana.page.locator('[data-action="stop-sharing"]')).toBeVisible();
+
+  // Ben and Cleo are each offered the two shared templates, with Ana's name, and not Packing.
+  for (const who of [ben, cleo]) {
+    await screen(who.page, "/library", "library");
+    const from = who.page.locator(".group", { has: who.page.locator(".group-heading", { hasText: "From Ana" }) });
+    await expect(from.locator("[data-shared-template]")).toHaveText(["Before leaving", "Country research"]);
+  }
+
+  // Ben starts a checklist on the trip from Before leaving, and a page from Country research.
+  await screen(ben.page, `/trips/${chile}/checklists`, "checklists");
+  await ben.page.locator('[data-action="new-checklist"]').click();
+  await ben.page.locator("[data-shared-template]", { hasText: "Before leaving" }).click();
+  await expect(ben.page.locator('[data-screen="checklist"]')).toBeVisible();
+  await expect(items(ben.page)).toHaveText(["Passport valid for six months", "Copies of documents", "Travel insurance", "Order pesos"]);
+  await newPage(ben.page, chile, "Chile research", undefined, "Country research");
+  await expect(ben.page.locator(".prose h2")).toHaveText(["Visas", "Money", "Getting Around"]);
+  const benPage = new URL(ben.page.url()).pathname;
+
+  // A shared template offers no way to change it, and Ben copies Before leaving into his library.
+  await screen(ben.page, "/library", "library");
+  await ben.page.locator("[data-shared-template]", { hasText: "Before leaving" }).click();
+  await expect(ben.page.locator('[data-screen="shared-template"]')).toBeVisible();
+  await expect(ben.page.locator("[data-shared-by]")).toContainText("Shared by Ana");
+  await expect(ben.page.locator('[data-action="rename"], [data-action="delete"], [data-action="share"], input[name="new-item"]')).toHaveCount(0);
+  await ben.page.locator('[data-action="copy-template"]').click();
+  await expect(ben.page.locator('[data-screen="template"]')).toBeVisible();
+  await expect(ben.page.locator("[data-sharing]")).toHaveText("Only you see this template.");
+  await expect(items(ben.page)).toHaveCount(4);
+
+  // Ana rewrites Country research: Ben is offered it as it now stands, and his page is unchanged.
+  await openTemplate(ana.page, "Country research");
+  await ana.page.locator('textarea[name="text"]').fill("## Visas\n");
+  await ana.page.locator('[data-action="save-page-template"]').click();
+  await expect(ana.page.locator("[data-saved]")).toHaveText("Saved.");
+  await screen(ben.page, "/library", "library");
+  await ben.page.locator("[data-shared-template]", { hasText: "Country research" }).click();
+  await expect(ben.page.locator('textarea[name="text"]')).toHaveValue("## Visas\n");
+  await screen(ben.page, benPage, "page");
+  await expect(ben.page.locator(".prose h2")).toHaveText(["Visas", "Money", "Getting Around"]);
+
+  // Ana stops sharing Before leaving: it is no longer offered, and Ben's copy stays.
+  await openTemplate(ana.page, "Before leaving");
+  await ana.page.locator('[data-action="stop-sharing"]').click();
+  await expect(ana.page.locator('[data-action="share"]')).toBeVisible();
+  await screen(ben.page, "/library", "library");
+  await expect(ben.page.locator("[data-shared-template]")).toHaveText(["Country research"]);
+  await expect(ben.page.locator("[data-checklist]", { hasText: "Before leaving" })).toHaveCount(1);
+
+  // With no connection, Ben reads the shared template as it was last caught up.
+  await ben.context.setOffline(true);
+  await ben.page.evaluate(() => dispatchEvent(new Event("offline")));
+  await ben.page.locator("[data-shared-template]", { hasText: "Country research" }).click();
+  await expect(ben.page.locator('textarea[name="text"]')).toHaveValue("## Visas\n");
+  await expect(ben.page.locator('[data-action="copy-template"]')).toHaveCount(0);
+  await ben.context.setOffline(false);
+
+  // Removed from the trip, Ben is offered no template Ana shares.
+  const removed = await ana.page.evaluate(
+    ({ trip, account }) => (window as unknown as { itineroStore: { remove(t: string, a: string): Promise<{ ok: boolean }> } }).itineroStore.remove(trip, account),
+    { trip: chile, account: ben.account },
+  );
+  expect(removed.ok).toBe(true);
+  await screen(ben.page, "/library", "library");
+  await expect(ben.page.locator("[data-shared-template]")).toHaveCount(0);
+  for (const who of [ana, ben, cleo]) await who.context.close();
 });
 
 test("WEB:SCREENS-F13 — until their trip starts, the home page lists the traveller's checklists not yet done", async ({ browser }) => {

@@ -411,5 +411,5 @@ The Worker uses `@itinero/checklists` and `@itinero/pages` as runtime dependenci
 
 ## 8. Open
 
-None. `web/trip-store` keeps the copy of the library on each device, and `web/screens` shows it.
-Neither keeps a trip-mate's shared templates until TODO-50 is done.
+None. `web/trip-store` keeps the copy of the library on each device, with the templates trip-mates
+share, and `web/screens` shows it.

@@ -17,6 +17,18 @@ Each part of a system is named by its address, the system and the part's own nam
 
 ### Phase 2 — Before a first trip
 
+#### Milestone Web-2.9 — Templates shared with a trip's members
+
+- A traveller shares each of their templates with everyone on their trips, or stops sharing it,
+  from its screen, and the library marks each shared (`WEB:SCREENS-F31`, ADR-0029, a traveller can
+  share a template with the travellers on their trips).
+- The library lists the templates trip-mates share, with each one's name, to read and to copy, and
+  starting a checklist or a page offers them after the traveller's own (`WEB:SCREENS-F32`).
+- The trip store keeps the shared templates in the library's copy on the device, in a database at
+  version 4, and carries each request to share or copy one (`WEB:STORE-F10`).
+- The unit tests prove `WEB:STORE-F10`, and the browser tests prove `WEB:SCREENS-F31`,
+  `WEB:SCREENS-F32` and `PLN-F20` by the verification each carries, in all three engines.
+
 #### Milestone Web-2.8 — A new page from a traveller's template
 
 - The form for a new page starts from the usual headings, or from a page template the traveller
@@ -270,14 +282,6 @@ Each part of a system is named by its address, the system and the part's own nam
 ## Pending
 
 ### Phase 2 — Before a first trip
-
-#### Milestone Web-2.9 — Templates shared with a trip's members
-
-**Waits on:** Milestone Planner-3.4
-
-- Let a traveller share or stop sharing each of their templates, and show them their trip-mates'
-  shared templates with each traveller's name, to start a checklist or a page from, or to copy into
-  their own library. Keep the shared templates in the library's copy on the device. Do TODO-50.
 
 #### Milestone Web-2.10 — A traveller's insurance
 

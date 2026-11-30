@@ -1,13 +1,15 @@
-// A trip's checklists, the traveller's library of templates of both kinds, and the editors
-// (docs/spec/web/screens.md §4.10, WEB:SCREENS-F11, WEB:SCREENS-F12, WEB:SCREENS-F30). A checklist
+// A trip's checklists, the traveller's library of templates of both kinds, the templates their
+// trip-mates share, and the editors (docs/spec/web/screens.md §4.10, WEB:SCREENS-F11,
+// WEB:SCREENS-F12, WEB:SCREENS-F30, WEB:SCREENS-F31, WEB:SCREENS-F32). A checklist
 // and a template are the traveller's own, so every control that changes one shows whenever the
 // device is online (§4).
 
+import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { changeToText, placeAfter, progress, type Change, type Checklist, type Placed } from "@itinero/checklists";
 import { placeTemplateAfter, startingText, templateChangeToText, type PageTemplate, type TemplateChange } from "@itinero/pages";
 import * as store from "../store/index.ts";
-import type { Copy, Result } from "../store/index.ts";
+import type { Copy, Library as Held, Mate, Result } from "../store/index.ts";
 import { go, Link } from "./router.tsx";
 import { useCanChange, useLibrary } from "./state.ts";
 import { TripMenu } from "./trip.tsx";
@@ -17,6 +19,39 @@ const tripPath = (id: string, rest = "") => `/trips/${encodeURIComponent(id)}${r
 export const checklistPath = (trip: string, checklist: string) => tripPath(trip, `/checklists/${encodeURIComponent(checklist)}`);
 const templatePath = (template: string) => `/library/${encodeURIComponent(template)}`;
 export const pageTemplatePath = (template: string) => `/library/pages/${encodeURIComponent(template)}`;
+const sharedPath = (owner: string, template: string) => `/library/shared/${encodeURIComponent(owner)}/${encodeURIComponent(template)}`;
+
+/** A row's detail, with Shared after it for a template of the traveller's own they share (WEB:SCREENS-F31). */
+const sharedWords = (library: Held, id: string, words: string) => (library.shared.includes(id) ? `${words} · Shared` : words);
+
+/**
+ * Shares one of the traveller's templates with the members of their trips, or stops sharing it,
+ * while the device is online, and says which it is (§4.10, WEB:SCREENS-F31).
+ */
+function ShareSwitch({ id, shared }: { id: string; shared: boolean }) {
+  const canChange = useCanChange();
+  const [error, setError] = useState<string>();
+  return (
+    <section class="group share" data-share={shared ? "on" : "off"}>
+      <p class="group-note" role="status" data-sharing>
+        {shared ? "Shared with everyone on your trips. They can use it, but not change it." : "Only you see this template."}
+      </p>
+      {canChange ? (
+        <Button
+          kind="plain"
+          onClick={async () => {
+            const result = await store.shareTemplate(id, !shared);
+            setError(result.ok ? undefined : result.refusal.message);
+          }}
+          data-action={shared ? "stop-sharing" : "share"}
+        >
+          {shared ? "Stop sharing" : "Share with your trips"}
+        </Button>
+      ) : null}
+      <Refused message={error} />
+    </section>
+  );
+}
 
 /** How far a checklist has got, such as "1 of 4". */
 export function progressWords(checklist: Checklist): string {
@@ -204,6 +239,14 @@ export function Checklists({ copy }: { copy: Copy }) {
               <span data-template={template.id}>{template.title}</span>
             </Row>
           ))}
+          {/* The checklist templates trip-mates share, each with its traveller's name (WEB:SCREENS-F32). */}
+          {(library?.mates ?? []).flatMap((mate) =>
+            mate.templates.map((template) => (
+              <Row key={`${mate.owner}/${template.id}`} onClick={() => void start({ shared: template })} detail={itemsWords(template)} sub={`Shared by ${mate.name}`}>
+                <span data-shared-template={template.id}>{template.title}</span>
+              </Row>
+            )),
+          )}
           <Row onClick={() => setChoosing(false)}>
             <span class="accent-text">Cancel</span>
           </Row>
@@ -258,7 +301,7 @@ export function Library() {
           <Listed
             checklists={library.templates}
             href={(t) => templatePath(t.id)}
-            detail={itemsWords}
+            detail={(t) => sharedWords(library, t.id, itemsWords(t))}
             canChange={canChange}
             move={placing(library.templates, async (change) => report(await store.changeTemplate(changeToText(change))))}
           />
@@ -286,7 +329,7 @@ export function Library() {
             kind="page-template"
             checklists={library.pageTemplates}
             href={(t) => pageTemplatePath(t.id)}
-            detail={headingsWords}
+            detail={(t) => sharedWords(library, t.id, headingsWords(t))}
             canChange={canChange}
             move={(moving, after) => {
               const placed = placeTemplateAfter(library.pageTemplates, moving, after);
@@ -310,6 +353,91 @@ export function Library() {
         )
       ) : null}
       <Refused message={error} />
+
+      {library.mates.length ? <h2 class="group-heading library-heading">Shared with you</h2> : null}
+      {library.mates.map((mate) => (
+        <Group key={mate.owner} heading={`From ${mate.name}`}>
+          {mate.templates.map((t) => (
+            <Row key={t.id} href={sharedPath(mate.owner, t.id)} detail={itemsWords(t)}>
+              <span data-shared-template={t.id}>{t.title}</span>
+            </Row>
+          ))}
+          {mate.pageTemplates.map((t) => (
+            <Row key={t.id} href={sharedPath(mate.owner, t.id)} detail={headingsWords(t)}>
+              <span data-shared-template={t.id}>{t.title}</span>
+            </Row>
+          ))}
+        </Group>
+      ))}
+    </main>
+  );
+}
+
+/**
+ * A template a trip-mate shares, to read and to copy into the traveller's own library, never to
+ * change (§4.10, WEB:SCREENS-F32).
+ */
+export function SharedTemplateScreen({ owner, id }: { owner: string; id: string }) {
+  const canChange = useCanChange();
+  const library = useLibrary();
+  const [error, setError] = useState<string>();
+  if (!library) return <main class="screen" aria-busy="true" />;
+  const mate: Mate | undefined = library.mates.find((m) => m.owner === owner);
+  const checklist = mate?.templates.find((t) => t.id === id);
+  const page = mate?.pageTemplates.find((t) => t.id === id);
+  const back = { href: "/library", label: "Your templates" };
+  if (!mate || (!checklist && !page)) {
+    return (
+      <main class="screen" data-screen="shared-template">
+        <Title back={back}>Template not here</Title>
+        <Empty>This template is no longer shared with you, or has not reached this device yet.</Empty>
+      </main>
+    );
+  }
+  let body: ComponentChildren;
+  if (checklist) {
+    body = checklist.items.length ? (
+      <Group>
+        {checklist.items.map((item) => (
+          <Row key={item.id}>
+            <span class="item-text" data-item={item.id}>
+              {item.text}
+            </span>
+          </Row>
+        ))}
+      </Group>
+    ) : (
+      <Empty>This template holds no items yet.</Empty>
+    );
+  } else {
+    body = (
+      <section class="group">
+        <textarea name="text" class="template-text" aria-label="Text" value={page!.text} readOnly />
+      </section>
+    );
+  }
+  return (
+    <main class="screen" data-screen="shared-template" data-id={id}>
+      <Title back={back}>{(checklist ?? page)!.title}</Title>
+      <p class="lead" data-shared-by>
+        Shared by {mate.name}. Only they change it.
+      </p>
+      {body}
+      <Refused message={error} />
+      {canChange ? (
+        <div class="actions">
+          <Button
+            onClick={async () => {
+              const result = await store.copyShared(owner, id);
+              if (!result.ok) return setError(result.refusal.message);
+              go(checklist ? templatePath(result.value.template) : pageTemplatePath(result.value.template), true);
+            }}
+            data-action="copy-template"
+          >
+            Copy to your templates
+          </Button>
+        </div>
+      ) : null}
     </main>
   );
 }
@@ -377,6 +505,7 @@ export function PageTemplateScreen({ id }: { id: string }) {
           </div>
         ) : null}
       </form>
+      <ShareSwitch id={id} shared={library.shared.includes(id)} />
       {deleting ? (
         <Confirm
           title={`Delete ${template.title}?`}
@@ -452,6 +581,7 @@ export function TemplateScreen({ id }: { id: string }) {
         if (result.ok) go("/library", true);
         return result;
       }}
+      extra={<ShareSwitch id={id} shared={library.shared.includes(id)} />}
     />
   );
 }
@@ -465,6 +595,7 @@ function Editor({
   remove,
   save,
   note,
+  extra,
 }: {
   screen: "checklist" | "template";
   checklist: Checklist;
@@ -473,6 +604,8 @@ function Editor({
   remove: () => Promise<Result<unknown>>;
   save?: () => Promise<Result<unknown>>;
   note?: string | undefined;
+  /** Shown above the actions, such as whether a template is shared. */
+  extra?: ComponentChildren;
 }) {
   const canChange = useCanChange();
   const tickable = checklist.trip !== undefined;
@@ -658,6 +791,7 @@ function Editor({
         </p>
       ) : null}
 
+      {extra}
       {canChange ? (
         <div class="actions">
           {save ? (
