@@ -224,8 +224,9 @@ The calendar lists the trip's days from its first date to its last, or across th
 `extent` where the trip has no dates (`WEB:SCREENS-F3`). A computer, wider than 720 pixels, shows
 every day, one week to a row. A phone shows a month at a time, as below. Each day shows:
 
-- the countries of the itinerary's `layout` for the day
-- each stretch covering it, as a band drawn with a dashed edge, which marks it pencilled
+- the countries of the itinerary's `layout` for the day, each name beside its country's colour
+- each stretch covering it, as a band drawn with a dashed edge in its country's colour, which marks
+  it pencilled
 - its firm items and its bookings, as solid cards, in one order. The day's firm items whose `when` is
   a `day` come first, as `layout` gives them. Every other firm item and every booking follow, sorted
   together by trip-time's `sort` on the firm item's `when` and the booking's `starts`. A booking
@@ -256,6 +257,19 @@ onto a cell moves the stretch's end to that day.
 The calendar opens at today, from the device's clock, where it lists today, and otherwise at its
 first day. Another month opens at today where it holds today, and otherwise at the first of its days
 the calendar lists. The layout follows the window's width as it changes.
+
+Each country has a colour of its own, from eight, taken in the order of the itinerary's
+`stretches`, which is the order each country's first stretch was pencilled in (`WEB:SCREENS-F27`).
+A ninth country takes the first colour again. Every copy of the calendar holds its stretches in the
+same order, so every device gives a country the same colour. Removing the first stretch of a country
+pencilled early can change the colours of those pencilled after it. A day, on a computer and on a
+phone alike, and a day's cell on a phone, are tinted with a mix of their countries' colours and the
+surface, 20% of the colour in the light theme and 18% in the dark. A day in several countries is
+split into a band of each, side by side, from left to right in the order of `layout`'s countries.
+Each colour has a value for each theme, and stands at least 3:1 against the surface and against its
+own tint, and the text and the accent colour at least 4.5:1 against each tint (WCAG 2.2). The names
+of a day's countries are written in the text's colour, not the secondary colour, which falls below
+4.5:1 on a tint.
 
 A firm item's form is checked before it is sent, and each problem is shown beside its field, in the
 colour of an error, in words a traveller would use, rather than as trip-time or the itinerary words
@@ -465,9 +479,9 @@ The screens' tests run in the suite of `apps/web/`, which `spec/web/shell.md` §
 
 - **Unit tests** cover the home page's day, its checklists not yet done before and after the
   traveller's first date, the calendar's order of firm items and bookings, the months it lays out
-  on a phone and the day it opens at, the zones listed for what is typed and the problems found in
-  a time (§4.4, §4.5), the zone a firm item starts with, and the link that opens its address
-  (§4.4), the default style, writing dates, finding a country, at positions inside, outside and
+  on a phone and the day it opens at, the countries' colours and the tint of a day, the zones
+  listed for what is typed and the problems found in a time (§4.4, §4.5), the zone a firm item
+  starts with, and the link that opens its address (§4.4), the default style, writing dates, finding a country, at positions inside, outside and
   near the border of each of a sample of countries, and the map's size.
 - **Unit tests of the sheet** cover the text taken from under Emergency Info, at every level of
   heading, with headings inside a fence and with none, and the days the sheet lists against today
@@ -680,6 +694,7 @@ and the packages of the trip's parts, which `spec/web/shell.md` §5 lists.
 | [WEB:SCREENS-F24](../../requirements/web/screens.md#^web-screens-f24) | The sheet drawn offline, the styles for printing, and links printed with their addresses (§4.11). |
 | [WEB:SCREENS-F25](../../requirements/web/screens.md#^web-screens-f25) | The advice's screen, linked from the list of trips and each menu, and built into each version (§3.1, §4.2, §4.12). |
 | [WEB:SCREENS-F26](../../requirements/web/screens.md#^web-screens-f26) | The calendar on a phone, a month at a time, with the chosen day below it (§4.4). |
+| [WEB:SCREENS-F27](../../requirements/web/screens.md#^web-screens-f27) | The countries' colours, from the order of the stretches, and each day's tint, in both themes (§4.4). |
 | [PLN-F17](../../requirements/planner/planner.md#^pln-f17) | The library, its templates, saving a checklist as a template, and asking before a delete (§4, §4.10). Keeping the library is `web/trip-store`. |
 | [PLN-F18](../../requirements/planner/planner.md#^pln-f18) | Starting a checklist from a template, ticking, arranging and asking before a delete (§4, §4.10). |
 | [WEB:SCREENS-F10](../../requirements/web/screens.md#^web-screens-f10) | `/name` at the first sign-in, before an invitation is accepted (§4.1, §4.7), and changing the name in the settings (§4.8). |

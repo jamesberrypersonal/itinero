@@ -86,3 +86,33 @@ export function calendarMonths(days: readonly CalendarDay[]): CalendarMonth[] {
 export function openingDay(days: readonly CalendarDay[], today: string): string | undefined {
   return days.some((day) => day.date === today) ? today : days[0]?.date;
 }
+
+/** How many colours the calendar gives countries, before a trip's further countries take them again. */
+export const COUNTRY_COLOURS = 8;
+
+/**
+ * Each country of the calendar, with the colour it is drawn in, from 0 to `COUNTRY_COLOURS` less
+ * one (§4.4). The countries take the colours in the order their first stretch was pencilled, which
+ * is the order the calendar holds its stretches in, so every device gives a country the same one.
+ */
+export function countryColours(trip: Trip): Map<string, number> {
+  const colours = new Map<string, number>();
+  for (const stretch of trip.stretches) {
+    if (!colours.has(stretch.place.country)) colours.set(stretch.place.country, colours.size % COUNTRY_COLOURS);
+  }
+  return colours;
+}
+
+/**
+ * The background of a day in its countries' colours, as CSS: one country's tint, or for a day in
+ * several, a band of each, side by side, in the day's order of countries. Undefined for a day in no
+ * country.
+ */
+export function countryTint(countries: readonly string[], colours: ReadonlyMap<string, number>): string | undefined {
+  const tints = countries.map((country) => `var(--country-tint-${colours.get(country) ?? 0})`);
+  if (tints.length === 0) return undefined;
+  if (tints.length === 1) return tints[0];
+  const width = 100 / tints.length;
+  const bands = tints.map((tint, i) => `${tint} ${+(i * width).toFixed(3)}% ${+((i + 1) * width).toFixed(3)}%`);
+  return `linear-gradient(to right, ${bands.join(", ")})`;
+}

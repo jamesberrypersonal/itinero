@@ -4,6 +4,16 @@ What has been done, newest first. The live work list, `TODO.md`, numbers each pi
 owed, such as TODO-9. An entry that finishes one of those items names it, so a reader can find what
 became of its number. `documentation-system.md` sets the rules.
 
+## 2026-11-30 — TODO-55, the calendar's days coloured by country
+
+*By:* James Berry, with Claude
+
+Each country on a trip's calendar has a colour of its own, taken in the order its first stretch was
+pencilled, so it is the same on every device (`WEB:SCREENS-F27`). Each day is tinted with the
+colours of its countries, a day in two showing both side by side, on a computer and in a phone's
+month alike. Each country's name stays beside its colour, and each stretch's dashed edge is drawn in
+it. The colours and the text on them can be read in the light theme and the dark.
+
 ## 2026-11-30 — TODO-56, the calendar as a month on a phone
 
 *By:* James Berry, with Claude

@@ -13,6 +13,27 @@
   --bar-material: rgba(249, 249, 249, 0.78);
   --bar-height: 56px;
   --side-width: 232px;
+  /* The countries' colours on the calendar, taken in the order each country was first pencilled
+     (§4.4, WEB:SCREENS-F27). A day is tinted with a mix of its country's colour and the surface.
+     Each colour stands at least 3:1 against the surface and against its tint, and the text and
+     the accent on a tint at least 4.5:1. */
+  --country-0: #2f6fde;
+  --country-1: #b85c00;
+  --country-2: #2a8c50;
+  --country-3: #8e5bd0;
+  --country-4: #cc4374;
+  --country-5: #9a7a00;
+  --country-6: #188099;
+  --country-7: #8a6a4f;
+  --country-mix: 20%;
+  --country-tint-0: color-mix(in srgb, var(--country-0) var(--country-mix), var(--surface));
+  --country-tint-1: color-mix(in srgb, var(--country-1) var(--country-mix), var(--surface));
+  --country-tint-2: color-mix(in srgb, var(--country-2) var(--country-mix), var(--surface));
+  --country-tint-3: color-mix(in srgb, var(--country-3) var(--country-mix), var(--surface));
+  --country-tint-4: color-mix(in srgb, var(--country-4) var(--country-mix), var(--surface));
+  --country-tint-5: color-mix(in srgb, var(--country-5) var(--country-mix), var(--surface));
+  --country-tint-6: color-mix(in srgb, var(--country-6) var(--country-mix), var(--surface));
+  --country-tint-7: color-mix(in srgb, var(--country-7) var(--country-mix), var(--surface));
 }
 
 @media (prefers-color-scheme: dark) {
@@ -21,6 +42,15 @@
     --field-edge: #76767c;
     --bar-material: rgba(22, 22, 24, 0.78);
     --row-pressed: rgba(120, 120, 128, 0.32);
+    --country-0: #6ea0ff;
+    --country-1: #ff9f45;
+    --country-2: #5fcf8a;
+    --country-3: #b892ff;
+    --country-4: #ff7aa8;
+    --country-5: #e0bb3a;
+    --country-6: #4fc3e0;
+    --country-7: #c39d7d;
+    --country-mix: 18%;
   }
 }
 
@@ -1265,9 +1295,36 @@ fieldset {
 }
 
 .cal-countries {
-  color: var(--text-secondary);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.625rem;
+  color: var(--text);
   font-size: 0.8125rem;
   overflow-wrap: anywhere;
+}
+
+/* Each country's name keeps its colour beside it, so the colour is never the only sign. */
+.cal-country {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+}
+
+.cal-swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+/* Read between two countries' names, not shown. */
+.cal-sep {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* A stretch is pencilled: a band with a dashed edge. */
@@ -1278,9 +1335,9 @@ fieldset {
   gap: 0.25rem;
   min-height: 32px;
   padding: 0 0.25rem 0 0.625rem;
-  border: 1.5px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+  border: 1.5px dashed var(--band, var(--accent));
   border-radius: 8px;
-  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
   font-size: 0.875rem;
 }
 
@@ -1295,7 +1352,7 @@ fieldset {
   width: 14px;
   height: 28px;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--band, var(--accent)) 55%, transparent);
   cursor: ns-resize;
   touch-action: none;
 }

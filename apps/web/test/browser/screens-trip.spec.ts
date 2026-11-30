@@ -735,6 +735,85 @@ test("WEB:SCREENS-F26 — on a phone, the calendar shows a month as a grid of we
   await ana.context.close();
 });
 
+/** A colour as the browser resolves it, as `rgb(r, g, b)`, from `rgb()` or from `color(srgb …)`, which a mix of colours gives. */
+function rgbOf(colour: string): string {
+  const parts = colour.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+  const scale = colour.startsWith("color(") ? 255 : 1;
+  return `rgb(${parts.map((part) => Math.round(part * scale)).join(", ")})`;
+}
+
+/** Colours in the page's own theme, each as the browser resolves it. */
+const resolve = (page: Page, colours: string[]) =>
+  page.evaluate((colours) => {
+    const probe = document.createElement("div");
+    document.body.append(probe);
+    const found = colours.map((colour) => {
+      probe.style.backgroundColor = colour;
+      return getComputedStyle(probe).backgroundColor;
+    });
+    probe.remove();
+    return found;
+  }, colours);
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`WEB:SCREENS-F27 — the calendar tints each day with its countries' colours, the same on every device, with their names, in ${scheme}`, async ({ browser }, info) => {
+    const ana = await traveller(browser, "Ana", "computer", { colorScheme: scheme });
+    const sam = await traveller(browser, "Sam", "phone", { colorScheme: scheme });
+    const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL", "AR"]);
+    await join(ana, sam, trip, "edit", "view");
+    // Chile is pencilled first, so it takes the first colour, and Argentina the second.
+    await send(ana.page, trip, "calendar", calendarChange({ op: "pencil", stretch: { id: "chile", place: { country: "CL" }, first: "2026-12-01", last: "2026-12-05" } }));
+    await send(ana.page, trip, "calendar", calendarChange({ op: "pencil", stretch: { id: "argentina", place: { country: "AR" }, first: "2026-12-05", last: "2026-12-09" } }));
+    await send(ana.page, trip, "calendar", calendarChange({ op: "pencil", stretch: { id: "bariloche", place: { country: "AR", name: "Bariloche" }, first: "2026-12-06", last: "2026-12-07" } }));
+    await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
+    const [chileTint, argentinaTint, chile, argentina, surface] = await resolve(ana.page, ["var(--country-tint-0)", "var(--country-tint-1)", "var(--country-0)", "var(--country-1)", "var(--group-bg)"]);
+    const looks = (where: ReturnType<Page["locator"]>) => where.evaluate((el) => ({ colour: getComputedStyle(el).backgroundColor, image: getComputedStyle(el).backgroundImage }));
+    const day = (page: Page, date: string) => page.locator(`li.cal-day[data-date="${date}"], [data-cell][data-date="${date}"]`);
+
+    // 2 December is tinted Chile's colour, 7 December Argentina's, and 12 December, in no
+    // country, is not tinted.
+    expect((await looks(day(ana.page, "2026-12-02"))).colour).toBe(chileTint);
+    expect((await looks(day(ana.page, "2026-12-07"))).colour).toBe(argentinaTint);
+    expect(await looks(day(ana.page, "2026-12-12"))).toEqual({ colour: surface, image: "none" });
+
+    // 5 December, in both, shows both colours, side by side, and both names, each beside its colour.
+    const both = await looks(day(ana.page, "2026-12-05"));
+    expect(both.image).toContain("linear-gradient");
+    expect(both.image).toContain(chileTint!);
+    expect(both.image).toContain(argentinaTint!);
+    expect(both.image.indexOf(chileTint!)).toBeLessThan(both.image.indexOf(argentinaTint!));
+    await expect(ana.page.locator('li.cal-day[data-date="2026-12-05"] .cal-countries')).toHaveText("Chile, Argentina");
+    const swatches = ana.page.locator('li.cal-day[data-date="2026-12-05"] .cal-swatch');
+    expect(await swatches.evaluateAll((all) => all.map((swatch) => getComputedStyle(swatch).backgroundColor))).toEqual([chile, argentina]);
+    expect(await ana.page.locator('li.cal-day[data-date="2026-12-07"] [data-stretch="bariloche"]').evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(argentina);
+    await ana.page.screenshot({ path: info.outputPath(`calendar-computer-${scheme}.png`) });
+
+    // Sam's phone gives each country the same colour, in its cells and in the chosen day.
+    await catchUp(sam.page);
+    await screen(sam.page, `/trips/${trip}/calendar`, "calendar");
+    expect((await looks(day(sam.page, "2026-12-02"))).colour).toBe(chileTint);
+    expect((await looks(day(sam.page, "2026-12-07"))).colour).toBe(argentinaTint);
+    expect((await looks(day(sam.page, "2026-12-05"))).image).toContain("linear-gradient");
+    await chooseDay(sam.page, "2026-12-05");
+    expect((await looks(sam.page.locator("section.cal-day"))).image).toBe(both.image);
+    await expect(sam.page.locator("section.cal-day .cal-countries")).toHaveText("Chile, Argentina");
+    await sam.page.screenshot({ path: info.outputPath(`calendar-phone-${scheme}.png`) });
+
+    // Every colour stands out from the surface and from its tint, and the text and the accent on a
+    // tint can be read.
+    const colours = Array.from({ length: 8 }, (_, n) => [`var(--country-${n})`, `var(--country-tint-${n})`]).flat();
+    const [text, accent, ...resolved] = await resolve(ana.page, ["var(--text)", "var(--accent)", ...colours]);
+    for (let n = 0; n < 8; n++) {
+      const [colour, tint] = [rgbOf(resolved[2 * n]!), rgbOf(resolved[2 * n + 1]!)];
+      expect(contrast(colour, rgbOf(surface!)), `colour ${n} on the surface`).toBeGreaterThanOrEqual(3);
+      expect(contrast(colour, tint), `colour ${n} on its tint`).toBeGreaterThanOrEqual(3);
+      expect(contrast(rgbOf(text!), tint), `text on tint ${n}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(rgbOf(accent!), tint), `the accent on tint ${n}`).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const t of [ana, sam]) await t.context.close();
+  });
+}
+
 test("WEB:SCREENS-F19 — a refused firm item shows each problem beside its field, in plain words, with the focus there", async ({ browser }) => {
   const ana = await traveller(browser, "Ana", "phone");
   const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);

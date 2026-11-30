@@ -1,7 +1,8 @@
 // The calendar, shown only to a traveller granted it: each day's countries, its stretches drawn
 // pencilled, and its firm items and bookings standing apart from them, in the order they happen
 // (docs/spec/web/screens.md §4.4, WEB:SCREENS-F3). A phone shows a month at a time, as a grid of
-// weeks, with the chosen day below it (WEB:SCREENS-F26).
+// weeks, with the chosen day below it (WEB:SCREENS-F26). Each day is tinted with the colours of its
+// countries (WEB:SCREENS-F27).
 
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
@@ -12,7 +13,7 @@ import { format, formatDuration, type TextStyle, type TripTime } from "@itinero/
 import * as store from "../store/index.ts";
 import { allows } from "./access.ts";
 import type { Copy } from "../store/index.ts";
-import { calendarDays, calendarMonths, openingDay, type CalendarDay, type CalendarMonth, type Fixed } from "./calendar-days.ts";
+import { calendarDays, calendarMonths, countryColours, countryTint, openingDay, type CalendarDay, type CalendarMonth, type Fixed } from "./calendar-days.ts";
 import { localToday } from "./day.ts";
 import { Link } from "./router.tsx";
 import { useCanChange, useNow, useStyle, useWide } from "./state.ts";
@@ -85,6 +86,7 @@ export function Calendar({ copy, account }: { copy: Copy; account: string }) {
   const style = useStyle();
   const trip = copy.calendar!;
   const days = useMemo(() => calendarDays(trip, copy.dates, copy.bookings), [trip, copy.dates, copy.bookings]);
+  const colours = useMemo(() => countryColours(trip), [trip]);
   const edit = canChange && mayEdit(copy, account);
   const [editing, setEditing] = useState<Editing>();
   const [error, setError] = useState<string>();
@@ -131,6 +133,7 @@ export function Calendar({ copy, account }: { copy: Copy; account: string }) {
       as={as}
       copy={copy}
       day={day}
+      colours={colours}
       style={style}
       edit={edit}
       target={covered(day.date)}
@@ -154,7 +157,7 @@ export function Calendar({ copy, account }: { copy: Copy; account: string }) {
           {days.map((d) => day(d))}
         </ol>
       ) : days.length ? (
-        <Months days={days} style={style} covered={covered} render={(d) => day(d, "section")} />
+        <Months days={days} colours={colours} style={style} covered={covered} render={(d) => day(d, "section")} />
       ) : null}
       {editing?.kind === "choose" ? (
         <Sheet title={`Add to ${dateWords(editing.date, style, { weekday: true })}`} onClose={() => setEditing(undefined)}>
@@ -201,7 +204,7 @@ function cellWords(day: CalendarDay, style: TextStyle): string {
  * below it, as a computer shows each day (WEB:SCREENS-F26). It opens at today where the calendar
  * lists it, and otherwise at the first day.
  */
-function Months({ days, style, covered, render }: { days: readonly CalendarDay[]; style: TextStyle; covered: (date: string) => boolean; render: (day: CalendarDay) => ComponentChildren }) {
+function Months({ days, colours, style, covered, render }: { days: readonly CalendarDay[]; colours: ReadonlyMap<string, number>; style: TextStyle; covered: (date: string) => boolean; render: (day: CalendarDay) => ComponentChildren }) {
   const today = localToday(useNow());
   const months = useMemo(() => calendarMonths(days), [days]);
   const [picked, setPicked] = useState<string>();
@@ -233,7 +236,7 @@ function Months({ days, style, covered, render }: { days: readonly CalendarDay[]
             </span>
           ))}
         </div>
-        <MonthGrid month={month} chosen={chosenDay.date} today={today} style={style} covered={covered} onChoose={setPicked} />
+        <MonthGrid month={month} colours={colours} chosen={chosenDay.date} today={today} style={style} covered={covered} onChoose={setPicked} />
       </section>
       <div class="cal-chosen" aria-live="polite">
         {render(chosenDay)}
@@ -244,6 +247,7 @@ function Months({ days, style, covered, render }: { days: readonly CalendarDay[]
 
 function MonthGrid({
   month,
+  colours,
   chosen,
   today,
   style,
@@ -251,6 +255,7 @@ function MonthGrid({
   onChoose,
 }: {
   month: CalendarMonth;
+  colours: ReadonlyMap<string, number>;
   chosen: string;
   today: string;
   style: TextStyle;
@@ -275,6 +280,7 @@ function MonthGrid({
         if (day.date === chosen) classes.push("cal-chosen-cell");
         if (day.date === today) classes.push("cal-today");
         if (covered(day.date)) classes.push("cal-target");
+        const tint = countryTint(day.countries, colours);
         return (
           <li key={cell.date}>
             <button
@@ -282,6 +288,7 @@ function MonthGrid({
               class={classes.join(" ")}
               data-date={day.date}
               data-cell=""
+              {...(tint ? { style: { background: tint } } : {})}
               aria-pressed={day.date === chosen}
               aria-label={cellWords(day, style)}
               {...(day.date === today ? { "aria-current": "date" as const } : {})}
@@ -315,6 +322,7 @@ function Day({
   as = "li",
   copy,
   day,
+  colours,
   style,
   edit,
   target,
@@ -326,6 +334,7 @@ function Day({
   as?: "li" | "section";
   copy: Copy;
   day: CalendarDay;
+  colours: ReadonlyMap<string, number>;
   style: TextStyle;
   edit: boolean;
   target: boolean;
@@ -348,18 +357,31 @@ function Day({
     />
   );
   const Tag = as;
+  const tint = countryTint(day.countries, colours);
+  const colour = (country: string) => colours.get(country) ?? 0;
   return (
-    <Tag class={`cal-day${target ? " cal-target" : ""}`} data-date={day.date} {...(as === "section" ? { "aria-label": dateWords(day.date, style, { weekday: true }) } : {})}>
+    <Tag
+      class={`cal-day${target ? " cal-target" : ""}`}
+      data-date={day.date}
+      {...(tint ? { style: { background: tint } } : {})}
+      {...(as === "section" ? { "aria-label": dateWords(day.date, style, { weekday: true }) } : {})}
+    >
       <header class="cal-date">
         <span class="cal-weekday">{dateWords(day.date, style, { weekday: true })}</span>
         {day.countries.length ? (
           <span class="cal-countries" data-countries={day.countries.join(" ")}>
-            {day.countries.map((c) => COUNTRY_NAMES.get(c) ?? c).join(", ")}
+            {day.countries.map((c, i) => (
+              <span key={c} class="cal-country" data-country={c} data-colour={colour(c)}>
+                {i > 0 ? <span class="cal-sep">, </span> : null}
+                <span class="cal-swatch" aria-hidden="true" style={{ background: `var(--country-${colour(c)})` }} />
+                {COUNTRY_NAMES.get(c) ?? c}
+              </span>
+            ))}
           </span>
         ) : null}
       </header>
       {day.stretches.map((stretch) => (
-        <div key={stretch.id} class="stretch" data-stretch={stretch.id} data-pencilled="">
+        <div key={stretch.id} class="stretch" data-stretch={stretch.id} data-pencilled="" style={{ "--band": `var(--country-${colour(stretch.place.country)})` }}>
           {edit && stretch.first === day.date ? handle(stretch, "first") : null}
           <PageLink copy={copy} page={stretch.page}>
             {placeWords(stretch)}

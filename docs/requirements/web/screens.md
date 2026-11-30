@@ -539,6 +539,32 @@ trip's first day. ^web-screens-f26
 > how long each stretch lasts, which days fall on a weekend, and which are already full, without
 > scrolling past every day (`PLN-F1`, `PLN-F5`).
 
+### WEB:SCREENS-F27 — The calendar tints each day with the colours of its countries, the same on every device
+
+Each country on a trip's calendar has a colour of its own, the same on every device, and the
+calendar tints each day with the colours of the countries covering it. A day in two countries shows
+both, side by side. Each country's name stays beside its colour, and the text on a tint can be read,
+in the light theme and the dark. ^web-screens-f27
+
+- **Verification:** on a trip with Chile pencilled from 1 to 5 December, then Argentina from 5 to 9
+  December, and Bariloche, in Argentina, from 6 to 7 December, in the light theme and then the dark,
+    - on a computer, confirm 2 December is tinted one colour, 7 December another, and 12 December
+      not at all
+    - confirm 5 December shows both colours, Chile's first, and names Chile and Argentina, each
+      beside its colour
+    - confirm Bariloche's stretch is drawn in Argentina's colour
+    - on a phone of another traveller granted the calendar, confirm each day is tinted as on the
+      computer
+    - confirm each colour stands at least 3:1 against the background and against its own tint, and
+      the text and the accent colour at least 4.5:1 against every tint
+
+> **What does this buy?** A traveller reading the calendar sees at a glance which stretch of the
+> trip is in which country, and where it crosses a border, without reading each day's line of
+> countries (`PLN-F2`).
+
+> **Why the same on every device?** Travellers planning together talk of "the blue days". A colour
+> that changed from one phone to another would mislead them.
+
 ---
 
 ## Non-functional requirements

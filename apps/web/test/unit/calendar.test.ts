@@ -8,7 +8,7 @@ import { describe, test } from "node:test";
 import type { Booking } from "@itinero/bookings";
 import type { FirmItem, Trip } from "@itinero/itinerary";
 import { loadRules } from "@itinero/trip-time";
-import { calendarDays, calendarMonths, calendarRange, openingDay, type CalendarDay, type Fixed } from "../../src/screens/calendar-days.ts";
+import { calendarDays, calendarMonths, calendarRange, COUNTRY_COLOURS, countryColours, countryTint, openingDay, type CalendarDay, type Fixed } from "../../src/screens/calendar-days.ts";
 import { monthWords } from "../../src/screens/words.ts";
 
 assert.ok(loadRules(readFileSync(new URL(import.meta.resolve("@itinero/trip-time/rules/2026f.json")), "utf8")).ok);
@@ -122,5 +122,31 @@ describe("calendarMonths", () => {
   test("names a month in full, with its year", () => {
     assert.equal(monthWords("2026-12"), "December 2026");
     assert.equal(monthWords("2027-01"), "January 2027");
+  });
+});
+
+// The countries' colours (WEB:SCREENS-F27): taken in the order each country was first pencilled, so
+// that every device gives a country the same one, and a day in several countries shows each.
+describe("countryColours", () => {
+  const stretch = (id: string, country: string, first: string, last: string) => ({ id, place: { country }, first, last });
+
+  test("gives each country the next colour, in the order its first stretch was pencilled", () => {
+    const held = trip({ stretches: [stretch("a", "AR", "2026-12-10", "2026-12-12"), stretch("b", "CL", "2026-12-01", "2026-12-09"), stretch("c", "AR", "2026-12-13", "2026-12-14"), stretch("d", "BO", "2026-12-15", "2026-12-16")] });
+    assert.deepEqual([...countryColours(held)], [["AR", 0], ["CL", 1], ["BO", 2]]);
+  });
+
+  test("takes the colours again after the last", () => {
+    const codes = ["AR", "BO", "BR", "CL", "CO", "EC", "PE", "PY", "UY"];
+    const held = trip({ stretches: codes.map((code) => stretch(code, code, "2026-12-01", "2026-12-02")) });
+    assert.equal(countryColours(held).get("UY"), 0);
+    assert.equal(countryColours(held).get("PY"), COUNTRY_COLOURS - 1);
+  });
+
+  test("tints a day in one country with its colour, and a day in several with a band of each, in the day's order", () => {
+    const colours = new Map([["CL", 0], ["AR", 1], ["BO", 2]]);
+    assert.equal(countryTint([], colours), undefined);
+    assert.equal(countryTint(["AR"], colours), "var(--country-tint-1)");
+    assert.equal(countryTint(["CL", "AR"], colours), "linear-gradient(to right, var(--country-tint-0) 0% 50%, var(--country-tint-1) 50% 100%)");
+    assert.equal(countryTint(["CL", "AR", "BO"], colours), "linear-gradient(to right, var(--country-tint-0) 0% 33.333%, var(--country-tint-1) 33.333% 66.667%, var(--country-tint-2) 66.667% 100%)");
   });
 });
