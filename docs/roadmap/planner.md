@@ -16,6 +16,19 @@ the planner's itinerary. The planner is the first system that needs that compone
 
 ### Phase 3 — Before a first trip
 
+#### Milestone Planner-3.4 — Templates shared with a trip's members
+
+- A traveller shares any template of theirs with every member of each trip they are on, who uses it
+  and never changes it (ADR-0029, a traveller can share a template with the travellers on their
+  trips). The planner has `PLN-F20`, and `planner/library` has `PLN:LIBRARY-F9` to
+  `PLN:LIBRARY-F11`. `ACC-F14` now keeps from others only the templates not shared.
+- The library marks each shared template in its D1 table, made by the migration
+  `0005_shared_templates.sql`, and gives each traveller their trip-mates' shared templates, read
+  from `access/membership`'s table of members, and copies one into their own library. The online
+  side's suite proves each requirement of `planner/library` it adds, with ten travellers on one trip
+  within the free plan.
+- Offering trip-mates' shared templates, and the switch that shares one, are Milestone Web-2.9's.
+
 #### Milestone Planner-3.3 — A traveller's page templates
 
 - Each traveller's library holds page templates beside their checklist templates (ADR-0028, a new
@@ -198,15 +211,5 @@ the planner's itinerary. The planner is the first system that needs that compone
 
 ## Pending
 
-The checks of the planner's requirements that need a phone or the screens wait in the web app's
-roadmap.
-
-### Phase 3 — Before a first trip
-
-#### Milestone Planner-3.4 — Templates shared with a trip's members
-
-- Let a traveller share any template of theirs with every member of each trip they are on, who uses
-  it and never changes it (ADR-0029, a traveller can share a template with the travellers on their
-  trips). Add the requirements to `planner/library`, and give how in its specification. Do TODO-50.
-- Give each traveller the shared templates of the members of their trips, from the online side,
-  and prove their requirements in its suite.
+No milestone is pending. The checks of the planner's requirements that need a phone or the screens
+wait in the web app's roadmap.

@@ -4,6 +4,19 @@ What has been done, newest first. The live work list, `TODO.md`, numbers each pi
 owed, such as TODO-9. An entry that finishes one of those items names it, so a reader can find what
 became of its number. `documentation-system.md` sets the rules.
 
+## 2026-11-30 — TODO-50, templates shared with a traveller's trip-mates, online
+
+*By:* James Berry, with Claude
+
+A traveller shares any template of theirs, a checklist template or a page template, and stops
+sharing it when they choose (`PLN-F20`, ADR-0029). The online side gives each traveller the
+templates their trip-mates share, with each one's name and as each now stands, and copies one into
+their own library on request, reading it itself only where it is shared with them
+(`PLN:LIBRARY-F9` to `PLN:LIBRARY-F11`). A trip-mate who leaves the trip is given them no more, and
+no one changes a template but its traveller. `ACC-F14` now keeps from others only the templates not
+shared. This completes Milestone Planner-3.4. The rest of TODO-50, offering shared templates in the
+web app, follows in Milestone Web-2.9.
+
 ## 2026-11-30 — TODO-57, page templates kept in each traveller's library
 
 *By:* James Berry, with Claude

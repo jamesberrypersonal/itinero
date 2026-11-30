@@ -2,7 +2,7 @@
 // which access/accounts checks before the request reaches it, and works on that account's library
 // alone.
 
-import { addPageTemplate, addTemplate, changePageTemplate, changeTemplate, deleteTemplate, sync } from "./library.ts";
+import { addPageTemplate, addTemplate, changePageTemplate, changeTemplate, copyShared, deleteTemplate, shareTemplate, sync, type Held } from "./library.ts";
 import { body, type Refusal, type Result } from "./result.ts";
 import type { Route, SignedIn } from "./route.ts";
 
@@ -23,6 +23,11 @@ function reply<T>(result: Result<T>, by: SignedIn, ok = 200): Response {
   return Response.json(result.value, { status: ok, headers: by.headers });
 }
 
+/** A catch-up names at most this many trip-mates, so a device cannot make it read more (§4.7). */
+const MAX_MATES = 1000;
+
+const isSequence = (value: unknown): boolean => typeof value === "number" && Number.isInteger(value) && value >= 0;
+
 async function read(request: Request, by: SignedIn): Promise<Record<string, unknown> | Response> {
   const read = await body(request);
   return read.ok ? read.value : refusedHere(read.refusal, by);
@@ -36,11 +41,15 @@ export const libraryRoutes: Route[] = [
     answer: async (request, _, by) => {
       const value = await read(request, by!);
       if (value instanceof Response) return value;
-      const { since } = value;
-      if (since !== undefined && (typeof since !== "number" || !Number.isInteger(since) || since < 0)) {
+      const { since, mates } = value;
+      if (since !== undefined && !isSequence(since)) {
         return refusedHere({ code: "malformed", message: "A catch-up gives the sequence it holds, if any." }, by!);
       }
-      return Response.json(await sync(by!.account.id, since as number | undefined), { headers: by!.headers });
+      // §4.7 A device that asks for trip-mates' shared templates gives the sequence it holds each one's as of.
+      if (mates !== undefined && (typeof mates !== "object" || mates === null || Array.isArray(mates) || !Object.values(mates).every(isSequence) || Object.keys(mates).length > MAX_MATES)) {
+        return refusedHere({ code: "malformed", message: "A catch-up of shared templates gives the sequence it holds of each trip-mate's." }, by!);
+      }
+      return Response.json(await sync(by!.account.id, since as number | undefined, mates as Held | undefined), { headers: by!.headers });
     },
   },
   {
@@ -81,6 +90,26 @@ export const libraryRoutes: Route[] = [
       const value = await read(request, by!);
       if (value instanceof Response) return value;
       return reply(await changePageTemplate(by!.account.id, value), by!);
+    },
+  },
+  {
+    method: "POST",
+    path: /^\/api\/library\/shares$/,
+    signedIn: true,
+    answer: async (request, _, by) => {
+      const value = await read(request, by!);
+      if (value instanceof Response) return value;
+      return reply(await shareTemplate(by!.account.id, value), by!);
+    },
+  },
+  {
+    method: "POST",
+    path: /^\/api\/library\/copies$/,
+    signedIn: true,
+    answer: async (request, _, by) => {
+      const value = await read(request, by!);
+      if (value instanceof Response) return value;
+      return reply(await copyShared(by!.account.id, value), by!, 201);
     },
   },
   {

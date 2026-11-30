@@ -1,5 +1,5 @@
 // Every check in the verification of each requirement planner/library claims, each refusal of
-// docs/spec/planner/library.md §3.2, and its isolation, race and cost tests (§4.7).
+// docs/spec/planner/library.md §3.2, and its isolation, race and cost tests (§4.9).
 
 import { afterEach, describe, expect, test } from "vitest";
 import { startingText, templateChangeToText, templateFromText, type PageTemplate, type TemplateChange } from "@itinero/pages";
@@ -435,7 +435,7 @@ describe("the refusals of §3.2", () => {
   });
 });
 
-describe("races (§4.7)", () => {
+describe("races (§4.9)", () => {
   test("twenty changes sent at once to one library are each applied, with a sequence of its own", async () => {
     const t = await traveller("Ana");
     await made(await add(t, { id: "before", title: "Before leaving" }));

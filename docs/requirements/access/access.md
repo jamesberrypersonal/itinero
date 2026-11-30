@@ -18,7 +18,9 @@ are the bookings system's:
   (ADR-0013, a trip's bookings have a page of their own, and its calendar is seen only by the
   travellers an admin chooses).
 - **A traveller's checklists**, on a trip or kept as templates outside any trip, are their own
-  (ADR-0024, a traveller's checklists are their own).
+  (ADR-0024, a traveller's checklists are their own). A template they share is seen by the members
+  of their trips, whatever their access (ADR-0029, a traveller can share a template with the
+  travellers on their trips).
 
 Access to a page is one of three levels: edit access, view access, or none. A traveller with edit
 access to a page may also see it. Access passes down the tree, from the trip as its root (ADR-0012,
@@ -280,15 +282,16 @@ account, and they may keep it or change it. A traveller changes their name at an
 > **Does a traveller's name show on every trip?** Yes. A traveller has one name, which every trip
 > they are on shows.
 
-### ACC-F14 — No traveller sees another traveller's checklists or templates, an admin included
+### ACC-F14 — No traveller sees another traveller's checklists or unshared templates, an admin included
 
-A traveller sees only their own checklists on a trip, and only their own templates. No other
-traveller sees them, whatever their access to the trip, and an admin is no exception. No grant an
-admin makes changes this. ^acc-f14
+A traveller sees only their own checklists on a trip. They see their own templates, and the
+templates the members of their trips share (`PLN-F20`), and no other. No other traveller sees a
+checklist or an unshared template, whatever their access to the trip, and an admin is no exception.
+No grant an admin makes changes this. ^acc-f14
 
 - **Verification:** on a running system, on a trip with an admin and a second traveller holding
-  edit access to the trip, where the second traveller keeps a checklist on the trip and a template
-  Before leaving,
+  edit access to the trip, where the second traveller keeps a checklist on the trip and an unshared
+  template Before leaving,
     - as the admin, confirm the trip shows them no checklist of the second traveller's, and their
       library holds no Before leaving
     - give the second traveller view access to the calendar, and an exception for a page, and
@@ -301,6 +304,9 @@ admin makes changes this. ^acc-f14
 > **Why is an admin not given them, when an admin is given everything else?** An admin manages
 > what the travellers share. A checklist is shared with nobody, so there is nothing of it to manage
 > (ADR-0024).
+
+> **Does an admin decide who sees a shared template?** No. Its traveller shares it with every
+> member of their trips, and no grant hides it (ADR-0029).
 
 ---
 
