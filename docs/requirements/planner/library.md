@@ -1,19 +1,26 @@
 # The library
 
 What the component `planner/library` promises to the components that use it, and through them to
-travellers. The library holds each traveller's checklist templates online, outside any trip. It
-applies each change a traveller makes to one of their templates, and keeps each of the traveller's
-devices up to date with their library. The component registry, `components.md`, gives it the prefix
+travellers. The library holds each traveller's checklist templates and page templates online,
+outside any trip. It applies each change a traveller makes to one of their templates, and keeps each
+of the traveller's devices up to date with their library. The component registry, `components.md`, gives it the prefix
 `PLN:LIBRARY`.
 
 Two roles appear below. A device is the app a traveller uses, on a computer or a phone, which the
 web app provides. The traveller is the role `requirements/README.md` defines.
 
-A template is a checklist a traveller keeps outside any trip, with a title and items in their
-order, to start a trip's checklists from. `requirements/planner/checklists.md` defines checklists,
-templates and the changes to them. A traveller's library is every template they keep, in the order
-they give. A traveller's library is their own, and no other traveller sees it (ADR-0024, a
-traveller's checklists are their own).
+A template is of one of two kinds:
+
+- **A checklist template** is a checklist a traveller keeps outside any trip, with a title and items
+  in their order, to start a trip's checklists from. `requirements/planner/checklists.md` defines
+  checklists, templates and the changes to them.
+- **A page template** is a title and text in Markdown a traveller keeps outside any trip, to start a
+  trip's pages from. `requirements/planner/pages.md` defines page templates and the changes to them.
+
+A traveller's library is every template they keep, each kind listed in the order they give. Where
+a requirement below says a template, it means one of either kind. A traveller's library is their
+own, and no other traveller sees it (ADR-0024, a traveller's checklists are their own, and ADR-0028,
+a new page can start from one of its traveller's own page templates).
 
 ---
 
@@ -58,12 +65,13 @@ the library as it was, and says why. ^pln-library-f2
 ### PLN:LIBRARY-F3 — A traveller deletes a template for good
 
 A traveller deletes any of their own templates. The library then holds nothing of it, and gives it
-to no device again. Checklists already copied from it are unchanged. ^pln-library-f3
+to no device again. Checklists and pages already started from it are unchanged. ^pln-library-f3
 
 - **Verification:** on a running system, with a trip's checklist copied from Before leaving,
     - delete Before leaving, and confirm the library no longer holds it
     - confirm the trip's checklist still holds its items and ticks
     - delete Before leaving again, and confirm it is refused, with the reason
+    - delete a page template, and confirm the library no longer holds it
 
 > **What does this buy?** A traveller keeps their library to the lists they still use (`PLN-F17`).
 
@@ -78,6 +86,7 @@ never caught up is given the whole library. ^pln-library-f4
 
 - **Verification:** on a running system, with one traveller signed in on two devices,
     - on the first, add a template, change another, and delete a third
+    - on the first, add a page template, and rewrite another
     - catch the second up, and confirm its library equals the first's
     - catch the second up again, with nothing changed, and confirm it is given no template's text
     - sign in on a third device, catch it up, and confirm it is given the whole library
@@ -89,17 +98,20 @@ never caught up is given the whole library. ^pln-library-f4
 > Itinero opens or comes to the front, which is enough for a list one traveller changes
 > (`PLN:LIBRARY-NR1`).
 
-### PLN:LIBRARY-F5 — A traveller's library holds at most 100 templates
+### PLN:LIBRARY-F5 — A traveller's library holds at most 100 templates of each kind
 
-The library refuses a template added to a library that holds 100, and says why. ^pln-library-f5
+The library refuses a checklist template added to a library that holds 100 checklist templates,
+and a page template added to one that holds 100 page templates, and says why. ^pln-library-f5
 
 - **Verification:** on a running system,
-    - fill a traveller's library with 100 templates, add one more, and confirm it is refused, with
-      the reason
+    - fill a traveller's library with 100 checklist templates, add one more, and confirm it is
+      refused, with the reason
     - delete one, add one, and confirm it is accepted
+    - fill another traveller's library with 100 page templates, add one more, and confirm it is
+      refused, with the reason, while a checklist template is still accepted
 
-> **What does this buy?** A library whose every template holds its largest checklist stays small
-> enough for a phone to keep a copy of.
+> **What does this buy?** A library whose every template is as large as a checklist or a page may
+> be stays small enough for a phone to keep a copy of.
 
 ### PLN:LIBRARY-F6 — A traveller's library starts with two default templates, given once
 
@@ -125,6 +137,58 @@ comes back. ^pln-library-f6
 > **Why are the defaults given only once?** A traveller who deletes one has chosen not to keep it.
 > Giving it again would undo that choice.
 
+> **Is a library given a default page template?** No. A new page already starts with the built-in
+> headings (`PLN:PAGES-F11`), so a default page template would repeat them.
+
+### PLN:LIBRARY-F7 — A traveller adds a page template to their library, with a title and text
+
+A signed-in traveller adds a page template to their library, with a title and text, which a device
+may take from a page the traveller sees. The library puts a new page template after every other
+page template it holds, and lists page templates apart from checklist templates. It keeps the title
+and text as `planner/pages` keeps a page's, and refuses either over a page's limits, saying why
+(`PLN:PAGES-F12`). ^pln-library-f7
+
+- **Verification:** on a running system, as a signed-in traveller with an empty library,
+    - add a page template titled Country research, with the built-in headings as its text, and
+      confirm the library holds it alone among its page templates, with its text unchanged, and
+      holds no checklist template
+    - add a page template titled City research, with text saved from a page, holding a heading, a
+      checklist and a line in Chilean Spanish, and confirm the library lists Country research, then
+      City research, with the text unchanged
+    - add a page template with text of 100,001 characters, and confirm it is refused, with the
+      reason
+
+> **What does this buy?** A traveller keeps the layouts they research under, and starts a new page
+> from one on any trip (`PLN-F19`).
+
+> **Does the library check that the traveller may see the page?** No. A device sends the page's
+> title and text, from the copy of the trip it holds. A device that sends other text adds only to
+> its own traveller's library.
+
+### PLN:LIBRARY-F8 — A traveller renames, rewrites and orders their page templates
+
+The library applies each change a traveller makes to one of their own page templates: a new title,
+new text, or a new place among their page templates. It refuses a change naming a page template the
+traveller does not hold, as it refuses one to a checklist template (`PLN:LIBRARY-F2`). It refuses a
+change for a checklist template that names a page template, and a change for a page template that
+names a checklist template, in the same way. A refused change leaves the library as it was, and
+says why. ^pln-library-f8
+
+- **Verification:** on a running system, with the library of `PLN:LIBRARY-F7`'s verification, and
+  a checklist template Before leaving,
+    - rename Country research to Research, rewrite its text, and confirm the library holds both
+    - move City research before Country research, and confirm the library lists it first among its
+      page templates, with Before leaving unchanged
+    - as another traveller, rewrite City research by its identifier, and confirm it is refused in
+      the same way as a rewrite of a page template nobody holds, and that the template is unchanged
+    - rename City research with a change for a checklist template, and Before leaving with a change
+      for a page template, and confirm each is refused as for a template the library does not hold
+    - rename City research with a title of 201 characters, and confirm it is refused, with the
+      reason, and the template is unchanged
+
+> **What does this buy?** A traveller's page templates change only as they change them, and keep
+> the order they give (`PLN-F19`).
+
 ---
 
 ## Non-functional requirements
@@ -135,14 +199,17 @@ The library gives a traveller's devices their own templates, and nothing of any 
 library: no template, no title and no count. That holds whatever the device asks for. ^pln-library-nfr1
 
 - **Verification:** with a device altered to send any request, as a traveller whose library is
-  empty, while another traveller's library holds Before leaving,
+  empty, while another traveller's library holds Before leaving and the page template City
+  research,
     - catch up from the start, and confirm nothing is given
     - change and delete Before leaving by its identifier, and confirm each is refused as for a
+      template nobody holds
+    - change and delete City research by its identifier, and confirm each is refused as for a
       template nobody holds
     - send a request with no session, and confirm it is refused
 
 > **What does this buy?** A traveller's library is their own, so it reaches no one else
-> (ADR-0024, a traveller's checklists are their own).
+> (ADR-0024, a traveller's checklists are their own, and ADR-0028).
 
 ### PLN:LIBRARY-NFR2 — A traveller's library costs nothing to host
 
@@ -150,9 +217,9 @@ A traveller's library, used each day from three devices, stays within the free p
 online side runs on. ^pln-library-nfr2
 
 - **Verification:**
-    - with ten travellers, each with a library of 50 templates and three devices catching up thirty
-      times a day, and changing ten templates a day, confirm the day's requests, rows read and rows
-      written stay within the free plan's daily limits
+    - with ten travellers, each with a library of 50 checklist templates and 50 page templates, and
+      three devices catching up thirty times a day, and changing ten templates a day, confirm the
+      day's requests, rows read and rows written stay within the free plan's daily limits
 
 > **What does this buy?** Itinero is personal software, and costs nothing to run beyond its domain
 > name (ADR-0015, Itinero's online side runs on Cloudflare's free plan, and travellers sign in with
@@ -168,7 +235,7 @@ online side runs on. ^pln-library-nfr2
 | **PLN:LIBRARY-NR2** | Share a template with another traveller | A traveller's library is their own (ADR-0024, a traveller's checklists are their own) |
 | **PLN:LIBRARY-NR3** | Keep a deleted template for restoring | A delete is for good, once the traveller confirms (ADR-0024) |
 | **PLN:LIBRARY-NR4** | Accept a change from a device with no connection, or merge changes made while apart | A traveller's library changes only while they are online, as a trip does (ADR-0004, a trip is read-only offline) |
-| **PLN:LIBRARY-NR5** | Check what a template holds | `planner/checklists`, which holds checklists and templates, checks every change to one |
-| **PLN:LIBRARY-NR6** | Copy a template into a trip | `planner/trip-host`, which holds each trip online, adds the copy to the trip |
+| **PLN:LIBRARY-NR5** | Check what a template holds | `planner/checklists`, which holds checklists and checklist templates, and `planner/pages`, which holds pages and page templates, check every change to one |
+| **PLN:LIBRARY-NR6** | Copy a template into a trip | `planner/trip-host`, which holds each trip online, adds the copy to the trip, as a checklist or as a new page's text |
 
 ^pln-library-nr

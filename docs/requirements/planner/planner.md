@@ -20,7 +20,7 @@ A trip is built from these parts:
 | **Page** | Research a traveller writes by hand, belonging to one trip | Notes on where to eat in Lyon |
 | **Graveyard** | The pages travellers have deleted from a trip, kept so that they can be restored | A city's notes, deleted with the city |
 | **Checklist** | A title and a list of items, each ticked or not, belonging to one traveller on one trip | Before leaving: passport valid for six months, copies of documents, travel insurance |
-| **Template** | A checklist a traveller keeps for themselves, outside any trip, to start a trip's checklists from | The same Before leaving, kept for every trip |
+| **Template** | A checklist or a page a traveller keeps for themselves, outside any trip, to start a trip's checklists or pages from | The same Before leaving, kept for every trip |
 
 A trip's calendar holds pencilled stretches and firm items. A trip's bookings have a page of their
 own, and the calendar shows them too (ADR-0013). A day of a trip is one calendar date. A firm item's
@@ -384,8 +384,8 @@ templates in the order they choose, and delete one for good once they confirm. ^
 > **What does this buy?** A traveller writes a list they keep for every trip once, rather than once
 > for each trip.
 
-> **Can a template hold anything but a checklist?** No. A template holds a title and a list of
-> items. A page still belongs to one trip (`PLN-NR4`).
+> **Can a template hold anything but a checklist?** Yes, a page's title and text, which a new page
+> starts from (`PLN-F19`). A page still belongs to one trip (`PLN-NR4`).
 
 ### PLN-F18 — A traveller starts checklists of their own on a trip, and ticks their items
 
@@ -427,6 +427,35 @@ them. ^pln-f18
 
 > **Where does a list the travellers share go?** On a page, in Markdown, where each traveller who
 > may see the page sees the same ticks (`PLN-F7`).
+
+### PLN-F19 — A traveller keeps page templates of their own, and starts a new page from one
+
+A traveller keeps any number of page templates, each a title and text in Markdown, beside their
+checklist templates. A page template belongs to the traveller and to no trip, and only that
+traveller sees it or changes it. A traveller saves a page they may see as a new page template. They
+rename, rewrite and arrange their page templates in the order they choose, and delete one for good
+once they confirm. A new page starts with the built-in headings (`PLN:PAGES-F11`), or with the text
+of one of the traveller's page templates, if they choose it. A page and the template it was started
+from change apart from each other (ADR-0028, a new page can start from one of its traveller's own
+page templates). ^pln-f19
+
+- **Verification:** on a running system, with a traveller on two trips, and another traveller who
+  is an admin of both,
+    - on one trip, save a page holding the headings Visas, Money and Getting Around as a page
+      template, and confirm the template holds the page's title and text
+    - on the other trip, start a new page from the template, and confirm the page holds its text
+    - rewrite the template, and confirm the page is unchanged
+    - rewrite the page, and confirm the template is unchanged
+    - start a new page without choosing a template, and confirm it holds the built-in headings
+    - sign in as the admin, and confirm the template is offered on neither trip
+    - delete the template, confirm the traveller is asked first, and confirm it is then gone
+    - on a phone with no connection, confirm the page templates read as they were last changed
+
+> **What does this buy?** A group that researches under headings of its own lays them out once,
+> rather than on every new page.
+
+> **How does a group share one layout?** One traveller keeps it on a page of the trip, and each
+> traveller saves it as a template of their own (ADR-0028).
 
 ---
 

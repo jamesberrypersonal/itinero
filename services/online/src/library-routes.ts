@@ -2,11 +2,11 @@
 // which access/accounts checks before the request reaches it, and works on that account's library
 // alone.
 
-import { addTemplate, changeTemplate, deleteTemplate, sync } from "./library.ts";
+import { addPageTemplate, addTemplate, changePageTemplate, changeTemplate, deleteTemplate, sync } from "./library.ts";
 import { body, type Refusal, type Result } from "./result.ts";
 import type { Route, SignedIn } from "./route.ts";
 
-/** A refusal's status (§3.2). Every refusal from planner/checklists but `malformed` is 409. */
+/** A refusal's status (§3.2). Every refusal from planner/checklists or planner/pages but `malformed` is 409. */
 function status(code: string): number {
   if (code === "malformed") return 400;
   if (code === "unknown-template") return 404;
@@ -61,6 +61,26 @@ export const libraryRoutes: Route[] = [
       const value = await read(request, by!);
       if (value instanceof Response) return value;
       return reply(await changeTemplate(by!.account.id, value), by!);
+    },
+  },
+  {
+    method: "POST",
+    path: /^\/api\/library\/page-templates$/,
+    signedIn: true,
+    answer: async (request, _, by) => {
+      const value = await read(request, by!);
+      if (value instanceof Response) return value;
+      return reply(await addPageTemplate(by!.account.id, value), by!, 201);
+    },
+  },
+  {
+    method: "POST",
+    path: /^\/api\/library\/page-changes$/,
+    signedIn: true,
+    answer: async (request, _, by) => {
+      const value = await read(request, by!);
+      if (value instanceof Response) return value;
+      return reply(await changePageTemplate(by!.account.id, value), by!);
     },
   },
   {

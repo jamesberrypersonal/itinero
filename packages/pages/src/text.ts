@@ -5,9 +5,9 @@ import { fields, makePage, readWhere, text, whole } from "./apply.ts";
 import { ORDER } from "./order.ts";
 import { attempt, fail, type Change, type Page, type Result } from "./types.ts";
 
-type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
+export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
-function canonical(value: Json): string {
+export function canonical(value: Json): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
   if (value !== null && typeof value === "object") {
     return `{${Object.keys(value)
@@ -26,7 +26,7 @@ export function changeToText(change: Change): string {
   return canonical(JSON.parse(JSON.stringify(change)) as Json);
 }
 
-function readJson(source: string, what: string): unknown {
+export function readJson(source: string, what: string): unknown {
   if (typeof source !== "string") fail("malformed", `The ${what} is not text.`);
   try {
     return JSON.parse(source);

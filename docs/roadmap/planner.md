@@ -16,6 +16,19 @@ the planner's itinerary. The planner is the first system that needs that compone
 
 ### Phase 3 — Before a first trip
 
+#### Milestone Planner-3.3 — A traveller's page templates
+
+- Each traveller's library holds page templates beside their checklist templates (ADR-0028, a new
+  page can start from one of its traveller's own page templates). The planner has `PLN-F19`,
+  `planner/pages` has `PLN:PAGES-F12`, and `planner/library` has `PLN:LIBRARY-F7` and
+  `PLN:LIBRARY-F8`.
+- `@itinero/pages` makes each page template, applies each change to one, and places it among its
+  traveller's others. Its test suite proves `PLN:PAGES-F12` by the verification it carries.
+- The library keeps page templates in its D1 table of templates, by their kind, made by the
+  migration `0004_page_templates.sql`. The online side's suite proves each requirement of
+  `planner/library` for both kinds, with ten travellers' day within the free plan.
+- The form for a new page and the screen of templates are Milestone Web-2.8's.
+
 #### Milestone Planner-3.2 — A firm item's address
 
 - A firm item may hold an address of one line, kept as written, and a firm item that is not travel
@@ -189,13 +202,6 @@ The checks of the planner's requirements that need a phone or the screens wait i
 roadmap.
 
 ### Phase 3 — Before a first trip
-
-#### Milestone Planner-3.3 — A traveller's page templates
-
-- Keep each traveller's page templates in their library, beside their checklist templates
-  (ADR-0028, a new page can start from one of its traveller's own page templates). Add the
-  requirements to `planner/library`, and give how in its specification. Do TODO-57.
-- Store the templates in the online side's D1 database, and prove their requirements in its suite.
 
 #### Milestone Planner-3.4 — Templates shared with a trip's members
 

@@ -4,6 +4,17 @@ What has been done, newest first. The live work list, `TODO.md`, numbers each pi
 owed, such as TODO-9. An entry that finishes one of those items names it, so a reader can find what
 became of its number. `documentation-system.md` sets the rules.
 
+## 2026-11-30 — TODO-57, page templates kept in each traveller's library
+
+*By:* James Berry, with Claude
+
+Each traveller's library holds page templates beside their checklist templates, each a title and
+text held to a page's limits, which only they see and change (`PLN-F19`, ADR-0028). The online side
+adds, renames, rewrites, orders and deletes them, and catches each device up on them, listed apart
+from checklist templates (`PLN:LIBRARY-F7`, `PLN:LIBRARY-F8`). `@itinero/pages` makes each template
+and applies each change to one (`PLN:PAGES-F12`). This completes Milestone Planner-3.3. The rest of
+TODO-57, the form for a new page and the screen of templates, follows in Milestone Web-2.8.
+
 ## 2026-11-30 — TODO-58, a calendar hidden trip by trip
 
 *By:* James Berry, with Claude
