@@ -256,3 +256,11 @@ Each part of a system is named by its address, the system and the part's own nam
 
 - Tint each day of the calendar with the colours of the countries covering it. Do TODO-55.
 - Show the calendar on a phone as a grid of weeks, with the chosen day's items below it. Do TODO-56.
+
+#### Milestone Web-2.9 — A new page from a traveller's template
+
+**Waits on:** Milestone Planner-3.3
+
+- Let the form for a new page start from the built-in headings or from one of the traveller's page
+  templates, let a traveller save a page as a template, and show their page templates beside their
+  checklist templates. Keep the templates in the library's copy on the device. Do TODO-57.

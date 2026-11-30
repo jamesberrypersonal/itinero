@@ -3,7 +3,7 @@
 What needs active work, and what waits on a decision. `documentation-system.md` gives the list's
 rules. When an item is done, it leaves this list for `CHANGELOG.md` in the commit that finishes it.
 
-*Next free:* TODO-57
+*Next free:* TODO-58
 
 ## Tags
 
@@ -597,3 +597,25 @@ below the grid, as a day's row shows them now, and a traveller with edit access 
 them there.
 
 *Releases:* Milestone Web-2.8.
+
+### TODO-57 — Let a traveller start a new page from a page template of their own
+
+*Tags:* planner/library, planner/pages, web/screens
+*Written:* 2026-11-30
+
+*Problem:* A group that researches under headings of its own has to rearrange every new page by
+hand, or copy its text from a page they keep as a template.
+
+*Reason:* The form for a new page starts with the headings the pages component gives
+(`WEB:SCREENS-F14`), and those are fixed in the code (`PLN:PAGES-F11`), so no traveller can change
+them. A beta tester asked for it on 2026-11-27, in
+[issue 42](https://github.com/jamesberrypersonal/itinero/issues/42).
+
+*Proposal:* Keep each traveller's page templates in their library, beside their checklist
+templates, and let the form for a new page start from the built-in headings or from one of them. A
+traveller saves a page as a template, and manages their templates where their checklist templates
+are (ADR-0028, a new page can start from one of its traveller's own page templates). Add the
+requirements to `planner/library` and the web app's screens, store the templates in the online
+side's D1 database, and build the form's choice.
+
+*Releases:* Milestone Planner-3.3 and Milestone Web-2.9.
