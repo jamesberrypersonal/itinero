@@ -501,25 +501,28 @@ seemed to do nothing.
 
 *Releases:* Nothing is planned for it yet.
 
-### TODO-50 — Decide whether a traveller can share a checklist with the trip
+### TODO-50 — Let a traveller share a template with the travellers on their trips
 
-*Tags:* planner/checklists, web/screens
+*Tags:* planner/library, planner/checklists, planner/pages, web/screens
 *Written:* 2026-11-26
 
-*Problem:* No other traveller on a trip can see a traveller's checklist, so a traveller cannot show
-the group what they check before leaving.
+*Problem:* No other traveller on a trip can see a traveller's checklists or templates, so a
+traveller cannot show the group what they check before leaving, or give it a layout for its pages.
 
-*Reason:* Each traveller's checklists are their own, and no other traveller sees them, admins
-included (ADR-0024, a traveller's checklists are their own, and start from templates kept outside
-any trip). A page can hold a checklist in Markdown, but every member ticks the same one. A beta
-tester asked for it on 2026-11-26, in
+*Reason:* Each traveller's checklists and templates are their own, and no other traveller sees
+them, admins included (ADR-0024, a traveller's checklists are their own, and start from templates
+kept outside any trip). A page can hold a checklist in Markdown, but every member ticks the same
+one. A beta tester asked to share a checklist on 2026-11-26, in
 [issue 35](https://github.com/jamesberrypersonal/itinero/issues/35).
 
-*Proposal:* Decide whether a traveller can share a checklist with the trip, off by default, and
-whether others can only read it or also copy it into their own, as `PLN:CHECKLISTS-F4` copies one.
-Record it in a decision record that supersedes ADR-0024.
+*Proposal:* Let a traveller share any template of theirs, a checklist template or a page template,
+with every member of each trip they are on, who starts a checklist or a page from it or copies it
+into their own library, and never changes it (ADR-0029, a traveller can share a template with the
+travellers on their trips). Add the requirements to `planner/library` and the web app's screens,
+give the online side each traveller's trip-mates' shared templates, and show them in the web app
+with their traveller's name. When it is done, accept ADR-0029, and mark ADR-0024 superseded by it.
 
-*Releases:* Nothing is planned for it yet.
+*Releases:* Milestone Planner-3.4 and Milestone Web-2.10.
 
 ### TODO-51 — Prove the checks Phase 1 of the web app left for the iPhone and new time-zone rules
 

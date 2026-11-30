@@ -264,3 +264,11 @@ Each part of a system is named by its address, the system and the part's own nam
 - Let the form for a new page start from the built-in headings or from one of the traveller's page
   templates, let a traveller save a page as a template, and show their page templates beside their
   checklist templates. Keep the templates in the library's copy on the device. Do TODO-57.
+
+#### Milestone Web-2.10 — Templates shared with a trip's members
+
+**Waits on:** Milestone Planner-3.4
+
+- Let a traveller share or stop sharing each of their templates, and show them their trip-mates'
+  shared templates with each traveller's name, to start a checklist or a page from, or to copy into
+  their own library. Keep the shared templates in the library's copy on the device. Do TODO-50.

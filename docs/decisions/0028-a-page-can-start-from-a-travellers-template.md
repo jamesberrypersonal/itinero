@@ -46,8 +46,9 @@ first, and is for good, as a checklist template's is.
 - A traveller's page templates carry across every trip they plan, and are on their phone with no
   connection, as their library is. Making a page still needs a connection (ADR-0004, a trip is
   read-only offline).
-- No template is shared. A group that wants one layout keeps it on a page, and each traveller saves
-  it as a template of their own. A change to the group's page reaches no one's template.
+- A template is shared only as ADR-0029 (a traveller can share a template with the travellers on
+  their trips) gives. Without it, a group that wants one layout keeps it on a page, and each
+  traveller saves it as a template of their own.
 - The access system holds no grant for a template: whatever signs a traveller in gives them their
   own templates, and no one else's.
 - A template is not a page, so it is never in a trip's tree, its search or its home page.

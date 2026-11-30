@@ -53,6 +53,7 @@ keeps:
 | [0026](0026-continuous-integration-runs-the-browser-tests-in-one-engine-and-all-three-by-hand.md) | Continuous integration runs the browser tests in one engine, and all three by hand | workspace | Accepted |
 | [0027](0027-a-trips-sheet-to-print.md) | A trip's sheet to print holds each traveller's bookings, plan and emergency details | web/screens | Accepted |
 | [0028](0028-a-page-can-start-from-a-travellers-template.md) | A new page can start from one of its traveller's own page templates | planner, web/screens | Proposed until TODO-57 is done |
+| [0029](0029-a-traveller-can-share-a-template.md) | A traveller can share a template with the travellers on their trips | planner, access, web/screens | Proposed until TODO-50 is done |
 
 ## By subject
 
@@ -83,6 +84,7 @@ keeps:
 | [0024](0024-checklists-are-each-travellers-own.md) | A traveller's checklists are their own, and start from templates kept outside any trip | Accepted |
 | [0025](0025-a-firm-item-may-hold-an-address.md) | A firm item may hold an address, kept as written, and takes its time zone from the stretch | Accepted |
 | [0028](0028-a-page-can-start-from-a-travellers-template.md) | A new page can start from one of its traveller's own page templates | Proposed until TODO-57 is done |
+| [0029](0029-a-traveller-can-share-a-template.md) | A traveller can share a template with the travellers on their trips | Proposed until TODO-50 is done |
 
 ### access
 
@@ -93,6 +95,7 @@ keeps:
 | [0013](0013-bookings-have-a-page-of-their-own.md) | A trip's bookings have a page of their own, and its calendar is seen only by the travellers an admin chooses | Accepted |
 | [0015](0015-the-online-side-runs-on-cloudflare.md) | Itinero's online side runs on Cloudflare's free plan, and travellers sign in with Google alone | Accepted |
 | [0024](0024-checklists-are-each-travellers-own.md) | A traveller's checklists are their own, and start from templates kept outside any trip | Accepted |
+| [0029](0029-a-traveller-can-share-a-template.md) | A traveller can share a template with the travellers on their trips | Proposed until TODO-50 is done |
 
 ### web
 
@@ -131,6 +134,7 @@ keeps:
 |---|---|---|
 | [0027](0027-a-trips-sheet-to-print.md) | A trip's sheet to print holds each traveller's bookings, plan and emergency details | Accepted |
 | [0028](0028-a-page-can-start-from-a-travellers-template.md) | A new page can start from one of its traveller's own page templates | Proposed until TODO-57 is done |
+| [0029](0029-a-traveller-can-share-a-template.md) | A traveller can share a template with the travellers on their trips | Proposed until TODO-50 is done |
 
 ### shared/doc-check
 
