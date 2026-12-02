@@ -2,9 +2,9 @@
 
 What the component `planner/trip-host` promises to the components that use it, and through them to
 travellers. The trip host holds the one copy of each trip online, which every change is applied to.
-It holds the trip's calendar, its pages, its grants of access, its bookings and each traveller's
-checklists, applies each
-change a traveller makes once the change is allowed, and keeps each traveller's devices up to date
+It holds the trip's calendar, its pages and the template its new pages start with, its grants of
+access, its bookings and each traveller's checklists, applies each change a traveller makes once
+the change is allowed, and keeps each traveller's devices up to date
 with what they may see. The component registry, `components.md`, gives it the prefix `PLN:HOST`.
 
 Three roles appear below. A device is the app a traveller uses, on a computer or a phone, which the
@@ -14,7 +14,9 @@ The parts of a trip are those the planner's requirements define, in
 `requirements/planner/planner.md`:
 
 - **The calendar** holds the pencilled stretches and the unbooked firm items.
-- **The pages** hold the travellers' research, in a tree, with a graveyard for deleted pages.
+- **The pages** hold the travellers' research, in a tree, with a graveyard for deleted pages. The
+  trip's page template is the text every new page on the trip starts with, which only the trip's
+  creator sets (ADR-0030, a trip's creator sets the text its pages start with).
 - **The grants** hold the access each traveller has been given to the trip, its pages and its
   calendar.
 - **The bookings** hold what the trip's travellers have booked, such as flights and stays, each
@@ -34,7 +36,8 @@ five.
 
 A signed-in traveller creates a trip with a name, its first and last dates, and the countries it
 will visit. The trip host makes the trip, with a page at the top for each country, and makes the
-traveller its creator and admin. ^pln-host-f1
+traveller its creator and admin. The traveller may also give the template each country's page
+starts with, and the trip's page template (`PLN:HOST-F11`). ^pln-host-f1
 
 - **Verification:** on a running system, as a signed-in traveller,
     - create a trip named Patagonia, from 1 to 20 December 2026, visiting Chile and Argentina
@@ -215,6 +218,36 @@ checklists on one trip. ^pln-host-f10
 > **Does a change to a traveller's checklist tell the other devices on the trip?** Each open device
 > is told of the new sequence, as for every change, and catches up. It is given nothing, since
 > nothing it may hold changed. The message names no part of the trip (`PLN:HOST-F6`).
+
+### PLN:HOST-F11 — A trip's creator sets the text its pages start with, and every member is given the page template
+
+The trip host starts each country's page with the template the creator gives as they create the
+trip, or with Itinero's own where they give none (`PLN:PAGES-F6`). It keeps the page template the
+creator gives, either then or later, and refuses it from any other traveller on the trip, an admin
+included. It refuses a template longer than a page's text may be, saying why. Every member's device
+is given the page template, and given it again only once it changes. A trip whose creator gave none
+holds no page template, and its new pages start with Itinero's own. Changing the page template
+changes no page already on the trip. ^pln-host-f11
+
+- **Verification:** on a running system, as a signed-in traveller, with a second traveller, then an
+  admin, joining the trip,
+    - create a trip visiting Chile and Argentina, with a template for its country pages and a page
+      template, and confirm both country pages hold the first, and the creator's device and the
+      second traveller's are each given the second
+    - create a trip with neither, and confirm its country pages hold Itinero's template for a
+      country's page, and no device is given a page template
+    - as the creator, change the page template, and confirm the sequence rises by one, a device that
+      caught up before is given the new template once, and the pages on the trip are unchanged
+    - as the admin, and as the second traveller with edit access, change the page template, and
+      confirm each is refused, with the reason, and the template is unchanged
+    - give a template of 100,000 characters, as the trip is created and after, and confirm each is
+      accepted, then one of 100,001, and confirm each is refused, with the reason
+
+> **What does this buy?** Every page added to a trip starts with the layout the trip's creator
+> chose, on every traveller's device (`PLN-F21`).
+
+> **Why is the template for country pages not kept?** Each country's page is made with the trip,
+> so no page would start from it afterwards (ADR-0030).
 
 ---
 

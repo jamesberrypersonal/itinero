@@ -11,9 +11,9 @@ tells each open device when a trip changes.
 
 ## 2. Scope
 
-The trip host covers a trip's calendar, pages, grants of access, bookings and each traveller's
-checklists as stored online, the changes to them, catching a device up, telling open devices of changes, and reading and restoring pages in the
-graveyard.
+The trip host covers a trip's calendar, pages and page template, grants of access, bookings and each
+traveller's checklists as stored online, the changes to them, catching a device up, telling open
+devices of changes, and reading and restoring pages in the graveyard.
 
 Three things act on it:
 
@@ -64,7 +64,7 @@ may show.
 
 | Request | Body | Gives |
 |---|---|---|
-| `POST /api/trips` | `{ "name": ..., "first": ..., "last": ..., "countries": [ ... ] }` | `{ "trip": ... }`, the new trip's identifier, with status 201 (§4.2) |
+| `POST /api/trips` | `{ "name": ..., "first": ..., "last": ..., "countries": [ ... ], "templates": { "country": ..., "page": ... } }` | `{ "trip": ... }`, the new trip's identifier, with status 201 (§4.2) |
 | `GET /api/trips` | None | `{ "trips": [ { "trip": ..., "name": ..., "dates": { "first": ..., "last": ... } } ] }`: each trip the account is on (§4.2) |
 | `POST /api/trips/{trip}/changes` | `{ "target": "calendar" \| "pages" \| "grants" \| "bookings" \| "checklists", "change": ..., "agreed": ... }` | `{ "sequence": ... }` (§4.3) |
 | `POST /api/trips/{trip}/sync` | `{ "since": ..., "holdsCalendar": ... }` | What the device may hold that changed since (§4.4) |
@@ -72,6 +72,7 @@ may show.
 | `POST /api/trips/{trip}/bookings` | `{ "bookings": [ ... ] }` | `{ "bookings": [ ... ] }`: the text form of each booking named that the traveller may see (§4.4) |
 | `POST /api/trips/{trip}/checklists` | `{ "id": ..., "title": ... }`, or `{ "id": ..., "from": ... }` | `{ "sequence": ... }`, with status 201 (§4.8) |
 | `DELETE /api/trips/{trip}/checklists/{id}` | None | `{ "sequence": ... }` (§4.8) |
+| `PUT /api/trips/{trip}/page-template` | `{ "text": ... }` | `{ "sequence": ... }` (§4.9) |
 | `GET /api/trips/{trip}/buried/{page}` | None | `{ "page": ... }`: a page in the graveyard, in its text form, to an admin (§4.6) |
 | `GET /api/trips/{trip}/live` | None | A WebSocket that is told of each change (§4.5) |
 
@@ -79,12 +80,13 @@ A `change` is written in the text form of its package: the itinerary's for `cale
 for `pages`, the permissions' for `grants`, the bookings' for `bookings`, and the checklists' for
 `checklists`. `from` is a checklist or a template, in the checklists' text form. `countries` is a list of country codes, from the
 itinerary's list of countries. `agreed`, where present, is the number of travellers the traveller
-agreed would come to see a moved page.
+agreed would come to see a moved page. `templates`, where present, holds `country`, `page`, both or
+neither, each a text in Markdown (§4.9).
 
 | Refusal code | Status | When |
 |---|---|---|
 | `not-a-member` | 404 | A request about a trip the account is not on, whether or not the trip exists, or from a member the trip's grants do not hold |
-| `creator-only` | 403 | A calendar change that renames the trip or sets its dates, `rename` or `trip-dates`, by a traveller who is not the trip's creator |
+| `creator-only` | 403 | A calendar change that renames the trip or sets its dates, `rename` or `trip-dates`, or a page template, by a traveller who is not the trip's creator |
 | `own-dates-only` | 403 | A `traveller-dates` change for another traveller, by a traveller who is not an admin |
 | `membership-only` | 403 | An `add` or a `remove` grant sent by a device. Only `access/membership` sends them |
 | `unknown-traveller` | 409 | A booking naming a traveller who is not on the trip. `details.traveller` names them |
@@ -112,7 +114,9 @@ type Member = Who & { creator: boolean };        // the Worker gives it (§4)
 
 class TripHost {
   create(trip: string, creator: Member, name: string, first: string, last: string,
-         countries: readonly string[]): Promise<Result<true>>;
+         countries: readonly string[],
+         templates?: { country?: string; page?: string }): Promise<Result<true>>;
+  setPageTemplate(who: Member, text: string): Promise<Result<{ sequence: number }>>;
   change(who: Member, target: "calendar" | "pages" | "grants" | "bookings" | "checklists",
          change: string, agreed?: number): Promise<Result<{ sequence: number }>>;
   addChecklist(who: Member, id: string, start: { title: string } | { from: string })
@@ -157,8 +161,9 @@ Behaviour crossing every operation:
 - **Every change and every read is checked first.** The trip host asks `access/permissions`'
   `authorise`, with the trip's grants, pages and member (ACC-NFR1), apart from the checks §4.3
   names that it makes itself: who may set the trip's name and each traveller's dates, the grant
-  changes only `access/membership` sends, and every request about a checklist. A refusal is
-  returned unchanged, and nothing is read or written.
+  changes only `access/membership` sends, every request about a checklist, and who may set the
+  page template, which the section on the trip's page template gives. A refusal is returned
+  unchanged, and nothing is read or written.
 - **One request at a time.** A Durable Object handles one request at a time. Each change is
   checked, applied and stored in one transaction of its database, so no change sees another half
   done.
@@ -167,7 +172,7 @@ Behaviour crossing every operation:
 
 ### 4.1 What the Durable Object stores
 
-*Plumbing:* each trip's Durable Object holds six tables:
+*Plumbing:* each trip's Durable Object holds seven tables:
 
 | Table | Holds |
 |---|---|
@@ -177,6 +182,7 @@ Behaviour crossing every operation:
 | `bookings` | One row for each booking, keyed by its identifier, in the bookings' text form, with its `changed` and the travellers it names, so that a catch-up works out which bookings a traveller may see without reading every booking's text |
 | `creator` | One row: the creator's account |
 | `checklists` | One row for each checklist, keyed by its owner and its identifier, with its `changed`, its `order`, and its text form in the checklists' text form, so that a catch-up reads only the rows of the traveller asking |
+| `page_template` | One row, where the creator gave a page template: its text, and its `changed` (§4.9) |
 
 The trip host reads a page's text only where it gives or writes that text: for a page a request
 names, or for a page a catch-up gives because it changed since the device's last one. Every request
@@ -207,10 +213,11 @@ rules a device holds (`PLN:ITINERARY-F6`).
    returning any refusal unchanged
 2. makes its pages with the pages' `newPages`, with a page for each country, titled with the name
    the itinerary's `countries()` gives it, and identified as `country-` and the country's code in
-   lower case, such as `country-cl`
-3. makes its grants with `newGrants`, and adds the creator with edit access to the trip and to the
+   lower case, such as `country-cl`, each holding `templates.country` where it is given (§4.9)
+3. checks `templates.page`, where it is given, with the pages' `checkTemplate`
+4. makes its grants with `newGrants`, and adds the creator with edit access to the trip and to the
    calendar
-4. stores all three, with a `sequence` of 1
+5. stores all three, and the page template where it is given, with a `sequence` of 1
 
 The Worker gives `create` the creator as `{ traveller, admin: true, creator: true }`, from the
 account `access/accounts` names, because the traveller becomes a member only once the trip is made.
@@ -292,6 +299,7 @@ the trip's members (`spec/web/trip-store.md` §4.2), and so marks the new admin 
 | `graveyard` | For each page the pages' `graveyard` lists whose `seenBy` holds the traveller, or for every one to an admin: its identifier, its title, and the number of pages that went with it |
 | `bookings` | For each booking whose `bookingLevel` for the traveller is view or edit, its identifier and its `changed`. A booking whose `changed` is after `since` also holds its text form |
 | `checklists` | For each checklist the traveller owns on the trip, in the order the checklists' `ordered` gives, its identifier and its `changed`. A checklist whose `changed` is after `since` also holds its text form. Another traveller's checklist is never listed, an admin's catch-up included |
+| `pageTemplate` | The trip's page template, to every member, where its `changed` is after `since`. Absent where the trip holds none, or it has not changed since (§4.9) |
 
 A `since` that is absent counts as 0, so every page holds its text form. The device then:
 
@@ -305,6 +313,8 @@ A `since` that is absent counts as 0, so every page holds its text form. The dev
 - fetches, with `POST /api/trips/{trip}/bookings`, each booking `bookings` lists without its text
   that the device does not hold, such as every booking of a trip once its traveller is made an admin
 - drops each checklist it holds that `checklists` does not list, since its traveller deleted it
+- keeps `pageTemplate` where it is given, and keeps the one it holds where it is absent. A catch-up
+  with no `since` that gives none means the trip holds none
 
 `pages(who, ids)` gives the text form of each page named that `seen` holds, and leaves out any
 other, without saying why. `bookings(who, ids)` does the same for each booking named whose
@@ -422,6 +432,33 @@ traveller, every request of theirs is refused with `not-a-member`, so nothing re
 checklists. A traveller who rejoins has the same account, and so owns the same rows. Their device
 holds no copy of the trip, so its first catch-up has no `since`, and is given each checklist whole.
 
+### 4.9 The trip's page template
+
+*Porcelain:* a trip's creator gives the text its country pages start with, and the trip's page
+template, the text every other new page starts with (`PLN:HOST-F11`, ADR-0030, a trip's creator
+sets the text its pages start with). Only the page template is kept, since every country's page is
+made with the trip, and no page starts from the country text afterwards.
+
+- **As the trip is created.** `create` hands `templates.country` to `newPages`, which starts each
+  country's page with it, or with the pages' `startingText("country")` where it is absent. It checks
+  `templates.page` with `checkTemplate`, and stores it in `page_template` with a `changed` of 1. Any
+  refusal, such as `text-length`, is returned unchanged, and nothing is created. A body whose
+  `templates` holds any other key, or a value that is not text, is refused with `malformed`.
+- **After.** `PUT /api/trips/{trip}/page-template` calls `setPageTemplate`. It refuses with
+  `creator-only` any traveller but the one the `creator` table names, an admin included, before it
+  reads the text. It checks the text with `checkTemplate`, raises the `sequence`, stores the text
+  with the new sequence as its `changed`, and tells every open socket of the sequence (§4.5). A body
+  holding anything but `text` is refused with `malformed`.
+- **Given to every member.** The catch-up gives `pageTemplate` to every traveller on the trip,
+  whatever their access, since a traveller who may add a page starts it from the template, and the
+  template holds nothing of the trip's research. It reads the one row of `page_template`, and gives
+  the text only where its `changed` is after `since` (§4.4).
+
+The trip host holds no country text, and a trip created with no `templates.page` has no row of
+`page_template`, so its devices start new pages with the pages' `startingText("page")`. A change
+to the page template rewrites no page. A device adds each new page with an `add` holding the text it
+started from, as §4.3 applies any other.
+
 ## 5. Resources
 
 | Resource | Path | Owned by |
@@ -474,6 +511,8 @@ database, since a trip cannot be deleted yet (`ACC-NR4`).
 | [PLN:HOST-F7](../../requirements/planner/trip-host.md#^pln-host-f7) | `grant`, safe to repeat, in §4.3, and `not-a-member` on catching up, in §4.4. |
 | [PLN:HOST-F8](../../requirements/planner/trip-host.md#^pln-host-f8) | `buried`, and the `restore` change, in §4.6. |
 | [ACC-F10](../../requirements/access/access.md#^acc-f10) | `seenBy`, recorded at each delete, and the `graveyard` of the catch-up (§4.4, §4.6). Refusing to open or restore a page to a traveller who is not an admin is `access/permissions`. |
+| [PLN:HOST-F11](../../requirements/planner/trip-host.md#^pln-host-f11) | `templates` in `POST /api/trips`, `setPageTemplate` and its `creator-only` refusal, the `page_template` table, and `pageTemplate` in the catch-up (§4.1, §4.2, §4.4, §4.9). The templates' checks are `planner/pages`. |
+| [PLN-F21](../../requirements/planner/planner.md#^pln-f21) | Starting a trip's country pages with the creator's text, keeping the page template, letting only the creator change it, and giving it to every member (§4.2, §4.9). Offering both in the screens is `web/screens`. |
 | [PLN:HOST-F10](../../requirements/planner/trip-host.md#^pln-host-f10) | The `checklists` table of §4.1, `addChecklist` and `deleteChecklist`, the checks of §4.8, a `remove` that keeps a traveller's checklists (§4.3), and `checklists` in the catch-up of §4.4. |
 | [ACC-F14](../../requirements/access/access.md#^acc-f14) | Each checklist given only to its owner, whatever the grants hold, and the checks of §4.8 made without `access/permissions`. A traveller's templates are `planner/library`. |
 | [PLN-F18](../../requirements/planner/planner.md#^pln-f18) | Each traveller's checklists on a trip, given to their devices alone, and kept while they are away from the trip (§4.8). The checklists themselves are `planner/checklists`. |

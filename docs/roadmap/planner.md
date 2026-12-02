@@ -16,6 +16,22 @@ the planner's itinerary. The planner is the first system that needs that compone
 
 ### Phase 3 — Before a first trip
 
+#### Milestone Planner-3.5 — A trip's templates for its pages
+
+- A trip's creator sets the text its pages start with: a template for its country pages as they
+  create it, and a page template for every other page, then and later (ADR-0030, a trip's creator
+  sets the text its pages start with). It supersedes ADR-0028 and ADR-0029, and keeps the sharing
+  of checklist templates. The planner has `PLN-F21`, and `planner/trip-host` has `PLN:HOST-F11`.
+- `@itinero/pages` gives Itinero's new templates, each opening with a formatting guide, starts a
+  trip's country pages with the creator's text, and checks a template against a page's limit
+  (`PLN:PAGES-F6`, `PLN:PAGES-F11`). Its test suite proves both by the verification each carries.
+- The trip host keeps the page template in a table of each trip's Durable Object, refuses it from
+  anyone but the creator, and gives it to every member's device once it changes.
+- Travellers keep no page templates. The library holds checklist templates alone, and the migration
+  `0006_no_page_templates.sql` deletes the page templates it held. The online side's suite proves
+  `PLN:HOST-F11` and every requirement of `planner/library` for checklist templates.
+- The forms the creator sets the templates in are Milestone Web-2.10's.
+
 #### Milestone Planner-3.4 — Templates shared with a trip's members
 
 - A traveller shares any template of theirs with every member of each trip they are on, who uses it
@@ -32,11 +48,10 @@ the planner's itinerary. The planner is the first system that needs that compone
 #### Milestone Planner-3.3 — A traveller's page templates
 
 - Each traveller's library holds page templates beside their checklist templates (ADR-0028, a new
-  page can start from one of its traveller's own page templates). The planner has `PLN-F19`,
-  `planner/pages` has `PLN:PAGES-F12`, and `planner/library` has `PLN:LIBRARY-F7` and
-  `PLN:LIBRARY-F8`.
+  page can start from one of its traveller's own page templates). The planner, `planner/pages` and
+  `planner/library` have requirements for them, which Milestone Planner-3.5 removes.
 - `@itinero/pages` makes each page template, applies each change to one, and places it among its
-  traveller's others. Its test suite proves `PLN:PAGES-F12` by the verification it carries.
+  traveller's others. Its test suite proves its requirement by the verification it carries.
 - The library keeps page templates in its D1 table of templates, by their kind, made by the
   migration `0004_page_templates.sql`. The online side's suite proves each requirement of
   `planner/library` for both kinds, with ten travellers' day within the free plan.

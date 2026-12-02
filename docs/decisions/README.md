@@ -52,8 +52,9 @@ keeps:
 | [0025](0025-a-firm-item-may-hold-an-address.md) | A firm item may hold an address, kept as written, and takes its time zone from the stretch | planner, web | Accepted |
 | [0026](0026-continuous-integration-runs-the-browser-tests-in-one-engine-and-all-three-by-hand.md) | Continuous integration runs the browser tests in one engine, and all three by hand | workspace | Accepted |
 | [0027](0027-a-trips-sheet-to-print.md) | A trip's sheet to print holds each traveller's bookings, plan and emergency details | web/screens | Accepted |
-| [0028](0028-a-page-can-start-from-a-travellers-template.md) | A new page can start from one of its traveller's own page templates | planner, web/screens | Accepted |
-| [0029](0029-a-traveller-can-share-a-template.md) | A traveller can share a template with the travellers on their trips | planner, access, web/screens | Accepted |
+| [0028](0028-a-page-can-start-from-a-travellers-template.md) | A new page can start from one of its traveller's own page templates | planner, web/screens | Superseded by ADR-0030 |
+| [0029](0029-a-traveller-can-share-a-template.md) | A traveller can share a template with the travellers on their trips | planner, access, web/screens | Superseded by ADR-0030 |
+| [0030](0030-a-trips-creator-sets-the-text-its-pages-start-with.md) | A trip's creator sets the text its pages start with | planner, access, web | Accepted |
 
 ## By subject
 
@@ -83,8 +84,9 @@ keeps:
 | [0021](0021-a-deleted-page-is-restored-only-to-its-old-place.md) | A deleted page is restored only to its old place | Accepted |
 | [0024](0024-checklists-are-each-travellers-own.md) | A traveller's checklists are their own, and start from templates kept outside any trip | Superseded by ADR-0029 |
 | [0025](0025-a-firm-item-may-hold-an-address.md) | A firm item may hold an address, kept as written, and takes its time zone from the stretch | Accepted |
-| [0028](0028-a-page-can-start-from-a-travellers-template.md) | A new page can start from one of its traveller's own page templates | Accepted |
-| [0029](0029-a-traveller-can-share-a-template.md) | A traveller can share a template with the travellers on their trips | Accepted |
+| [0028](0028-a-page-can-start-from-a-travellers-template.md) | A new page can start from one of its traveller's own page templates | Superseded by ADR-0030 |
+| [0029](0029-a-traveller-can-share-a-template.md) | A traveller can share a template with the travellers on their trips | Superseded by ADR-0030 |
+| [0030](0030-a-trips-creator-sets-the-text-its-pages-start-with.md) | A trip's creator sets the text its pages start with | Accepted |
 
 ### access
 
@@ -95,7 +97,8 @@ keeps:
 | [0013](0013-bookings-have-a-page-of-their-own.md) | A trip's bookings have a page of their own, and its calendar is seen only by the travellers an admin chooses | Accepted |
 | [0015](0015-the-online-side-runs-on-cloudflare.md) | Itinero's online side runs on Cloudflare's free plan, and travellers sign in with Google alone | Accepted |
 | [0024](0024-checklists-are-each-travellers-own.md) | A traveller's checklists are their own, and start from templates kept outside any trip | Superseded by ADR-0029 |
-| [0029](0029-a-traveller-can-share-a-template.md) | A traveller can share a template with the travellers on their trips | Accepted |
+| [0029](0029-a-traveller-can-share-a-template.md) | A traveller can share a template with the travellers on their trips | Superseded by ADR-0030 |
+| [0030](0030-a-trips-creator-sets-the-text-its-pages-start-with.md) | A trip's creator sets the text its pages start with | Accepted |
 
 ### web
 
@@ -108,6 +111,7 @@ keeps:
 | [0018](0018-the-web-app-is-built-with-preact.md) | The web app is built with Preact, and served by Itinero's own Worker | Accepted |
 | [0019](0019-a-place-time-zone-comes-from-a-list.md) | A place's time zone is filled in from a list of places, kept on the phone one country at a time | Accepted |
 | [0025](0025-a-firm-item-may-hold-an-address.md) | A firm item may hold an address, kept as written, and takes its time zone from the stretch | Accepted |
+| [0030](0030-a-trips-creator-sets-the-text-its-pages-start-with.md) | A trip's creator sets the text its pages start with | Accepted |
 
 ### bookings
 
@@ -133,8 +137,8 @@ keeps:
 | ADR | Title | Status |
 |---|---|---|
 | [0027](0027-a-trips-sheet-to-print.md) | A trip's sheet to print holds each traveller's bookings, plan and emergency details | Accepted |
-| [0028](0028-a-page-can-start-from-a-travellers-template.md) | A new page can start from one of its traveller's own page templates | Accepted |
-| [0029](0029-a-traveller-can-share-a-template.md) | A traveller can share a template with the travellers on their trips | Accepted |
+| [0028](0028-a-page-can-start-from-a-travellers-template.md) | A new page can start from one of its traveller's own page templates | Superseded by ADR-0030 |
+| [0029](0029-a-traveller-can-share-a-template.md) | A traveller can share a template with the travellers on their trips | Superseded by ADR-0030 |
 
 ### shared/doc-check
 

@@ -1,6 +1,6 @@
 # ADR-0029 — A traveller can share a template with the travellers on their trips
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0030
 - **Date:** 2026-11-30
 - **Scope:** planner, access, web/screens
 

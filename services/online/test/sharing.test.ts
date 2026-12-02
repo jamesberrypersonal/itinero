@@ -5,15 +5,14 @@
 import { env } from "cloudflare:test";
 import { afterEach, describe, expect, test } from "vitest";
 import { changeToText, checklistFromText } from "@itinero/checklists";
-import { templateChangeToText, templateFromText } from "@itinero/pages";
 import { DEFAULT_TEMPLATES } from "../src/defaults.ts";
 import { MAX_TEMPLATES, setMeter } from "../src/library.ts";
 import { createTrip } from "../src/membership.ts";
 import { api, expectRefused, json, signIn, type SignedIn } from "./helpers.ts";
 
 type Listed = { id: string; changed: number; template?: string; shared?: true };
-type Mate = { owner: string; name: string; sequence: number; templates: Listed[]; pageTemplates: Listed[] };
-type Synced = { sequence: number; templates: Listed[]; pageTemplates: Listed[]; mates?: Mate[] };
+type Mate = { owner: string; name: string; sequence: number; templates: Listed[] };
+type Synced = { sequence: number; templates: Listed[]; mates?: Mate[] };
 
 let count = 0;
 /** A traveller whose library has been made and emptied of its default templates. */
@@ -38,7 +37,8 @@ async function trip(...who: SignedIn[]): Promise<string> {
 const leave = (id: string, who: SignedIn) => env.DB.prepare("UPDATE members SET removed = 1 WHERE trip = ?1 AND account = ?2").bind(id, who.account).run();
 
 const add = (who: SignedIn, body: unknown) => api("/api/library/templates", { method: "POST", session: who.session, body });
-const addPage = (who: SignedIn, body: unknown) => api("/api/library/page-templates", { method: "POST", session: who.session, body });
+const change = (who: SignedIn, c: Parameters<typeof changeToText>[0]) =>
+  api("/api/library/changes", { method: "POST", session: who.session, body: { change: changeToText(c) } });
 const share = (who: SignedIn, id: string, shared = true) => api("/api/library/shares", { method: "POST", session: who.session, body: { id, shared } });
 const copy = (who: SignedIn, body: unknown) => api("/api/library/copies", { method: "POST", session: who.session, body });
 const remove = (who: SignedIn, id: string) => api(`/api/library/templates/${id}`, { method: "DELETE", session: who.session });
@@ -50,14 +50,14 @@ async function ok(response: Response, status = 200): Promise<void> {
   expect(response.status).toBe(status);
 }
 
-/** Ana's library: Before leaving and the page template City research, shared, and Packing, not. */
+/** Ana's library: Before leaving and A day out, shared, and Packing, not. */
 async function anaShares(ana: SignedIn): Promise<void> {
   await ok(await add(ana, { id: "before", title: "Before leaving" }), 201);
-  await ok(await api("/api/library/changes", { method: "POST", session: ana.session, body: { change: changeToText({ op: "add", checklist: "before", item: "pass", text: "Passport" }) } }), 200);
+  await ok(await change(ana, { op: "add", checklist: "before", item: "pass", text: "Passport" }), 200);
   await ok(await add(ana, { id: "packing", title: "Packing" }), 201);
-  await ok(await addPage(ana, { id: "city", title: "City research", text: "## Getting Around\n" }), 201);
+  await ok(await add(ana, { id: "day", title: "A day out" }), 201);
   await ok(await share(ana, "before"));
-  await ok(await share(ana, "city"));
+  await ok(await share(ana, "day"));
 }
 
 afterEach(() => setMeter(undefined));
@@ -67,11 +67,10 @@ describe("PLN:LIBRARY-F9 — a traveller shares a template of theirs, and stops 
     const ana = await traveller("Ana");
     await anaShares(ana);
     const shared = await syncOf(ana);
-    expect(shared.templates.map((t) => [t.id, t.shared === true])).toEqual([["before", true], ["packing", false]]);
-    expect(shared.pageTemplates.map((t) => [t.id, t.shared === true])).toEqual([["city", true]]);
-    await ok(await share(ana, "city", false));
+    expect(shared.templates.map((t) => [t.id, t.shared === true])).toEqual([["before", true], ["packing", false], ["day", true]]);
+    await ok(await share(ana, "day", false));
     const caught = await syncOf(ana, { since: shared.sequence });
-    expect(caught.pageTemplates).toEqual([{ id: "city", changed: caught.sequence, template: expect.any(String) }]);
+    expect(caught.templates.filter((t) => t.template !== undefined)).toEqual([{ id: "day", changed: caught.sequence, template: expect.any(String) }]);
   });
 
   test("sharing a template the traveller does not hold is refused as for one nobody holds", async () => {
@@ -81,7 +80,7 @@ describe("PLN:LIBRARY-F9 — a traveller shares a template of theirs, and stops 
     await trip(ana, ben);
     const nobody = await expectRefused(await share(ben, "nowhere"), 404, "unknown-template");
     expect(await expectRefused(await share(ben, "packing"), 404, "unknown-template")).toBe(nobody);
-    expect((await matesOf(ben))[0]!.templates.map((t) => t.id)).toEqual(["before"]);
+    expect((await matesOf(ben))[0]!.templates.map((t) => t.id)).toEqual(["before", "day"]);
   });
 });
 
@@ -95,10 +94,9 @@ describe("PLN:LIBRARY-F10 — a traveller is given the templates the members of 
     const mates = await matesOf(ben);
     expect(mates).toHaveLength(1);
     expect(mates[0]).toMatchObject({ owner: ana.account, name: "Ana" });
-    expect(mates[0]!.templates.map((t) => t.id)).toEqual(["before"]);
+    expect(mates[0]!.templates.map((t) => t.id)).toEqual(["before", "day"]);
     const before = checklistFromText(mates[0]!.templates[0]!.template!);
     expect(before.ok && before.value.items.map((i) => i.text)).toEqual(["Passport"]);
-    expect(templateFromText(mates[0]!.pageTemplates[0]!.template!)).toMatchObject({ ok: true, value: { title: "City research" } });
     expect(await matesOf(cleo)).toEqual([]);
     expect(await matesOf(ana)).toEqual([]);
   });
@@ -110,13 +108,14 @@ describe("PLN:LIBRARY-F10 — a traveller is given the templates the members of 
     await trip(ana, ben);
     const first = await matesOf(ben);
     const held = { [ana.account]: first[0]!.sequence };
-    expect((await matesOf(ben, held))[0]!.pageTemplates.every((t) => t.template === undefined)).toBe(true);
-    await ok(await api("/api/library/page-changes", { method: "POST", session: ana.session, body: { change: templateChangeToText({ op: "write", template: "city", text: "## Visas\n" }) } }));
+    expect((await matesOf(ben, held))[0]!.templates.every((t) => t.template === undefined)).toBe(true);
+    await ok(await change(ana, { op: "rename", checklist: "day", title: "Day trips" }));
     const caught = (await matesOf(ben, held))[0]!;
-    expect(caught.templates.map((t) => t.template)).toEqual([undefined]);
-    expect(templateFromText(caught.pageTemplates[0]!.template!)).toMatchObject({ ok: true, value: { text: "## Visas\n" } });
+    expect(caught.templates[0]!.template).toBeUndefined();
+    const day = checklistFromText(caught.templates[1]!.template!);
+    expect(day.ok && day.value.title).toBe("Day trips");
     await ok(await share(ana, "before", false));
-    expect((await matesOf(ben, { [ana.account]: caught.sequence }))[0]!.templates).toEqual([]);
+    expect((await matesOf(ben, { [ana.account]: caught.sequence }))[0]!.templates.map((t) => t.id)).toEqual(["day"]);
   });
 
   test("a trip-mate changes and deletes none of them, each refused as for a template nobody holds", async () => {
@@ -127,11 +126,9 @@ describe("PLN:LIBRARY-F10 — a traveller is given the templates the members of 
     const nobody = await expectRefused(await remove(ben, "nowhere"), 404, "unknown-template");
     const rename = { change: changeToText({ op: "rename", checklist: "before", title: "Mine" }) };
     expect(await expectRefused(await api("/api/library/changes", { method: "POST", session: ben.session, body: rename }), 404, "unknown-template")).toBe(nobody);
-    const write = { change: templateChangeToText({ op: "write", template: "city", text: "Mine" }) };
-    expect(await expectRefused(await api("/api/library/page-changes", { method: "POST", session: ben.session, body: write }), 404, "unknown-template")).toBe(nobody);
-    expect(await expectRefused(await remove(ben, "city"), 404, "unknown-template")).toBe(nobody);
+    expect(await expectRefused(await remove(ben, "day"), 404, "unknown-template")).toBe(nobody);
     expect(await expectRefused(await remove(ben, "before"), 404, "unknown-template")).toBe(nobody);
-    expect((await matesOf(ben))[0]!.pageTemplates.map((t) => t.id)).toEqual(["city"]);
+    expect((await matesOf(ben))[0]!.templates.map((t) => t.id)).toEqual(["before", "day"]);
   });
 
   test("a traveller who leaves the trip, or whose trip-mate leaves it, is given them no more, unless they share another trip", async () => {
@@ -159,25 +156,23 @@ describe("PLN:LIBRARY-F10 — a traveller is given the templates the members of 
 });
 
 describe("PLN:LIBRARY-F11 — a traveller copies a template a trip-mate shares into their own library", () => {
-  test("a copy is the traveller's own, at the end of its kind, and stands apart from the template copied", async () => {
+  test("a copy is the traveller's own, at the end of their templates, and stands apart from the template copied", async () => {
     const ana = await traveller("Ana");
     await anaShares(ana);
     const ben = await traveller("Ben");
     await trip(ana, ben);
     await ok(await add(ben, { id: "flying", title: "Flying" }), 201);
     await ok(await copy(ben, { id: "anas-before", owner: ana.account, template: "before" }), 201);
-    await ok(await copy(ben, { id: "anas-city", owner: ana.account, template: "city" }), 201);
+    await ok(await copy(ben, { id: "anas-day", owner: ana.account, template: "day" }), 201);
     const own = await syncOf(ben);
-    expect(own.templates.map((t) => t.id)).toEqual(["flying", "anas-before"]);
+    expect(own.templates.map((t) => t.id)).toEqual(["flying", "anas-before", "anas-day"]);
     const copied = checklistFromText(own.templates[1]!.template!);
     expect(copied.ok && { owner: copied.value.owner, items: copied.value.items.map((i) => i.text) }).toEqual({ owner: ben.account, items: ["Passport"] });
     expect(own.templates[1]!.shared).toBeUndefined();
-    expect(templateFromText(own.pageTemplates[0]!.template!)).toMatchObject({ ok: true, value: { owner: ben.account, title: "City research" } });
     await ok(await share(ana, "before", false));
-    await ok(await remove(ana, "city"));
+    await ok(await remove(ana, "day"));
     const after = await syncOf(ben);
     expect(after.templates.map((t) => t.template)).toEqual(own.templates.map((t) => t.template));
-    expect(after.pageTemplates.map((t) => t.template)).toEqual(own.pageTemplates.map((t) => t.template));
   });
 
   test("a template not shared with the traveller is refused as for one nobody holds", async () => {
@@ -227,14 +222,13 @@ describe("cost (PLN:LIBRARY-NFR2)", () => {
     for (let n = 0; n < 10; n++) group.push(await traveller(`T${n}`));
     await trip(...group);
     for (const t of group) {
-      for (let n = 0; n < 50; n++) await ok(await add(t, { id: `c${n}`, title: `C${n}` }), 201);
-      for (let n = 0; n < 50; n++) await ok(await addPage(t, { id: `p${n}`, title: `P${n}`, text: "" }), 201);
-      for (let n = 0; n < 10; n++) await ok(await share(t, n % 2 === 0 ? `c${n}` : `p${n}`));
+      for (let n = 0; n < MAX_TEMPLATES; n++) await ok(await add(t, { id: `c${n}`, title: `C${n}` }), 201);
+      for (let n = 0; n < 10; n++) await ok(await share(t, `c${n}`));
     }
     const ben = group[1]!;
     const first = await syncOf(ben, { mates: {} });
     expect(first.mates).toHaveLength(9);
-    expect(first.mates!.every((m) => m.templates.length + m.pageTemplates.length === 10)).toBe(true);
+    expect(first.mates!.every((m) => m.templates.length === 10)).toBe(true);
     const held = Object.fromEntries(first.mates!.map((m) => [m.owner, m.sequence]));
     let read = 0;
     setMeter((meta) => {

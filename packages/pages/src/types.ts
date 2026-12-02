@@ -33,17 +33,6 @@ export type Change =
   | { op: "bury"; id: Id }
   | { op: "restore"; id: Id };
 
-/** A page template: a title and text a traveller keeps outside any trip, to start pages from (§4.9). */
-export type PageTemplate = { format: 1; id: Id; owner: Id; order: string; title: string; text: string };
-
-/** One template of a traveller's list, by its identifier and its order (§4.9). A PageTemplate is a Placed. */
-export type Placed = { id: Id; order: string };
-
-export type TemplateChange =
-  | { op: "rename"; template: Id; title: string }
-  | { op: "write"; template: Id; text: string }
-  | { op: "place"; template: Id; order: string };
-
 export type Applied = { pages: Pages; written: readonly Page[] };
 
 export type Branch = { page: Page; under: readonly Branch[] };
@@ -67,9 +56,7 @@ export type RefusalCode =
   | "parent-in-graveyard"
   | "stale"
   | "no-words"
-  | "unknown-format"
-  | "wrong-template"
-  | "bad-order";
+  | "unknown-format";
 
 class Refused extends Error {
   readonly refusal: Refusal;

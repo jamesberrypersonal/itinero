@@ -10,7 +10,7 @@ import { keepOpenBranches, openBranches } from "./branches.ts";
 import type { Copy } from "../store/index.ts";
 import { toHtml } from "./markdown.ts";
 import { go, Link } from "./router.tsx";
-import { useCanChange, useLibrary } from "./state.ts";
+import { useCanChange } from "./state.ts";
 import { Button, Confirm, Empty, Field, Group, Refused, Row, Title } from "./ui.tsx";
 import { TripMenu } from "./trip.tsx";
 
@@ -325,7 +325,6 @@ export function PageView({ copy, account, id }: { copy: Copy; account: string; i
   const canChange = useCanChange();
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string>();
-  const [saved, setSaved] = useState<string>();
   const page = forPhone(copy.pages).pages.find((p) => p.id === id);
   if (!page) {
     return (
@@ -398,20 +397,6 @@ export function PageView({ copy, account, id }: { copy: Copy; account: string; i
             Add a page beneath
           </Button>
         ) : null}
-        {canChange ? (
-          // A traveller who may see a page saves it as a template of their own (WEB:SCREENS-F30).
-          <Button
-            kind="plain"
-            onClick={async () => {
-              const result = await store.addPageTemplate(page.title, page.text);
-              setError(result.ok ? undefined : result.refusal.message);
-              setSaved(result.ok ? "Saved to your templates." : undefined);
-            }}
-            data-action="save-page-template"
-          >
-            Save as template
-          </Button>
-        ) : null}
         {may({ op: "bury", id }) ? (
           <Button kind="plain" class="danger-text" onClick={() => setAsking(true)} data-action="delete-page">
             Delete
@@ -419,11 +404,6 @@ export function PageView({ copy, account, id }: { copy: Copy; account: string; i
         ) : null}
       </div>
       <Refused message={error} />
-      {saved ? (
-        <p class="group-note" role="status" data-saved>
-          {saved}
-        </p>
-      ) : null}
       {asking ? (
         <Confirm
           title={`Delete ${page.title}?`}
@@ -452,17 +432,11 @@ export function PageView({ copy, account, id }: { copy: Copy; account: string; i
  */
 export function PageEditor({ copy, id, parent }: { copy: Copy; id?: string; parent?: string }) {
   const canChange = useCanChange();
-  const library = useLibrary();
   const existing: Page | undefined = id ? copy.pages.pages.find((p) => p.id === id) : undefined;
   const [title, setTitle] = useState(existing?.title ?? "");
-  // A new page starts with the headings a traveller researches under (WEB:SCREENS-F14), or with one
-  // of the traveller's page templates, if they choose it (WEB:SCREENS-F29).
-  const [text, setText] = useState(existing?.text ?? (id ? "" : startingText("page")));
-  const [from, setFrom] = useState("");
-  const templates = existing ? [] : (library?.pageTemplates ?? []);
-  // The page templates trip-mates share, each under its traveller's name (WEB:SCREENS-F32).
-  const mates = existing ? [] : (library?.mates ?? []).filter((m) => m.pageTemplates.length);
-  const offered = [...templates, ...mates.flatMap((m) => m.pageTemplates.map((t) => ({ ...t, id: `${m.owner}/${t.id}` })))];
+  // A new page starts with the text the trip's creator gave, or the built-in text where they gave
+  // none (WEB:SCREENS-F14).
+  const [text, setText] = useState(existing?.text ?? (id ? "" : (copy.pageTemplate ?? startingText("page"))));
   const [base, setBase] = useState(existing?.revision ?? 0);
   const [theirs, setTheirs] = useState<string>();
   const [tab, setTab] = useState<"write" | "see">("write");
@@ -509,39 +483,6 @@ export function PageEditor({ copy, id, parent }: { copy: Copy; id?: string; pare
         <Field label="Title">
           <input name="title" value={title} maxLength={200} onInput={(e) => setTitle(e.currentTarget.value)} required />
         </Field>
-        {offered.length ? (
-          <Field label="Start from" hint="Choosing replaces the text below.">
-            <select
-              name="start-from"
-              value={from}
-              onChange={(e) => {
-                const chosen = offered.find((t) => t.id === e.currentTarget.value);
-                setFrom(chosen?.id ?? "");
-                setText(chosen ? chosen.text : startingText("page"));
-              }}
-            >
-              <option value="">The usual headings</option>
-              {templates.length ? (
-                <optgroup label="Yours">
-                  {templates.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.title}
-                    </option>
-                  ))}
-                </optgroup>
-              ) : null}
-              {mates.map((m) => (
-                <optgroup key={m.owner} label={`Shared by ${m.name}`}>
-                  {m.pageTemplates.map((t) => (
-                    <option key={t.id} value={`${m.owner}/${t.id}`}>
-                      {t.title}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </Field>
-        ) : null}
         <div class="tabs" role="tablist">
           <button type="button" role="tab" aria-selected={tab === "write"} onClick={() => setTab("write")}>
             Write

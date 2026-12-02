@@ -1962,16 +1962,28 @@ fieldset {
   }
 }
 
-/* The library's two kinds of template, each under a heading of its own (§4.10). */
+/* The templates trip-mates share, under a heading of their own (§4.10). */
 .library-heading {
   margin-top: 1.5rem;
 }
 
-/* A page template's text, written as a page's is, in the editor's type (§4.10). */
+/* A trip's page template, written as a page's text is, in the editor's type (§4.2, §4.3). */
 .template-text {
   min-height: 18rem;
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 16px;
+}
+
+/* The new trip's page templates, folded away until the creator opens them (§4.2). A details
+   element is not laid out as a flex box in every engine, so its fields are spaced by margins. */
+.templates > summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.templates > .field {
+  margin-top: 1rem;
 }
 
 /* Whether a template is shared, and the switch, set apart from the actions below (§4.10). */

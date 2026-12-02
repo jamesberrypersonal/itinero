@@ -13,21 +13,20 @@ as on a server.
 ## 2. Scope
 
 The pages component covers a trip's pages, the changes that edit them, the graveyard, links to a
-page, search, and the text form each page is stored and sent in. It also covers each traveller's
-page templates, the changes that edit them, and their text form (§4.9).
+page, search, and the text form each page is stored and sent in. It also covers the templates a new
+page starts with: Itinero's own, and the check of one a trip's creator gives (§4.9).
 
 Two things act on it:
 
 - **A caller**, such as the web app, builds changes, applies them, resolves links and searches
   (§3.3).
 - **`planner/trip-host`**, the component holding the copy of each trip online, applies every
-  change a traveller makes, stores each page it changes, and sends the changed pages back.
-- **`planner/library`**, the component holding each traveller's templates online, makes each page
-  template, and applies each change to one.
+  change a traveller makes, stores each page it changes, and sends the changed pages back. It also
+  checks the trip's templates with `checkTemplate`, and stores the page template (§4.9).
 
 Deliberately absent:
 
-- storing a page or a page template, or sending one or a change between devices
+- storing a page or a trip's page template, or sending one or a change between devices
 - deciding who may see or change a page, or read or restore a page in the graveyard, which is the
   access system's
 - showing Markdown as formatted text, which is the web app's
@@ -94,19 +93,11 @@ type State = "tree" | "graveyard" | "absent";
 type Buried = { page: Page; went: number };                  // went: pages that went with it
 type Hit = { page: Page; around: readonly { before: string; match: string; after: string }[] };
 
-type PageTemplate = { format: 1; id: Id; owner: Id;   // owner: the traveller's account
-                      order: string;                  // its place among the owner's templates (§4.9)
-                      title: string; text: string };
-type Placed = { id: Id; order: string };              // a PageTemplate is a Placed
-
-type TemplateChange =
-  | { op: "rename"; template: Id; title: string }
-  | { op: "write";  template: Id; text: string }
-  | { op: "place";  template: Id; order: string };
-
 function newPages(trip: Id,
-                  countries: readonly { id: Id; title: string; country: string }[]): Result<Pages>;
+                  countries: readonly { id: Id; title: string; country: string }[],
+                  countryText?: string): Result<Pages>;   // countryText: the trip's template (§4.9)
 function startingText(kind: "page" | "country"): string;
+function checkTemplate(text: string): Result<string>;
 function apply(pages: Pages, change: Change): Result<Applied>;
 
 function tree(pages: Pages): readonly Branch[];
@@ -126,18 +117,6 @@ function pageToText(page: Page): string;
 function pageFromText(text: string): Result<Page>;
 function changeToText(change: Change): string;
 function changeFromText(text: string): Result<Change>;
-
-function newPageTemplate(id: Id, owner: Id, title: string, text: string,
-                         list: readonly Placed[]): Result<PageTemplate>;
-function applyToTemplate(template: PageTemplate, change: TemplateChange): Result<PageTemplate>;
-function placeTemplateAfter(list: readonly Placed[], id: Id,
-                            after?: Id): Result<{ op: "place"; template: Id; order: string }>;
-function orderedTemplates<T extends Placed>(list: readonly T[]): readonly T[];
-
-function templateToText(template: PageTemplate): string;
-function templateFromText(text: string): Result<PageTemplate>;
-function templateChangeToText(change: TemplateChange): string;
-function templateChangeFromText(text: string): Result<TemplateChange>;
 ```
 
 `Refusal` and `Result` are those of `shared/trip-time`, the component that holds a trip's dates and
@@ -148,12 +127,12 @@ is one English sentence saying what was refused and why. A caller may show it to
 
 | Refusal code | Returned by | When |
 |---|---|---|
-| `malformed` | every function returning a `Result` | The fields or the text are not in the form §3.3, §5.1 or §5.2 gives |
-| `bad-id` | `newPages`, `apply`, `newPageTemplate` | An identifier outside the form of `Id` |
-| `bad-title` | `newPages`, `apply`, `newPageTemplate`, `applyToTemplate` | A title that is empty once trimmed, or longer than 200 characters |
-| `text-length` | `apply`, `newPageTemplate`, `applyToTemplate` | Text longer than 100,000 characters |
+| `malformed` | every function returning a `Result` | The fields or the text are not in the form §3.3 or §5.1 gives |
+| `bad-id` | `newPages`, `apply` | An identifier outside the form of `Id` |
+| `bad-title` | `newPages`, `apply` | A title that is empty once trimmed, or longer than 200 characters |
+| `text-length` | `newPages`, `apply`, `checkTemplate` | Text longer than 100,000 characters |
 | `duplicate-id` | `newPages`, `apply` | An added page whose identifier the trip already holds, in the tree or the graveyard |
-| `unknown-id` | `apply`, `placeTemplateAfter` | A change naming a page the trip does not hold, or a template the list does not hold |
+| `unknown-id` | `apply` | A change naming a page the trip does not hold |
 | `not-in-tree` | `apply` | A parent or an `after` that is not in the tree |
 | `not-a-sibling` | `apply` | An `after` that is not under the parent given |
 | `cycle` | `apply` | A move under the page itself, or under a page beneath it |
@@ -162,9 +141,7 @@ is one English sentence saying what was refused and why. A caller may show it to
 | `parent-in-graveyard` | `apply` | A `restore` of a page whose parent is in the graveyard. `details.page` names the nearest page above it that `graveyard` lists |
 | `stale` | `apply` | A `write` whose `base` is not the page's `revision`. `details.text` holds the page's text as it stands, and `details.revision` its revision |
 | `no-words` | `search` | Words that are empty once trimmed |
-| `unknown-format` | `pageFromText`, `templateFromText` | A page or a template whose `format` is not 1 |
-| `wrong-template` | `applyToTemplate` | A change naming another template than the one given |
-| `bad-order` | `applyToTemplate` | A `place` whose `order` is not in the form of §4.3 |
+| `unknown-format` | `pageFromText` | A page whose `format` is not 1 |
 
 A character, wherever a length is counted, is one Unicode code point, so a letter with an accent
 written as one code point counts once.
@@ -187,9 +164,11 @@ Behaviour crossing every operation:
 
 ### 4.1 newPages
 
-*Porcelain:* `newPages(trip, countries)` gives a trip's pages, with one page at the top for each
-country given, in the order given, each with the text `startingText("country")` gives
-(`PLN:PAGES-F6`, `PLN:PAGES-F11`). With no countries, it gives no pages. The caller makes each
+*Porcelain:* `newPages(trip, countries, countryText)` gives a trip's pages, with one page at the
+top for each country given, in the order given, each with the text `countryText`, or the text
+`startingText("country")` gives where `countryText` is absent (`PLN:PAGES-F6`, `PLN:PAGES-F11`).
+It checks `countryText` as `checkTemplate` does (§4.9), and refuses one over the limit with
+`text-length`, even with no countries. With no countries, it gives no pages. The caller makes each
 identifier, as `crypto.randomUUID()` does, and takes each title from the itinerary's `countries()`,
 which `spec/planner/itinerary.md` §5.2 gives.
 
@@ -199,32 +178,43 @@ so it stays through a rename and a move (ADR-0014, a trip opens on a home page f
 `undefined` where there is none. Where two pages share a code, it gives the first in the order of
 the tree. The home page calls it with the country the phone is in.
 
-`startingText(kind)` gives the Markdown a new page starts with (`PLN:PAGES-F11`). For `"page"` it
-is these headings, each on a line of its own, with one empty line between each and the next:
+`startingText(kind)` gives Itinero's template for a new page (`PLN:PAGES-F11`, ADR-0030, a trip's
+creator sets the text its pages start with). Both templates open with the same formatting guide, a
+heading at the third level followed by a list, then a rule, `---`, then an empty line:
 
 ```markdown
-## General Info
+### Formatting Guide
 
-## Getting Around
+- *Citation labels: [Reddit], [Insta], [YouTube], [Website] etc.*
+  - *Add a year if the info could go stale (e.g. [Reddit, 2018])*
+  - *Links can be formatted as \[title](link)*
+  - *Mark anything unconfirmed with [unverified]*
+- *Prefix follow-ups with TODO:*
+- *Headers can be added by starting a line with #*
+  - *Subheaders can be added by starting the line with multiple #s - the more you use the smaller the header font (ex. ## is smaller than #, ### is smaller than that, etc.)*
 
-## Things to Do
-
-## Places to See
-
-## Food to Eat
-
-### Dishes to Try
-
-### Where to Eat
-
-## Nightlife
+---
 ```
 
-For `"country"` it is the same, with `## Emergency Info` after Nightlife. Each text ends with one
-line end. The headings start at the second level, because the web app shows the page's title above
-its text as the first. The empty line before each heading makes every Markdown reader take it for
-a heading. An `add` with no text still gives a page with no text (§4.2), so the web app's form for
-a new page offers `startingText("page")` itself.
+For `"page"`, the guide is followed by these headings at the second level, each followed by an
+empty line, a line holding `-` alone, the start of a list, and an empty line before the next:
+General Info, Things to Do, Places to See, Food to Eat, Nightlife, Getting Around and Notes.
+
+For `"country"`, the guide is followed by these headings, each with the line beneath it given in
+`packages/pages/src/starting.ts`, a line in italics saying what goes there, or a list of labels:
+
+| Heading | Level | Beneath it, each at the third level |
+|---|---|---|
+| Travel and Transport | 2 | Border Entry/Exit Details, Getting Around |
+| General Info | 2 | Phone plan, Money, Useful Apps, Safety, Health |
+| Cultural Info | 2 | Best time/weather, Dishes to try, Popular Activities |
+| Notes | 2 | None. A line holding `-` alone |
+| Emergency Info | 1 | Embassy, with the labels Address, Phone and email and an empty link to passport services. Local Services, with the label Emergency Line |
+
+Each text ends with one line end. An empty line stands before and after every heading, which makes
+every Markdown reader take it for a heading. An `add` with no text still gives a page with no text
+(§4.2), so the web app's form for a new page offers the trip's page template, or
+`startingText("page")` itself.
 
 ### 4.2 apply
 
@@ -380,37 +370,21 @@ A traveller who may see a page may see every page above it (ADR-0012, access to 
 to the pages beneath it). The pages kept are therefore whole branches, and no page on the phone
 lacks its parent.
 
-### 4.9 Page templates
+### 4.9 A trip's templates
 
-*Porcelain:* a page template is a title and text that a traveller keeps outside any trip, to start
-new pages from (`PLN:PAGES-F12`, ADR-0028, a new page can start from one of its traveller's own page
-templates). It is not a page. It holds no trip, no revision and no parent, and no function of §4.1
-to §4.8 takes one.
+*Porcelain:* a trip's creator may give the text its country pages start with, and the text every
+other new page on it starts with, its page template (`PLN:PAGES-F11`, ADR-0030, a trip's creator
+sets the text its pages start with). Neither is a page. The pages component holds neither, and
+`planner/trip-host` stores the page template with the trip.
 
-- **`newPageTemplate`** makes a template owned by `owner`, with the title trimmed and the text kept
-  exactly as given. It refuses an identifier or an owner outside the form of `Id` with `bad-id`, and
-  a title or text over a page's limits with `bad-title` or `text-length`, as §4.2 does a page's. It
-  takes the `order` that sorts after every template of `list`, by the rule of §4.3, so a new
-  template goes last. It does not check that `list` lacks the identifier, which the caller holding
-  the list does.
-- **`applyToTemplate`** applies one change: `rename` sets the title, checked as a page's; `write`
-  sets the text, checked as a page's; and `place` sets the `order`, which must be in the form of
-  §4.3, or the change is refused with `bad-order`. A change naming another template is refused with
-  `wrong-template`. A change sets a whole field, so two changes to the same field leave the later one
-  standing. A `write` holds no `base`, since only its traveller changes a template.
-- **`placeTemplateAfter`** gives the `place` change that moves a template after the template
-  `after` names, or first where `after` is absent. It takes the shortest order between the two
-  neighbours, as §4.3 does for a page. It refuses a template or an `after` the list does not hold
-  with `unknown-id`.
-- **`orderedTemplates`** gives a list ordered by `order`, comparing code unit by code unit, then by
-  `id`, as §4.3 orders pages under a parent. It is the order a caller lists templates in.
+- **`checkTemplate(text)`** gives the text unchanged where a page could hold it, and refuses text
+  of more than 100,000 characters with `text-length`, and a value that is not text with
+  `malformed`. Its message names the template, not a page. The text is kept exactly as given, an
+  empty text included.
+- **`newPages`** starts each country's page with the country text, checked the same way (§4.1).
 
-A caller starts a page from a template with an `add` holding the template's text (§4.2). The page
-holds no reference to the template, so neither changes with the other.
-
-`templateToText` and `templateChangeToText` write a template and a change as the JSON of §5.2.
-`templateFromText` and `templateChangeFromText` read them back, checking the form alone, as §4.8
-gives for a page.
+A caller starts a page from the page template with an `add` holding its text (§4.2). The page holds
+no reference to the template, so neither changes with the other.
 
 ### 4.10 The test suite
 
@@ -425,9 +399,6 @@ repository.
   confirm every `order` stays in the form of §4.3.
 - **Round-trip tests** confirm that a page with every field, and text holding every kind of
   character, reads back equal to itself (`PLN:PAGES-F8`).
-- **Template tests** cover each check in the verification of `PLN:PAGES-F12`, each refusal of §3.3
-  a template's functions return, and a thousand templates each placed first, whose every `order`
-  stays in the form of §4.3.
 - **Device independence tests** run the same searches in two processes, one with the `LANG` and
   `LC_ALL` environment variables set to `en_GB.UTF-8` and the `TZ` variable to `Europe/London`,
   and one with them set to `tr_TR.UTF-8` and `Asia/Tokyo`, and confirm every result is the same
@@ -459,19 +430,6 @@ graveyard read as below, spread over lines only to be read:
 ```
 
 A change is written the same way, as an object holding its `op` and its fields.
-
-### 5.2 The text form of a page template
-
-A page template is one JSON object, written as a page is, with its keys in sorted order and no white
-space between tokens. Spread over lines only to be read:
-
-```json
-{ "format": 1, "id": "c41d", "order": "V", "owner": "acct-9b2e",
-  "text": "## Visas\n\n## Money\n", "title": "Country research" }
-```
-
-A change to one is written the same way, as an object holding its `op`, its `template`, and its one
-other field.
 
 | Resource | Path | Owned by |
 |---|---|---|
@@ -507,13 +465,12 @@ development dependencies are `@itinero/trip-time`, TypeScript and Node's type de
 | [PLN:PAGES-F3](../../requirements/planner/pages.md#^pln-pages-f3) | `beneath` and the `bury` change, in §4.4, and the `in-graveyard` refusal. |
 | [PLN:PAGES-F4](../../requirements/planner/pages.md#^pln-pages-f4) | `graveyard` and `page`, in §4.4, and the `restore` change of §4.5. |
 | [PLN:PAGES-F5](../../requirements/planner/pages.md#^pln-pages-f5) | The link form, `pageLink`, `linkTarget` and `state`, in §4.6. |
-| [PLN:PAGES-F6](../../requirements/planner/pages.md#^pln-pages-f6) | `newPages`, the `country` of each page it makes, and `countryPage`, in §4.1. |
+| [PLN:PAGES-F6](../../requirements/planner/pages.md#^pln-pages-f6) | `newPages`, the text and the `country` of each page it makes, and `countryPage`, in §4.1. |
 | [PLN:PAGES-F7](../../requirements/planner/pages.md#^pln-pages-f7) | `search` and its folding, in §4.7. |
 | [PLN:PAGES-F8](../../requirements/planner/pages.md#^pln-pages-f8) | The text form of §4.8 and §5.1, and `forPhone`. |
 | [PLN:PAGES-F10](../../requirements/planner/pages.md#^pln-pages-f10) | The `base` of a `write`, and the `stale` refusal, in §3.3 and §4.2. |
-| [PLN:PAGES-F12](../../requirements/planner/pages.md#^pln-pages-f12) | `newPageTemplate`, `applyToTemplate`, `placeTemplateAfter`, `orderedTemplates`, and the text form of §4.9 and §5.2. Storing each template is `planner/library`. |
-| [PLN-F19](../../requirements/planner/planner.md#^pln-f19) | Page templates, held to a page's limits and placed in their traveller's order, and a new page's text taken from one by an `add` (§4.9). Keeping them is `planner/library`, and offering them in the form for a new page is `web/screens`. |
-| [PLN:PAGES-F11](../../requirements/planner/pages.md#^pln-pages-f11) | `startingText`, and the text of each page `newPages` makes, in §4.1. Offering it in the form for a new page is `web/screens`. |
+| [PLN:PAGES-F11](../../requirements/planner/pages.md#^pln-pages-f11) | `startingText`, the text of each page `newPages` makes, in §4.1, and `checkTemplate`, in §4.9. Offering it in the form for a new page is `web/screens`. |
+| [PLN-F21](../../requirements/planner/planner.md#^pln-f21) | Itinero's templates, a country text given to `newPages`, and the check of a trip's templates (§4.1, §4.9). Keeping the page template is `planner/trip-host`, and the forms the creator sets them in are `web/screens`. |
 | [PLN-F16](../../requirements/planner/planner.md#^pln-f16) | The `stale` refusal, with the text as it stands (§4.2). Showing both texts is `web/screens`. |
 | [PLN:PAGES-F9](../../requirements/planner/pages.md#^pln-pages-f9) | `apply`, with every check made before anything is changed, in §4.2. Applying each change to the copy held online is `planner/trip-host`. |
 | [PLN:PAGES-NFR1](../../requirements/planner/pages.md#^pln-pages-nfr1) | No network code, and never reading the device (§4, §6). Keeping a copy on the phone is `web/trip-store`. |

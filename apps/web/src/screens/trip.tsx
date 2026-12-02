@@ -5,7 +5,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useState } from "preact/hooks";
 import { extent, label, notOver, onDate, type Booking } from "@itinero/bookings";
 import { changeToText as calendarChange, type Dates } from "@itinero/itinerary";
-import { countryPage, forPhone } from "@itinero/pages";
+import { countryPage, forPhone, startingText } from "@itinero/pages";
 import { format } from "@itinero/trip-time";
 import { countries } from "@itinero/itinerary";
 import * as store from "../store/index.ts";
@@ -294,6 +294,65 @@ function Dates({ copy, account }: { copy: Copy; account: string }) {
   );
 }
 
+/**
+ * The text every new page on the trip starts with, beside the trip's dates, which only its creator
+ * sees and changes (§4.3, WEB:SCREENS-F33).
+ */
+function PageTemplate({ copy }: { copy: Copy }) {
+  const canChange = useCanChange();
+  const current = copy.pageTemplate ?? startingText("page");
+  const [text, setText] = useState<string>();
+  const [error, setError] = useState<string>();
+  const [saved, setSaved] = useState<string>();
+  if (!copy.you.creator) return null;
+  const shown = text ?? current;
+  return (
+    <Group heading="New pages">
+      <Row detail={copy.pageTemplate === undefined ? "Itinero's template" : "Your template"}>A new page starts with</Row>
+      {canChange && text === undefined ? (
+        <Row onClick={() => (setText(current), setSaved(undefined))}>
+          <span class="accent-text">Change the page template</span>
+        </Row>
+      ) : null}
+      {text !== undefined ? (
+        <form
+          class="row row-stack"
+          data-form="page-template"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            const result = await store.setPageTemplate(copy.id, shown);
+            if (!result.ok) return setError(result.refusal.message);
+            setError(undefined);
+            setText(undefined);
+            setSaved("Saved. Pages already made are unchanged.");
+          }}
+        >
+          <Field label="A new page starts with" hint="Pages already made keep their text.">
+            <textarea name="page-template" class="template-text" value={shown} onInput={(e) => setText(e.currentTarget.value)} spellcheck />
+          </Field>
+          <div class="actions">
+            <Button type="submit" disabled={shown === current} data-action="save-page-template">
+              Save the page template
+            </Button>
+            <Button kind="plain" onClick={() => setText(startingText("page"))} data-action="itinero-template">
+              Use Itinero's template
+            </Button>
+            <Button kind="plain" onClick={() => (setText(undefined), setError(undefined))}>
+              Cancel
+            </Button>
+          </div>
+          <Refused message={error} />
+        </form>
+      ) : null}
+      {saved ? (
+        <p class="group-note" role="status" data-saved>
+          {saved}
+        </p>
+      ) : null}
+    </Group>
+  );
+}
+
 /** Before the traveller's first date, their checklists with an item not yet ticked (§4.3, WEB:SCREENS-F13). */
 function NotDone({ copy }: { copy: Copy }) {
   const left = copy.checklists.filter((c) => {
@@ -349,6 +408,7 @@ export function Home({ copy, account }: { copy: Copy; account: string }) {
       {today < copy.mine.first ? <NotDone copy={copy} /> : null}
       <Country copy={copy} />
       <Dates copy={copy} account={account} />
+      <PageTemplate copy={copy} />
       {copy.bookings.length === 0 && copy.pages.pages.length === 0 ? <Empty>Nothing in this trip yet.</Empty> : null}
     </main>
   );

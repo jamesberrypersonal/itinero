@@ -55,7 +55,7 @@ None. The trip store answers no requests. It sends the requests of §3.4.
 
 ```ts
 import type { Trip, Dates } from "@itinero/itinerary";
-import type { Page, Pages, PageTemplate } from "@itinero/pages";
+import type { Page, Pages } from "@itinero/pages";
 import type { Booking } from "@itinero/bookings";
 import type { Grant, Grants, Level, TripLevel } from "@itinero/permissions";
 import type { Checklist } from "@itinero/checklists";
@@ -74,6 +74,7 @@ type Copy = {
                                        went: number }[];   // went: how many pages went with it
   bookings: readonly Booking[]; members: readonly Member[];
   checklists: readonly Checklist[];                       // the traveller's own, in their order
+  pageTemplate?: string;                                  // absent: the creator gave none
   grants?: Grants;                                        // an admin's copy alone: everyone's access
   invitations?: readonly Invitation[];                    // an admin's copy alone: those still open
   sequence: number; caughtUp: number;                     // caughtUp: milliseconds since 1970 UTC
@@ -81,10 +82,8 @@ type Copy = {
 type Summary = { id: string; name: string; dates: Dates; caughtUp: number };
 type Target = "calendar" | "pages" | "grants" | "bookings" | "checklists";
 type Mate = { owner: string; name: string;                // a trip-mate who shares templates
-              templates: readonly Checklist[];             // each kind in their order
-              pageTemplates: readonly PageTemplate[] };
+              templates: readonly Checklist[] };           // in their order
 type Library = { templates: readonly Checklist[];           // in the traveller's order
-                 pageTemplates: readonly PageTemplate[];    // in the traveller's order
                  shared: readonly string[];                 // the traveller's own they share
                  mates: readonly Mate[];                    // ordered by account
                  sequence: number; caughtUp: number };
@@ -105,8 +104,9 @@ function signedIn(account: string): Promise<void>;
 function signOut(): Promise<void>;
 function onSignedOut(listener: () => void): () => void;   // this window or another signed out
 
-function create(name: string, dates: Dates,
-                countries: readonly string[]): Promise<Result<{ trip: string }>>;
+function create(name: string, dates: Dates, countries: readonly string[],
+                templates?: { country?: string; page?: string }): Promise<Result<{ trip: string }>>;
+function setPageTemplate(id: string, text: string): Promise<Result<true>>;
 function accept(invitation: string, token: string): Promise<Result<{ trip: string }>>;
 function invite(id: string, email: string, trip: TripLevel,
                 calendar: Level): Promise<Result<Invitation>>;
@@ -121,9 +121,7 @@ function addChecklist(id: string, start: Start): Promise<Result<{ checklist: str
 function deleteChecklist(id: string, checklist: string): Promise<Result<true>>;
 function addTemplate(start: Start): Promise<Result<{ template: string }>>;
 function changeTemplate(change: string): Promise<Result<true>>;
-function addPageTemplate(title: string, text: string): Promise<Result<{ template: string }>>;
-function changePageTemplate(change: string): Promise<Result<true>>;
-function deleteTemplate(template: string): Promise<Result<true>>;   // a template of either kind
+function deleteTemplate(template: string): Promise<Result<true>>;
 function shareTemplate(template: string, shared: boolean): Promise<Result<true>>;
 function copyShared(owner: string, template: string): Promise<Result<{ template: string }>>;
 ```
@@ -138,8 +136,8 @@ its link. A page's or a booking's `changed` is the trip's sequence at its last c
 tells its listener once this window or another has signed out, or the session has ended, so that
 `web/screens` shows the sign-in screen (§4.6). `send`
 returns every refusal from the online side unchanged, and refuses with its own code `offline`,
-whose message says the device has no connection, where it sends nothing. The seven functions from
-`create` to `buried`, and the nine from `addChecklist` to `copyShared`, refuse in the same
+whose message says the device has no connection, where it sends nothing. The eight functions from
+`create` to `buried`, and the seven from `addChecklist` to `copyShared`, refuse in the same
 ways. `library` gives an empty library, with a `sequence` of 0, to a device that has never caught
 it up. Once the online side has refused this version of the
 web app, each of them, `send` included, refuses with `update-first` (§4).
@@ -196,38 +194,37 @@ Behaviour crossing every operation:
 
 ### 4.1 What the device stores
 
-*Plumbing:* the trip store keeps one IndexedDB database, `itinero`, at version 4, with eight object
+*Plumbing:* the trip store keeps one IndexedDB database, `itinero`, at version 5, with seven object
 stores. A database at version 1 is upgraded by adding the `checklists` and `templates` object
-stores, empty, and keeping the rest. Each trip's `sequence` was written while the device held none
-of its checklists, so a catch-up from it would leave out every checklist that changed before. The
-trip store therefore catches every trip up from the start after the upgrade.
+stores, empty, and keeping the rest. A database at version 3 is upgraded by adding the `shared`
+object store, empty. It holds no trip-mate's `sequence`, so its next catch-up is given every shared
+template in full.
 
-A database at version 2 is upgraded by adding the `pageTemplates` object store, empty. The
-library's `sequence` was written while the device kept no page template, so the upgrade marks the
-library to be caught up from the start, as `spec/planner/library.md` §4.4 asks of such a device.
-
-A database at version 3 is upgraded by adding the `shared` object store, empty. It holds no
-trip-mate's `sequence`, so its next catch-up is given every shared template in full.
+A database at version 3 or 4 also deletes the `pageTemplates` object store, which held the
+traveller's page templates, and a database at version 4 empties `shared`, whose records then held
+page templates too, and drops the `mates` of the library's record (ADR-0030, a trip's creator sets
+the text its pages start with). Every trip's `sequence` was written while the device kept neither
+its checklists, before version 2, nor its page template, before version 5. The library's was
+written while the device kept page templates. A catch-up from either would leave out what the
+device never kept, so the upgrade from any version from 1 to 4 marks every trip and the library to
+be caught up from the start.
 
 | Object store | Key | Holds |
 |---|---|---|
 | `account` | `"me"` | The account signed in, the trip it last opened as `last`, `signOutOwed` where the session is still to be ended (§4.5), and the library's `sequence` and `caughtUp`, with the name and library `sequence` of each trip-mate who shares templates, as `mates` |
-| `trips` | The trip's identifier | The trip's name, its dates, the traveller's own, `you`, the calendar in the itinerary's text form or `null`, the graveyard's titles, the members, `sequence` and `caughtUp`. For an admin, also the trip's grants in the permissions' text form, and the open invitations |
+| `trips` | The trip's identifier | The trip's name, its dates, the traveller's own, `you`, the calendar in the itinerary's text form or `null`, the graveyard's titles, the members, the page template where the trip holds one, `sequence` and `caughtUp`. For an admin, also the trip's grants in the permissions' text form, and the open invitations |
 | `pages` | The trip's identifier and the page's | The page in the pages' text form, and its `changed` |
 | `bookings` | The trip's identifier and the booking's | The booking in the bookings' text form, and its `changed` |
 | `checklists` | The trip's identifier and the checklist's | One of the traveller's checklists on the trip, in the checklists' text form, and its `changed` |
-| `templates` | The template's identifier | One of the traveller's checklist templates, in the checklists' text form, and its `changed` |
-| `pageTemplates` | The template's identifier | One of the traveller's page templates, in the pages' text form of a template, and its `changed` |
-| `shared` | The owner's account and the template's identifier | A template a trip-mate shares, its kind, in its package's text form, and its `changed` |
+| `templates` | The template's identifier | One of the traveller's templates, in the checklists' text form, and its `changed` |
+| `shared` | The owner's account and the template's identifier | A template a trip-mate shares, in the checklists' text form, and its `changed` |
 
-A record of the `templates` or `pageTemplates` object store also holds `shared` where the traveller
-shares it.
+A record of the `templates` object store also holds `shared` where the traveller shares it.
 
 `trip(id)` reads a trip's records in one transaction, and builds its `Copy` with each package's
 `FromText` function. It gives the checklists in the order the checklists' `ordered` gives.
-`library()` reads the `templates`, `pageTemplates` and `shared` object stores and the `account`
-record in one transaction, in the same way, and gives the page templates in the order the pages'
-`orderedTemplates` gives. It groups the shared templates by owner, each with the name `mates`
+`library()` reads the `templates` and `shared` object stores and the `account` record in one
+transaction, in the same way. It groups the shared templates by owner, each with the name `mates`
 holds. A record a package refuses to read is left out of the `Copy`, and the trip is
 caught up from the start the next time the device is online.
 
@@ -262,13 +259,15 @@ To catch one trip up, the trip store:
    the answer did not list, and sets `sequence` and `caughtUp`
 
 A trip's catch-up writes every checklist the answer gives with its text, and deletes every
-checklist the answer does not list, in the same transaction (`WEB:STORE-F2`).
+checklist the answer does not list, in the same transaction (`WEB:STORE-F2`). It writes the
+`pageTemplate` the answer gives, keeps the one held where the answer gives none, and holds none
+after a catch-up with no `since` that gives none (`WEB:STORE-F7`, `spec/planner/trip-host.md`
+§4.9).
 
 To catch the library up, the trip store sends `POST /api/library/sync`, with `since` set to the
 library's `sequence`, or absent for a device that has never caught it up (`WEB:STORE-F8`). In one
-transaction, it writes every template of both lists given with its text, each kind to its own
-object store, deletes every template its list does not name, and sets the library's `sequence` and
-`caughtUp`.
+transaction, it writes every template given with its text, deletes every template the list does
+not name, and sets the library's `sequence` and `caughtUp`.
 
 The same request sends `mates`: each trip-mate's `sequence` the device holds, or `{}` where the
 library is caught up from the start (`WEB:STORE-F10`). In the same transaction, the trip store
@@ -366,25 +365,26 @@ The trip store's tests run in the suite of `apps/web/`, which `spec/web/shell.md
   `PLN:ITINERARY-NFR1`, `PLN:PAGES-NFR1` and `ACC:PERMISSIONS-NFR1` on the copy, and confirm both
   devices and Node.js give the same results.
 - **Checklist tests**, with the same stand-in, cover each function of §4.9, the catch-up of the
-  library in §4.2, and the upgrades from versions 1 and 2 of §4.1 (`WEB:STORE-F8`, `WEB:STORE-F9`,
+  library in §4.2, and the upgrades from versions 1 and 4 of §4.1 (`WEB:STORE-F8`, `WEB:STORE-F9`,
   `WEB:STORE-F10`). The stand-in finds each traveller's trip-mates from the members it holds, and
-  gives their shared templates as `planner/library` does.
-  The stand-in keeps each traveller's library in memory, with `@itinero/checklists` and
-  `@itinero/pages` making and changing each template, as `planner/library` answers its requests. Cut tests fail the stand-in during the
-  library's catch-up, and confirm the library's copy is unchanged.
+  gives their shared templates as `planner/library` does. The stand-in keeps each traveller's
+  library in memory, with `@itinero/checklists` making and changing each template, as
+  `planner/library` answers its requests. Cut tests fail the stand-in during the library's
+  catch-up, and confirm the library's copy is unchanged.
 - **Timing tests** read a trip of 500 pages and 300 bookings ten times, and fail where a read takes
   over one second on the machine running them. The check on a phone of `WEB:STORE-NFR1` is made by
   hand before each release.
 
 ### 4.8 Creating a trip, the members and the graveyard
 
-*Porcelain:* seven functions carry the requests a traveller makes that are not changes to a trip
+*Porcelain:* eight functions carry the requests a traveller makes that are not changes to a trip
 (`WEB:STORE-F7`). Each refuses with `offline` where `isOnline()` is false, as `send` does, and sends
 nothing. Otherwise each sends one request, and returns a refusal unchanged.
 
 | Function | Sends | Once it is answered |
 |---|---|---|
-| `create` | `POST /api/trips` | Catches every trip up, so `trips` lists the new trip |
+| `create` | `POST /api/trips`, with `templates` | Catches every trip up, so `trips` lists the new trip |
+| `setPageTemplate` | `PUT /api/trips/{trip}/page-template` | Catches the trip up, so its copy holds the new page template |
 | `accept` | `POST /api/invitations/{invitation}/accept` | Catches every trip up, so `trips` lists the trip joined |
 | `invite` | `POST /api/trips/{trip}/invitations` | Catches the trip up, which fetches its invitations again |
 | `withdraw` | `DELETE /api/trips/{trip}/invitations/{invitation}` | Catches the trip up |
@@ -402,7 +402,7 @@ both.
 
 ### 4.9 Checklists and the library
 
-*Porcelain:* nine functions carry the requests a traveller makes about their checklists and
+*Porcelain:* seven functions carry the requests a traveller makes about their checklists and
 templates (`WEB:STORE-F9`, `WEB:STORE-F10`). Each refuses with `offline` where `isOnline()` is false, as `send` does,
 and sends nothing. Otherwise each sends one request, and returns a refusal unchanged. A change to a
 checklist on a trip, such as a tick, is sent with `send`, with the target `checklists`.
@@ -413,16 +413,12 @@ checklist on a trip, such as a tick, is sent with `send`, with the target `check
 | `deleteChecklist` | `DELETE /api/trips/{trip}/checklists/{id}` | Catches the trip up |
 | `addTemplate` | `POST /api/library/templates` | Catches the library up, and gives the new template's identifier |
 | `changeTemplate` | `POST /api/library/changes` | Catches the library up |
-| `addPageTemplate` | `POST /api/library/page-templates` | Catches the library up, and gives the new template's identifier |
-| `changePageTemplate` | `POST /api/library/page-changes` | Catches the library up |
-| `deleteTemplate` | `DELETE /api/library/templates/{id}`, for a template of either kind | Catches the library up |
+| `deleteTemplate` | `DELETE /api/library/templates/{id}` | Catches the library up |
 | `shareTemplate` | `POST /api/library/shares` | Catches the library up |
 | `copyShared` | `POST /api/library/copies` | Catches the library up, and gives the copy's identifier |
 
-`addChecklist`, `addTemplate` and `addPageTemplate` make the new identifier with
-`crypto.randomUUID()`. `addPageTemplate` sends `{ "id": ..., "title": ..., "text": ... }`, and
-`changePageTemplate` a change in the pages' text form of a template change. `copyShared` makes the
-copy's identifier the same way, and names the template copied by its owner and identifier alone.
+`addChecklist` and `addTemplate` make the new identifier with `crypto.randomUUID()`. `copyShared`
+makes the copy's identifier the same way, and names the template copied by its owner and identifier alone.
 
 A `Start` holding `shared` sends the trip-mate's template as `from`, with the signed-in account as
 its `owner`, since the checklist started from it is the traveller's own, and `planner/trip-host`
@@ -470,15 +466,15 @@ and seats. It is protected by the device's own lock, and deleted on sign-out (AD
 | [WEB:STORE-F4](../../requirements/web/trip-store.md#^web-store-f4) | `send`, in §4.4. |
 | [WEB:STORE-F5](../../requirements/web/trip-store.md#^web-store-f5) | `signOut`, `signOutOwed` and the session ended, in §4.5. |
 | [WEB:STORE-F6](../../requirements/web/trip-store.md#^web-store-f6) | The BroadcastChannel of §4.6. |
-| [WEB:STORE-F7](../../requirements/web/trip-store.md#^web-store-f7) | The seven functions of §4.8, and the grants and invitations of an admin's copy, in §4.1 and §4.2. |
-| [WEB:STORE-F8](../../requirements/web/trip-store.md#^web-store-f8) | The `templates` and `pageTemplates` object stores, `library`, the upgrade from version 2, and catching the library up, in one transaction, in §4.1 and §4.2. |
+| [WEB:STORE-F7](../../requirements/web/trip-store.md#^web-store-f7) | The eight functions of §4.8, the grants and invitations of an admin's copy, and the page template in every member's, in §4.1 and §4.2. |
+| [WEB:STORE-F8](../../requirements/web/trip-store.md#^web-store-f8) | The `templates` object store, `library`, the upgrade from version 4, and catching the library up, in one transaction, in §4.1 and §4.2. |
 | [WEB:STORE-F9](../../requirements/web/trip-store.md#^web-store-f9) | The functions of §4.9 for the traveller's own checklists and templates, and `send` with the target `checklists`. |
 | [WEB:STORE-F10](../../requirements/web/trip-store.md#^web-store-f10) | The `shared` object store, `mates` in the library's catch-up, `shareTemplate`, `copyShared` and a `Start` holding `shared` (§4.1, §4.2, §4.9). |
 | [PLN-F20](../../requirements/planner/planner.md#^pln-f20) | A copy of the templates trip-mates share, read with no connection, and the requests that share and copy them (§4.1, §4.2, §4.9). Showing them is `web/screens`. |
 | [PLN:LIBRARY-F4](../../requirements/planner/library.md#^pln-library-f4) | Keeping each template given, and dropping each the catch-up does not list (§4.2). |
 | [PLN:CHECKLISTS-NFR1](../../requirements/planner/checklists.md#^pln-checklists-nfr1) | Keeping the traveller's checklists and templates on the phone (§4.1). |
 | [PLN-F17](../../requirements/planner/planner.md#^pln-f17) | A copy of the library, read with no connection (§4.1, §4.2). Showing it is `web/screens`. |
-| [PLN-F19](../../requirements/planner/planner.md#^pln-f19) | A copy of the library's page templates, read with no connection, and the requests that add, change and delete them (§4.1, §4.2, §4.9). Showing them is `web/screens`. |
+| [PLN-F21](../../requirements/planner/planner.md#^pln-f21) | The trip's page template in each member's copy, read with no connection, and the requests that give the templates and change the page template (§4.1, §4.2, §4.8). Showing them is `web/screens`. |
 | [PLN-F18](../../requirements/planner/planner.md#^pln-f18) | The traveller's checklists in each trip's copy, read with no connection, and the requests of §4.9. Showing them is `web/screens`. |
 | [WEB:STORE-NFR1](../../requirements/web/trip-store.md#^web-store-nfr1) | One transaction for each trip read (§4.1, §6). |
 | [WEB:SHELL-F5](../../requirements/web/shell.md#^web-shell-f5) | Sending `API` with every request, and stopping on `update-first` with every copy kept (§4). |

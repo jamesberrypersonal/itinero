@@ -23,10 +23,10 @@ links between any two):
 
 A change is one edit to a trip's pages, such as moving a page or rewriting its text.
 
-A page template is a title and text a traveller keeps outside any trip, to start new pages from
-(ADR-0028, a new page can start from one of its traveller's own page templates). It is not a page:
-it belongs to no trip, and sits in no tree. A traveller's page templates are listed in the order
-they give.
+A template is the text a new page starts with. Itinero has two of its own, one for a country's page
+and one for every other page, and a trip's creator may give their own instead (ADR-0030, a trip's
+creator sets the text its pages start with). A template is not a page: it has no title, and sits in
+no tree.
 
 ---
 
@@ -144,9 +144,11 @@ restored. ^pln-pages-f5
 ### PLN:PAGES-F6 — A new trip's pages can start with a page for each of its countries
 
 The pages component starts a new trip's pages empty, or with one page at the top of the trip for
-each country the caller gives, titled with the name the caller gives, in the order given. Each is
-then an ordinary page, which remembers its country even after it is renamed or moved. Given a
-country, the pages component gives the page in the tree made for it, if there is one. ^pln-pages-f6
+each country the caller gives, titled with the name the caller gives, in the order given. Each
+holds the template the caller gives for a country's page, or Itinero's own where the caller gives
+none. It refuses a template longer than a page's text may be, saying why. Each page is then an
+ordinary page, which remembers its country even after it is renamed or moved. Given a country, the
+pages component gives the page in the tree made for it, if there is one. ^pln-pages-f6
 
 - **Verification:**
     - start a trip's pages with Chile, then Argentina, and confirm the tree holds those two pages at
@@ -155,9 +157,13 @@ country, the pages component gives the page in the tree made for it, if there is
     - rename Chile to Chile and Patagonia, move it under another page, and confirm the page made for
       Chile is still that page
     - start a trip's pages with no countries, and confirm the tree holds no page
+    - start a trip's pages with Chile and a template of a heading and a list, and confirm Chile
+      holds the template unchanged
+    - start them with a template of 100,001 characters, and confirm it is refused, with the reason
 
 > **What does this buy?** Research for a trip across several countries starts country by country
-> (`PLN-F10`). The home page finds the page for the country the traveller is in (`PLN-F15`).
+> (`PLN-F10`), laid out as the trip's creator chose (`PLN-F21`). The home page finds the page for
+> the country the traveller is in (`PLN-F15`).
 
 ### PLN:PAGES-F7 — A search lists every page in the tree whose title or text holds the words searched for
 
@@ -228,26 +234,37 @@ now stands, so that neither text is lost. ^pln-pages-f10
 > **Does a rename or a move need the version too?** No. A title is short, and a later rename or
 > move simply stands.
 
-### PLN:PAGES-F11 — A new page starts with the headings a traveller researches under
+### PLN:PAGES-F11 — A new page starts with Itinero's template, one for a country's page and one for every other
 
-The pages component gives the text a new page starts with, for a caller to offer. It holds a
-heading for each of General Info, Getting Around, Things to Do, Places to See, Food to Eat and
-Nightlife, in that order, with Dishes to Try and Where to Eat beneath Food to Eat. The text for a
-country's page holds one more heading, Emergency Info, last. Each page a new trip's pages start with
-for a country holds the text for a country's page. The headings are ordinary text, which a
-traveller rewrites or deletes like any other. ^pln-pages-f11
+The pages component gives Itinero's two templates, for a caller to offer. Each opens with a
+formatting guide, which says how a traveller labels where a piece of research came from, marks it
+unconfirmed, notes a follow-up, and writes a link and a heading. A rule follows the guide. The
+template for a page then holds the headings General Info, Things to Do, Places to See, Food to Eat,
+Nightlife, Getting Around and Notes, in that order. The template for a country's page holds Travel
+and Transport, General Info, Cultural Info and Notes, then Emergency Info, each with the headings
+beneath it that say what the country's page records. The pages component also checks a template a
+caller gives, and refuses one longer than a page's text may be, saying why. Every template is
+ordinary text, which a traveller rewrites or deletes like any other. ^pln-pages-f11
 
 - **Verification:**
-    - start a trip's pages with Chile, and confirm the page Chile holds the headings General Info,
-      Getting Around, Things to Do, Places to See, Food to Eat, with Dishes to Try and Where to Eat
-      beneath it, Nightlife, then Emergency Info
-    - take the text for a new page, and confirm it holds the same headings, without Emergency Info
+    - take the template for a page, and confirm it opens with the formatting guide and a rule, then
+      holds General Info, Things to Do, Places to See, Food to Eat, Nightlife, Getting Around and
+      Notes, in that order
+    - take the template for a country's page, and confirm it opens with the same guide and rule,
+      then holds Travel and Transport, with Border Entry/Exit Details and Getting Around beneath it,
+      General Info, with Phone plan, Money, Useful Apps, Safety and Health, Cultural Info, with Best
+      time/weather, Dishes to try and Popular Activities, Notes, then Emergency Info, with Embassy
+      and Local Services
+    - start a trip's pages with Chile, giving no template, and confirm Chile holds the template for
+      a country's page
     - confirm each heading shows as a heading in a Markdown reader, such as GitHub's
-    - rewrite Chile's text with Nightlife deleted, and confirm it is accepted, and reads back
-      unchanged
+    - rewrite Chile's text with Notes deleted, and confirm it is accepted, and reads back unchanged
+    - check a template of exactly 100,000 characters, and confirm it is accepted unchanged, then
+      one of 100,001, and confirm it is refused, with the reason
 
 > **What does this buy?** A traveller finds each country's and each city's research laid out the
-> same way, and never types the same headings again for each (`PLN-F7`, `PLN-F10`).
+> same way, with the guide to writing it at the top, and never types the same headings again for
+> each (`PLN-F7`, `PLN-F10`, `PLN-F21`).
 
 > **Why does only a country's page hold Emergency Info?** The embassy and the emergency numbers
 > are the country's, so a city's page beneath it would repeat them. The travellers fill them in,
@@ -255,30 +272,6 @@ traveller rewrites or deletes like any other. ^pln-pages-f11
 
 > **Does this give a page a structure?** No. A page's text is still kept exactly as written
 > (`PLN:PAGES-F2`), so a traveller who deletes every heading keeps a page with none.
-
-### PLN:PAGES-F12 — A page template keeps a title and text as a page does, and is placed among its traveller's others
-
-The pages component makes a page template for one traveller, with a title and text, and applies
-each change to one: a new title, new text, or a new place among the traveller's templates. It keeps
-the title and text as it keeps a page's, and refuses each over a page's limits, saying why
-(`PLN:PAGES-F2`). A new template goes after every other the traveller holds. Each template is
-written in a stored form of its own, and read back unchanged. ^pln-pages-f12
-
-- **Verification:**
-    - make a template titled Country research, with text holding a heading, a checklist and a line
-      in Chilean Spanish, and confirm its text reads back unchanged, through its stored form too
-    - make a second template, City research, and confirm it is placed after Country research
-    - place City research first, and confirm it is listed before Country research
-    - rewrite Country research with text of exactly 100,000 characters, and confirm it is accepted
-    - rewrite it with text of 100,001 characters, and rename it with a title of 201 characters, and
-      confirm each is refused, with the reason, and the template is unchanged
-    - apply a change naming another template, and confirm it is refused
-
-> **What does this buy?** A traveller keeps the layout they research under, and starts a new page
-> from it on any trip (`PLN-F19`).
-
-> **Does a page made from a template follow it?** No. A caller adds the page with the template's
-> text, as any new page's, so the two change apart from each other (ADR-0028).
 
 ---
 
@@ -318,6 +311,6 @@ depend on the language or the time zone the device is set to. ^pln-pages-nfr1
 | **PLN:PAGES-NR5** | Delete a page from the graveyard | The graveyard only grows, so a delete made by mistake can always be undone (ADR-0011) |
 | **PLN:PAGES-NR6** | List the pages that link to a page | Finding the links back to a page is future work |
 | **PLN:PAGES-NR7** | Merge changes made on two devices while apart | A trip changes only while the traveller is online (ADR-0004, a trip is read-only offline) |
-| **PLN:PAGES-NR8** | Store a traveller's page templates, or decide who sees them | `planner/library`, which holds each traveller's templates online, does that |
+| **PLN:PAGES-NR8** | Store a trip's templates, or decide who may change them | `planner/trip-host`, which holds the copy of each trip online, does that (ADR-0030, a trip's creator sets the text its pages start with) |
 
 ^pln-pages-nr

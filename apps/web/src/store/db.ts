@@ -1,10 +1,10 @@
 // The device's copies, in IndexedDB (docs/spec/web/trip-store.md §3.4, §4.1): one database,
-// `itinero`, at version 4, with eight object stores. Every read and write is one transaction.
+// `itinero`, at version 5, with seven object stores. Every read and write is one transaction.
 
 import type { AccountRecord, SharedRecord, TemplateRecord, TextRecord, TripRecord } from "./types.ts";
 
 export const DATABASE = "itinero";
-const VERSION = 4;
+const VERSION = 5;
 
 /** A promise of an IndexedDB request's result. */
 export function done<T>(request: IDBRequest<T>): Promise<T> {
@@ -40,27 +40,27 @@ export function openDatabase(factory: IDBFactory): Promise<IDBDatabase> {
         db.createObjectStore("checklists", { keyPath: ["trip", "id"] });
         db.createObjectStore("templates", { keyPath: "id" });
       }
-      if (from < 3) db.createObjectStore("pageTemplates", { keyPath: "id" });
-      // A device upgraded from version 3 holds no trip-mate's template, and no sequence of one, so
-      // its next catch-up is given each in full (§4.1).
       if (from < 4) db.createObjectStore("shared", { keyPath: ["owner", "id"] });
-      if (from === 2) {
-        // The library's sequence was written while the device kept no page template, so the
-        // library is caught up from the start (§4.1).
-        const accounts = request.transaction!.objectStore("account");
-        const me = accounts.get("me");
-        me.onsuccess = () => {
-          const record = me.result as AccountRecord | undefined;
-          if (record?.library) accounts.put({ ...record, library: { ...record.library, fromStart: true } });
-        };
-      }
-      if (from === 1) {
-        // Each trip's sequence was written while the device held none of its checklists, so every
-        // trip is caught up from the start (§4.1).
+      // Versions 3 and 4 kept page templates, which no library holds at version 5 (§4.1).
+      if (from === 3 || from === 4) db.deleteObjectStore("pageTemplates");
+      if (from === 4) request.transaction!.objectStore("shared").clear();
+      if (from >= 1 && from < 5) {
+        // Each trip's sequence was written while the device kept neither its checklists, before
+        // version 2, nor its page template, before version 5. The library's was written while it
+        // kept page templates. So every trip and the library are caught up from the start (§4.1).
         const trips = request.transaction!.objectStore("trips");
         const all = trips.getAll();
         all.onsuccess = () => {
           for (const record of all.result as TripRecord[]) trips.put({ ...record, fromStart: true });
+        };
+        const accounts = request.transaction!.objectStore("account");
+        const me = accounts.get("me");
+        me.onsuccess = () => {
+          const record = me.result as AccountRecord | undefined;
+          if (record?.library) {
+            const { mates: _, ...library } = record.library;
+            accounts.put({ ...record, library: { ...library, fromStart: true } });
+          }
         };
       }
     };
@@ -103,18 +103,15 @@ export async function readTrip(db: IDBDatabase, id: string): Promise<Held> {
   return { trip, pages, bookings, checklists };
 }
 
-/** The library's records of both kinds and the account record, read in one transaction (§4.1). */
-export async function readLibrary(
-  db: IDBDatabase,
-): Promise<{ templates: TemplateRecord[]; pageTemplates: TemplateRecord[]; shared: SharedRecord[]; account: AccountRecord | undefined }> {
-  const transaction = db.transaction(["templates", "pageTemplates", "shared", "account"], "readonly");
-  const [templates, pageTemplates, shared, account] = await Promise.all([
+/** The library's records, trip-mates' shared templates and the account record, read in one transaction (§4.1). */
+export async function readLibrary(db: IDBDatabase): Promise<{ templates: TemplateRecord[]; shared: SharedRecord[]; account: AccountRecord | undefined }> {
+  const transaction = db.transaction(["templates", "shared", "account"], "readonly");
+  const [templates, shared, account] = await Promise.all([
     done(transaction.objectStore("templates").getAll() as IDBRequest<TemplateRecord[]>),
-    done(transaction.objectStore("pageTemplates").getAll() as IDBRequest<TemplateRecord[]>),
     done(transaction.objectStore("shared").getAll() as IDBRequest<SharedRecord[]>),
     done(transaction.objectStore("account").get("me") as IDBRequest<AccountRecord | undefined>),
   ]);
-  return { templates, pageTemplates, shared, account };
+  return { templates, shared, account };
 }
 
 export async function readAccount(db: IDBDatabase): Promise<AccountRecord | undefined> {

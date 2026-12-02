@@ -19,8 +19,8 @@ are the bookings system's:
   travellers an admin chooses).
 - **A traveller's checklists**, on a trip or kept as templates outside any trip, are their own
   (ADR-0024, a traveller's checklists are their own). A template they share is seen by the members
-  of their trips, whatever their access (ADR-0029, a traveller can share a template with the
-  travellers on their trips).
+  of their trips, whatever their access (ADR-0030, a trip's creator sets the text its pages start
+  with, which keeps the sharing of checklist templates).
 
 Access to a page is one of three levels: edit access, view access, or none. A traveller with edit
 access to a page may also see it. Access passes down the tree, from the trip as its root (ADR-0012,
@@ -306,7 +306,7 @@ No grant an admin makes changes this. ^acc-f14
 > (ADR-0024).
 
 > **Does an admin decide who sees a shared template?** No. Its traveller shares it with every
-> member of their trips, and no grant hides it (ADR-0029).
+> member of their trips, and no grant hides it (ADR-0030).
 
 ---
 

@@ -20,7 +20,7 @@ A trip is built from these parts:
 | **Page** | Research a traveller writes by hand, belonging to one trip | Notes on where to eat in Lyon |
 | **Graveyard** | The pages travellers have deleted from a trip, kept so that they can be restored | A city's notes, deleted with the city |
 | **Checklist** | A title and a list of items, each ticked or not, belonging to one traveller on one trip | Before leaving: passport valid for six months, copies of documents, travel insurance |
-| **Template** | A checklist or a page a traveller keeps for themselves, outside any trip, to start a trip's checklists or pages from | The same Before leaving, kept for every trip |
+| **Template** | A checklist a traveller keeps for themselves, outside any trip, to start a trip's checklists from, or the text a trip's new pages start with | The same Before leaving, kept for every trip |
 
 A trip's calendar holds pencilled stretches and firm items. A trip's bookings have a page of their
 own, and the calendar shows them too (ADR-0013). A day of a trip is one calendar date. A firm item's
@@ -384,8 +384,8 @@ templates in the order they choose, and delete one for good once they confirm. ^
 > **What does this buy?** A traveller writes a list they keep for every trip once, rather than once
 > for each trip.
 
-> **Can a template hold anything but a checklist?** Yes, a page's title and text, which a new page
-> starts from (`PLN-F19`). A page still belongs to one trip (`PLN-NR4`).
+> **Does a traveller keep templates for pages too?** No. A trip's creator sets the text its pages
+> start with, for every traveller on the trip (`PLN-F21`).
 
 ### PLN-F18 — A traveller starts checklists of their own on a trip, and ticks their items
 
@@ -428,69 +428,68 @@ them. ^pln-f18
 > **Where does a list the travellers share go?** On a page, in Markdown, where each traveller who
 > may see the page sees the same ticks (`PLN-F7`).
 
-### PLN-F19 — A traveller keeps page templates of their own, and starts a new page from one
+### PLN-F20 — A traveller shares a checklist template with the travellers on their trips, who use it and never change it
 
-A traveller keeps any number of page templates, each a title and text in Markdown, beside their
-checklist templates. A page template belongs to the traveller and to no trip. Only that traveller
-changes it, and no other traveller sees it unless they share it (`PLN-F20`). A traveller saves a page they may see as a new page template. They
-rename, rewrite and arrange their page templates in the order they choose, and delete one for good
-once they confirm. A new page starts with the built-in headings (`PLN:PAGES-F11`), or with the text
-of one of the traveller's page templates, if they choose it. A page and the template it was started
-from change apart from each other (ADR-0028, a new page can start from one of its traveller's own
-page templates). ^pln-f19
-
-- **Verification:** on a running system, with a traveller on two trips, and another traveller who
-  is an admin of both,
-    - on one trip, save a page holding the headings Visas, Money and Getting Around as a page
-      template, and confirm the template holds the page's title and text
-    - on the other trip, start a new page from the template, and confirm the page holds its text
-    - rewrite the template, and confirm the page is unchanged
-    - rewrite the page, and confirm the template is unchanged
-    - start a new page without choosing a template, and confirm it holds the built-in headings
-    - sign in as the admin, and confirm the template is offered on neither trip
-    - delete the template, confirm the traveller is asked first, and confirm it is then gone
-    - on a phone with no connection, confirm the page templates read as they were last changed
-
-> **What does this buy?** A group that researches under headings of its own lays them out once,
-> rather than on every new page.
-
-> **How does a group share one layout?** One traveller shares it as a page template, and each
-> member of the trip starts pages from it (`PLN-F20`).
-
-### PLN-F20 — A traveller shares a template with the travellers on their trips, who use it and never change it
-
-A traveller shares any template of theirs, a checklist template or a page template, and stops
-sharing it whenever they choose. A template is not shared until they share it. Every member of each
-trip the traveller is on sees each template they share, with the traveller's name, as it now
-stands, for as long as both are on the trip, an admin included. No one else sees it. A trip-mate
-starts a checklist or a page from a shared template, or copies it into their own library, and never
-changes, renames or deletes it. A checklist, page or template made from a shared template changes
-apart from it, and stays as it is when the template stops being shared or is deleted (ADR-0029, a
-traveller can share a template with the travellers on their trips). ^pln-f20
+A traveller shares any checklist template of theirs, and stops sharing it whenever they choose. A
+template is not shared until they share it. Every member of each trip the traveller is on sees each
+template they share, with the traveller's name, as it now stands, for as long as both are on the
+trip, an admin included. No one else sees it. A trip-mate starts a checklist from a shared
+template, or copies it into their own library, and never changes, renames or deletes it. A
+checklist or template made from a shared template changes apart from it, and stays as it is when
+the template stops being shared or is deleted (ADR-0030, a trip's creator sets the text its pages
+start with, which keeps the sharing of checklist templates). ^pln-f20
 
 - **Verification:** on a running system, with three travellers, the first and second on one trip,
   and the third on another trip with the first alone,
-    - as the first traveller, share the checklist template Before leaving and the page template
-      Country research, and keep the template Packing unshared
+    - as the first traveller, share the templates Before leaving and A day out, and keep the
+      template Packing unshared
     - as the second traveller, confirm both shared templates are offered, each with the first
       traveller's name, and Packing is not
     - as the third traveller, confirm the same two are offered
-    - as the second traveller, start a checklist on the trip from Before leaving, and a page from
-      Country research, and confirm each holds the template's items or text
+    - as the second traveller, start a checklist on the trip from Before leaving, and confirm it
+      holds the template's items
     - copy Before leaving into the second traveller's library, and confirm the copy is theirs, and
       that the shared template offers no way to change it
-    - as the first traveller, rewrite Country research, and confirm the second traveller is
-      offered it as it now stands, while the page and the copy are unchanged
+    - as the first traveller, add an item to Before leaving, and confirm the second traveller is
+      offered it as it now stands, while the checklist and the copy are unchanged
     - stop sharing Before leaving, and confirm it is no longer offered, while the copy stays
     - remove the second traveller from the trip, and confirm they are offered no shared template
     - on the second traveller's phone with no connection, confirm the shared templates read as they
       were last caught up
 
-> **What does this buy?** Travellers who plan together borrow each other's lists, and a group keeps
-> one layout for its pages, without each traveller copying it by hand.
+> **What does this buy?** Travellers who plan together borrow each other's lists, without each
+> traveller copying them by hand.
 
 > **Why share a template, not a checklist on the trip?** A checklist's ticks are its traveller's
-> alone. A template holds the list without them (ADR-0029).
+> alone. A template holds the list without them (ADR-0030).
+
+### PLN-F21 — A trip's creator sets the text its pages start with, and every new page starts with it
+
+The traveller who creates a trip sets the text each of its country's pages starts with, as they
+create it. They also set the text every other new page on the trip starts with, as they create the
+trip and at any time after. Where the creator sets neither, the trip's pages start with Itinero's
+own. Every traveller on the trip who adds a page starts it with the trip's text, which only the
+creator changes, an admin included. A page and the text it started with change apart from each
+other (ADR-0030, a trip's creator sets the text its pages start with). ^pln-f21
+
+- **Verification:** on a running system, with a trip's creator, an admin of the trip and a
+  traveller who may change it,
+    - create a trip choosing Chile, with a text of their own for its country's pages and another
+      for its other pages, and confirm the page Chile holds the first
+    - as the traveller, add a page, and confirm it starts with the second
+    - as the creator, change the text new pages start with, and confirm a page made before is
+      unchanged, and a new page starts with the new text
+    - rewrite a page, and confirm the text new pages start with is unchanged
+    - as the admin and as the traveller, confirm neither is offered a way to change the text
+    - create a trip with neither text changed, and confirm its country pages and its new pages start
+      with Itinero's own (`PLN:PAGES-F11`)
+    - on a phone with no connection, confirm the form for a new page holds the trip's text
+
+> **What does this buy?** A group researches under one layout, chosen once by the traveller who
+> started the trip, rather than laid out again by each traveller on each new page.
+
+> **Why only the creator?** A trip can have several admins. A layout any of them could change would
+> change with whoever touched it last (ADR-0030).
 
 ---
 
@@ -514,6 +513,6 @@ phone (ADR-0004, a trip is read-only offline).
 | **PLN-NR6** | Hold facts about a country, such as its entry rules or emergency numbers | A country is a name on a stretch, for now (ADR-0013, a trip's calendar is pencilled in, and its bookings have a page of their own) |
 | **PLN-NR7** | Find the city a traveller is in | Finding the city needs a list of places held on the phone. It is future work |
 | **PLN-NR8** | Combine two travellers' edits to one page automatically | Merging edits as they are typed is future work |
-| **PLN-NR9** | Share a checklist on a trip, or share a template with a traveller on none of its traveller's trips | A checklist's ticks are its traveller's own, and a template is shared only with the travellers its traveller plans with (ADR-0029, a traveller can share a template with the travellers on their trips) |
+| **PLN-NR9** | Share a checklist on a trip, or share a template with a traveller on none of its traveller's trips | A checklist's ticks are its traveller's own, and a template is shared only with the travellers its traveller plans with (ADR-0030, a trip's creator sets the text its pages start with, which keeps the sharing of checklist templates) |
 
 ^pln-nr

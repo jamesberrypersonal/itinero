@@ -172,8 +172,14 @@ links to the library and the travel advice (§4.12). While
 screen.
 
 A new trip asks for its name, its first and last dates, and its countries, chosen from the
-itinerary's `countries()` by typing part of a name (`PLN-F10`). It calls the trip store's `create`,
-which catches up and lists the new trip.
+itinerary's `countries()` by typing part of a name (`PLN-F10`). Below them, Page templates opens
+two plain text boxes, each in the editor's type: Each country's page starts with, holding the
+pages' `startingText("country")`, and Every other page starts with, holding `startingText("page")`
+(`WEB:SCREENS-F33`). The traveller creating the trip is its creator, so the form offers both to
+whoever fills it in. It calls the trip store's `create`, which catches up and lists the new trip.
+`create` is given, as `templates`, only the text of each box the traveller changed: a box left as
+it opened is sent as nothing, so the trip starts with Itinero's text, and holds no page template
+(ADR-0030, a trip's creator sets the text its pages start with).
 
 ### 4.3 The home page
 
@@ -206,6 +212,14 @@ the home page lists no checklist.
 A traveller sets their own dates from the home page, within the trip's, as a `traveller-dates`
 change, and the trip's creator changes the trip's dates there, as a `trip-dates` change. A refusal
 naming the travellers whose dates would fall outside shows each of them (`PLN-F14`).
+
+Below the dates, the home page shows the trip's creator a group, New pages, saying whether a new
+page starts with Your template, where the copy holds `pageTemplate`, or Itinero's template
+(`WEB:SCREENS-F33`). No other traveller is shown the group. While the device is online, Change the
+page template opens a plain text box holding the copy's `pageTemplate`, or `startingText("page")`.
+Save the page template calls the trip store's `setPageTemplate` with the box's text, and says it is
+saved and that pages already made are unchanged. Use Itinero's template puts `startingText("page")`
+in the box, to be saved the same way, and Cancel closes it.
 
 A position in no country and not near one, such as far out at sea, shows no country (§5.1). A
 country the trip has no page for, or a page hidden from the traveller, shows the country's name
@@ -420,22 +434,10 @@ by side, from `details.text`, and the traveller saves again from the revision `d
 gives (`PLN-F16`).
 
 The editor for a new page, at the top of the trip or beneath another page, opens with its text box
-holding the pages' `startingText("page")` (`WEB:SCREENS-F14`). Saving sends an `add` with the text
-as the traveller left it, headings deleted or not. A new trip's country pages already hold their
-own headings, from the copy held online.
-
-Where the trip store's `library` holds page templates, the editor for a new page shows a field,
-Start from, above the text: The usual headings, then each page template's title, in their order,
-under Yours (`WEB:SCREENS-F29`). The page templates each trip-mate shares follow, under Shared by
-and their name (`WEB:SCREENS-F32`). Choosing a template puts its text in the text box, in place of whatever the
-box held, and choosing The usual headings puts back `startingText("page")`. The field changes
-nothing else, and the `add` holds the text alone, with no reference to the template (ADR-0028, a
-new page can start from one of its traveller's own page templates). The editor of a page already
-made shows no such field.
-
-While the device is online, a page shows Save as template to any traveller who may see it. It calls
-the trip store's `addPageTemplate` with the page's title and text, from the copy, and says the
-library now holds it (`WEB:SCREENS-F30`).
+holding the copy's `pageTemplate`, or the pages' `startingText("page")` where the copy holds none
+(`WEB:SCREENS-F14`). Saving sends an `add` with the text as the traveller left it, headings deleted
+or not, and no reference to the template. A new trip's country pages already hold their own text,
+from the copy held online.
 
 Search runs the pages' `search` over the copy, with or without a connection, and lists each page
 found with the words around each match (`PLN-F12`). The graveyard lists the titles of the copy's
@@ -541,8 +543,8 @@ The screens' tests run in the suite of `apps/web/`, which `spec/web/shell.md` §
 ### 4.10 Checklists and the library
 
 *Invoked from:* the checklists in a trip's bar, a checklist on the home page, and the library in
-the menu, on the list of trips and on the checklists of a trip. A page template's screen is invoked
-from the library, as is a template a trip-mate shares.
+the menu, on the list of trips and on the checklists of a trip. A template a trip-mate shares is
+invoked from the library.
 
 The checklists of a trip are the copy's `checklists`, which hold the traveller's own alone, in their
 order (`WEB:SCREENS-F11`). Each is listed with its title and its count from the checklists'
@@ -580,36 +582,22 @@ checklist's menu, asks first, saying the checklist and its items go for good, an
 `deleteChecklist` or `deleteTemplate`. A traveller whose library is full, or whose trip holds 50 of
 their checklists, is shown the refusal's message.
 
-The library lists the page templates beneath the checklist templates, under a heading of their own,
-in their order, each with its number of headings: the lines of its text that start with one to six
-`#` and a space (`WEB:SCREENS-F30`). New page template asks for a title, and calls the trip store's
-`addPageTemplate` with it and `startingText("page")`, then opens the new template's screen. A
-traveller arranges page templates by dragging one, as checklist templates are arranged, and the
-screen sends the `place` change that the pages' `placeTemplateAfter` gives, with
-`changePageTemplate`.
-
-A page template's screen, at `/library/pages/{id}`, shows its title and its text, each in a field,
-the text in a plain text box as a page's editor shows it. Save sends a `rename` where the title
-changed and a `write` where the text did, each with `changePageTemplate`, written with the pages'
-`templateChangeToText`, and says it is saved. Delete template asks first, saying the template goes
-for good and pages already started from it are unchanged, and calls `deleteTemplate`.
-
-The screen of each of the traveller's templates, of either kind, says whether it is shared, from
+The screen of each of the traveller's templates says whether it is shared, from
 the library's `shared`, and offers Share with your trips, or Stop sharing, which calls the trip
 store's `shareTemplate` (`WEB:SCREENS-F31`). The library shows Shared after the detail of each
 template the traveller shares.
 
 Under the heading Shared with you, the library lists each of the library's `mates`, under From and
-their name, with their checklist templates, then their page templates, each with its detail
-(`WEB:SCREENS-F32`). Each opens at `/library/shared/{owner}/{id}`, a screen showing its items, or its
-text in a read-only box, and Shared by and the trip-mate's name. It has no control that changes the
+their name, with their templates, each with its detail (`WEB:SCREENS-F32`). Each opens at
+`/library/shared/{owner}/{id}`, a screen showing its items, and Shared by and the trip-mate's
+name. It has no control that changes the
 template, and, online, Copy to your templates calls `copyShared` and opens the copy's screen. New
 checklist, on a trip, lists each checklist template trip-mates share after the traveller's own,
 each with Shared by and their name, and starts one with a `Start` holding `shared`.
 
 While the device is offline, the checklists and the library are shown as the copy holds them, with
-no box to tick and no control that changes them (`WEB:SCREENS-F1`). A page template's fields are
-then read-only, and no template is shared, unshared or copied.
+no box to tick and no control that changes them (`WEB:SCREENS-F1`). No template is then shared,
+unshared or copied.
 
 ### 4.11 The sheet to print
 
@@ -741,7 +729,7 @@ and the packages of the trip's parts, which `spec/web/shell.md` §5 lists.
 | [WEB:SCREENS-F11](../../requirements/web/screens.md#^web-screens-f11) | The checklists of a trip, the trip's bar, and ticking in place, in §3.1 and §4.10. |
 | [WEB:SCREENS-F12](../../requirements/web/screens.md#^web-screens-f12) | The library, linked from every menu and from the list of trips, in §3.1, §4.2 and §4.10. |
 | [WEB:SCREENS-F13](../../requirements/web/screens.md#^web-screens-f13) | The checklists not yet done on the home page, before the traveller's first date (§4.3). |
-| [WEB:SCREENS-F14](../../requirements/web/screens.md#^web-screens-f14) | The editor for a new page, opened with the starting headings (§4.6). The headings are `planner/pages`. |
+| [WEB:SCREENS-F14](../../requirements/web/screens.md#^web-screens-f14) | The editor for a new page, opened with the trip's page template, or Itinero's (§4.6). Itinero's is `planner/pages`, and the trip's is `planner/trip-host`. |
 | [WEB:SCREENS-F15](../../requirements/web/screens.md#^web-screens-f15) | A firm item's address on its form and its card, and the link to the device's maps app (§4.4). Holding the address is `planner/itinerary`. |
 | [WEB:SCREENS-F16](../../requirements/web/screens.md#^web-screens-f16) | Dropping a page before, after or beneath a row, by where on the row it is let go (§4.6). Keeping the order given is `planner/pages`. |
 | [WEB:SCREENS-F17](../../requirements/web/screens.md#^web-screens-f17) | Pages beneath, and Previous and Next, under a page's text, from the copy's tree (§4.6). |
@@ -756,13 +744,12 @@ and the packages of the trip's parts, which `spec/web/shell.md` §5 lists.
 | [WEB:SCREENS-F26](../../requirements/web/screens.md#^web-screens-f26) | The calendar on a phone, a month at a time, with the chosen day below it (§4.4). |
 | [WEB:SCREENS-F27](../../requirements/web/screens.md#^web-screens-f27) | The countries' colours, from the order of the stretches, and each day's tint, in both themes (§4.4). |
 | [WEB:SCREENS-F28](../../requirements/web/screens.md#^web-screens-f28) | The calendars shown on the device, in the settings, kept until signing out, and the bar and the calendar's address that follow them (§3.1, §4.4, §4.8, §5.2). |
-| [WEB:SCREENS-F29](../../requirements/web/screens.md#^web-screens-f29) | Start from, in the editor for a new page, from the library's page templates (§4.6). |
-| [WEB:SCREENS-F30](../../requirements/web/screens.md#^web-screens-f30) | Save as template on a page, the library's page templates, and a page template's screen (§4.6, §4.10). |
+| [WEB:SCREENS-F33](../../requirements/web/screens.md#^web-screens-f33) | Page templates in the form for a new trip, sending only those changed, and New pages on the creator's home page (§4.2, §4.3). |
 | [PLN-F17](../../requirements/planner/planner.md#^pln-f17) | The library, its templates, saving a checklist as a template, and asking before a delete (§4, §4.10). Keeping the library is `web/trip-store`. |
 | [WEB:SCREENS-F31](../../requirements/web/screens.md#^web-screens-f31) | Whether a template is shared, and the switch, on each template's screen, and Shared in the library (§4.10). |
-| [WEB:SCREENS-F32](../../requirements/web/screens.md#^web-screens-f32) | Shared with you in the library, the screen of a shared template and its copy, and shared templates offered to start a checklist or a page (§4.6, §4.10). |
-| [PLN-F20](../../requirements/planner/planner.md#^pln-f20) | Sharing a template, and reading, copying and starting from the templates trip-mates share, never changing them (§4.6, §4.10). Keeping them is `web/trip-store` and `planner/library`. |
-| [PLN-F19](../../requirements/planner/planner.md#^pln-f19) | Saving a page as a template, starting a new page from one, and the library's page templates, with asking before a delete (§4.6, §4.10). Keeping them is `web/trip-store` and `planner/library`. |
+| [WEB:SCREENS-F32](../../requirements/web/screens.md#^web-screens-f32) | Shared with you in the library, the screen of a shared template and its copy, and shared templates offered to start a checklist (§4.10). |
+| [PLN-F20](../../requirements/planner/planner.md#^pln-f20) | Sharing a template, and reading, copying and starting from the templates trip-mates share, never changing them (§4.10). Keeping them is `web/trip-store` and `planner/library`. |
+| [PLN-F21](../../requirements/planner/planner.md#^pln-f21) | The creator's templates in the form for a new trip and on the home page, and a new page started from the trip's page template (§4.2, §4.3, §4.6). Keeping the page template is `planner/trip-host` and `web/trip-store`. |
 | [PLN-F18](../../requirements/planner/planner.md#^pln-f18) | Starting a checklist from a template, ticking, arranging and asking before a delete (§4, §4.10). |
 | [WEB:SCREENS-F10](../../requirements/web/screens.md#^web-screens-f10) | `/name` at the first sign-in, before an invitation is accepted (§4.1, §4.7), and changing the name in the settings (§4.8). |
 | [ACC-F13](../../requirements/access/access.md#^acc-f13) | Asking for a name at the first sign-in, and changing it later (§4.1, §4.8). |
