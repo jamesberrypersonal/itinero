@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "preact/hooks";
 import { countries } from "@itinero/itinerary";
+import { startingText } from "@itinero/pages";
 import { About, InstallSuggestion } from "../shell/notices.tsx";
 import * as store from "../store/index.ts";
 import { go, Link } from "./router.tsx";
@@ -56,7 +57,10 @@ export function Trips() {
 
 const ALL = countries();
 
-/** Starting a trip: its name, its dates, and its countries, each of which gets a page (PLN-F10). */
+/**
+ * Starting a trip: its name, its dates, its countries, each of which gets a page (PLN-F10), and the
+ * texts its pages start with, which only its creator sets (§4.2, WEB:SCREENS-F33).
+ */
 export function NewTrip() {
   const canChange = useCanChange();
   const [name, setName] = useState("");
@@ -64,6 +68,8 @@ export function NewTrip() {
   const [last, setLast] = useState("");
   const [chosen, setChosen] = useState<string[]>([]);
   const [typed, setTyped] = useState("");
+  const [countryText, setCountryText] = useState(startingText("country"));
+  const [pageText, setPageText] = useState(startingText("page"));
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
   const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -81,7 +87,11 @@ export function NewTrip() {
         onSubmit={async (event) => {
           event.preventDefault();
           setSaving(true);
-          const made = await store.create(name, { first, last }, chosen);
+          // A text left as Itinero's is not sent, so the trip starts with Itinero's (§4.2).
+          const templates: { country?: string; page?: string } = {};
+          if (countryText !== startingText("country")) templates.country = countryText;
+          if (pageText !== startingText("page")) templates.page = pageText;
+          const made = await store.create(name, { first, last }, chosen, templates);
           setSaving(false);
           if (!made.ok) return setError(made.refusal.message);
           go(`/trips/${encodeURIComponent(made.value.trip)}`, true);
@@ -142,6 +152,15 @@ export function NewTrip() {
             ))}
           </div>
         ) : null}
+        <details class="templates" data-templates>
+          <summary>Page templates</summary>
+          <Field label="Each country's page starts with" hint="The pages made for the countries above hold this text.">
+            <textarea name="country-template" class="template-text" value={countryText} onInput={(e) => setCountryText(e.currentTarget.value)} spellcheck />
+          </Field>
+          <Field label="Every other page starts with" hint="A page added to the trip starts with this text. You can change it once the trip has started.">
+            <textarea name="page-template" class="template-text" value={pageText} onInput={(e) => setPageText(e.currentTarget.value)} spellcheck />
+          </Field>
+        </details>
         <Refused message={error} />
         <Button type="submit" disabled={!canChange || saving || !name.trim() || !first || !last}>
           Start the trip

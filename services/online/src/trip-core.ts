@@ -21,6 +21,7 @@ import {
 import {
   apply as applyToPages,
   changeFromText as pageChangeFromText,
+  checkTemplate,
   graveyard,
   newPages,
   pageToText,
@@ -69,6 +70,11 @@ export type Result<T> = { ok: true; value: T } | { ok: false; refusal: Refusal }
 /** A member of the trip, as the Worker gives it from access/membership (§3.3). */
 export type Member = Who & { creator: boolean };
 export type Target = "calendar" | "pages" | "grants" | "bookings" | "checklists";
+/**
+ * The texts a new trip's pages start with, where its creator gives them (§4.2, §4.9): `country` for
+ * each country's page made with the trip, and `page` for every page added after.
+ */
+export type Templates = { country?: string; page?: string };
 /** How a new checklist starts: empty with a title, or copied from a checklist's text form (§4.8). */
 export type Start = { title: string } | { from: string };
 
@@ -86,6 +92,8 @@ export type Sync = {
   graveyard: { id: string; title: string; went: number }[];
   bookings: { id: string; changed: number; text?: string }[];
   checklists: { id: string; changed: number; text?: string }[];
+  /** The text a new page on the trip starts with, where its creator gave one, and it changed after the sequence held (§4.9). */
+  pageTemplate?: string;
 };
 
 /** A value SQLite stores. */
@@ -112,6 +120,9 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS bookings (id TEXT PRIMARY KEY, text TEXT NOT NULL,
      travellers TEXT NOT NULL, changed INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS creator (one INTEGER PRIMARY KEY CHECK (one = 1), account TEXT NOT NULL)`,
+  // §4.9 The text the trip's creator gives a new page to start with, where they gave one.
+  `CREATE TABLE IF NOT EXISTS page_template (one INTEGER PRIMARY KEY CHECK (one = 1), text TEXT NOT NULL,
+     changed INTEGER NOT NULL)`,
   // §4.8 Each traveller's checklists, keyed by their owner, so a catch-up reads only its traveller's.
   `CREATE TABLE IF NOT EXISTS checklists (owner TEXT NOT NULL, id TEXT NOT NULL, ord TEXT NOT NULL,
      text TEXT NOT NULL, changed INTEGER NOT NULL, PRIMARY KEY (owner, id))`,
@@ -267,7 +278,7 @@ export class TripCore {
 
   // --- §4.2 Creating a trip ---
 
-  create(trip: string, creator: Member, name: string, first: string, last: string, countries: readonly string[]): Result<true> {
+  create(trip: string, creator: Member, name: string, first: string, last: string, countries: readonly string[], templates: Templates = {}): Result<true> {
     this.trip = trip;
     return this.run(() => {
       if (this.exists()) throw new Refused({ code: "malformed", message: "This trip has been created already." });
@@ -280,12 +291,14 @@ export class TripCore {
         if (title === undefined) throw new Refused({ code: "unknown-country", message: `${code} is not a country Itinero knows.` });
         if (!chosen.some((c) => c.country === code)) chosen.push({ id: `country-${code.toLowerCase()}`, title, country: code });
       }
-      const pages = must(newPages(trip, chosen));
+      const pages = must(newPages(trip, chosen, templates.country));
+      const pageTemplate = templates.page === undefined ? undefined : must(checkTemplate(templates.page));
       const grants = must(applyGrant(newGrants(trip), pages, { op: "add", traveller: creator.traveller, trip: "edit", calendar: "edit" }));
       this.sql.exec("INSERT INTO trip (one, text, changed, sequence) VALUES (1, ?1, 1, 1)", tripToText(dated));
       for (const page of pages.pages) this.writePage(page, 1);
       this.writeGrants(grants);
       this.sql.exec("INSERT INTO creator (one, account) VALUES (1, ?1)", creator.traveller);
+      if (pageTemplate !== undefined) this.writePageTemplate(pageTemplate, 1);
       return true as const;
     });
   }
@@ -295,6 +308,31 @@ export class TripCore {
     if (!this.exists()) return undefined;
     const trip = this.readTrip();
     return { name: trip.name, first: trip.dates?.first ?? "", last: trip.dates?.last ?? "" };
+  }
+
+  // --- §4.9 The trip's page template ---
+
+  private writePageTemplate(text: string, changed: number): void {
+    this.sql.exec(
+      "INSERT INTO page_template (one, text, changed) VALUES (1, ?1, ?2) ON CONFLICT (one) DO UPDATE SET text = excluded.text, changed = excluded.changed",
+      text,
+      changed,
+    );
+  }
+
+  /** Sets the text every new page on the trip starts with. Only the trip's creator may. */
+  setPageTemplate(who: Member, text: string): Result<{ sequence: number }> {
+    return this.run(() => {
+      this.trip = this.readTrip().id;
+      this.holds(this.readGrants(), who);
+      if (this.creator() !== who.traveller) {
+        throw new Refused({ code: "creator-only", message: "Only the trip's creator may change the text its new pages start with." });
+      }
+      const checked = must(checkTemplate(text));
+      const sequence = this.next();
+      this.writePageTemplate(checked, sequence);
+      return { sequence };
+    });
   }
 
   // --- §4.3 Applying a change ---
@@ -591,6 +629,10 @@ export class TripCore {
       for (const row of ordered(checklists)) {
         body.checklists.push(row.text === null ? { id: row.id, changed: row.changed } : { id: row.id, changed: row.changed, text: String(row.text) });
       }
+
+      // §4.9 The page template, to every member, only where it changed after the sequence held.
+      const template = this.sql.exec("SELECT text FROM page_template WHERE changed > ?1", after)[0];
+      if (template) body.pageTemplate = String(template["text"]);
       return body;
     });
   }

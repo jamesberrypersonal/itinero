@@ -42,20 +42,20 @@ export function length(value: string): number {
   return count;
 }
 
-export function checkId(id: string, what: string): void {
+function checkId(id: string, what: string): void {
   if (!ID.test(id)) fail("bad-id", `The ${what} ${JSON.stringify(id)} is not 1 to 64 letters, digits, hyphens or underscores.`);
 }
 
-/** Trims a title, and checks it (§4.2). A page template's is checked the same way (§4.9). */
-export function checkTitle(title: string, of = "page"): string {
+/** Trims a title, and checks it (§4.2). */
+function checkTitle(title: string): string {
   const trimmed = title.trim();
-  if (trimmed === "") fail("bad-title", `The ${of}'s title is empty.`);
-  if (length(trimmed) > MAX_TITLE) fail("bad-title", `The ${of}'s title is longer than ${MAX_TITLE} characters.`);
+  if (trimmed === "") fail("bad-title", "The page's title is empty.");
+  if (length(trimmed) > MAX_TITLE) fail("bad-title", `The page's title is longer than ${MAX_TITLE} characters.`);
   return trimmed;
 }
 
-export function checkText(value: string, of = "page"): void {
-  if (length(value) > MAX_TEXT) fail("text-length", `The ${of}'s text is longer than 100,000 characters.`);
+function checkText(value: string): void {
+  if (length(value) > MAX_TEXT) fail("text-length", `The page's text is longer than 100,000 characters.`);
 }
 
 export function readWhere(value: unknown, what: string): Where {
@@ -86,10 +86,15 @@ function makePages(trip: Id, pages: Iterable<Page>): Pages {
   return Object.freeze({ trip, pages: Object.freeze([...pages].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) });
 }
 
-export function newPages(trip: Id, countries: readonly { id: Id; title: string; country: string }[]): Result<Pages> {
+/**
+ * A new trip's pages, with a page for each country given, each starting with `countryText`, or the
+ * built-in text for a country's page where it is absent (§4.1, §4.9).
+ */
+export function newPages(trip: Id, countries: readonly { id: Id; title: string; country: string }[], countryText?: string): Result<Pages> {
   return attempt(() => {
     checkId(text(trip, "trip's identifier"), "trip's identifier");
     if (!Array.isArray(countries)) fail("malformed", "The countries are not a list.");
+    const starting = countryText === undefined ? startingText("country") : readTemplate(countryText);
     const made: Page[] = [];
     let order: string | undefined;
     for (const entry of countries) {
@@ -99,10 +104,22 @@ export function newPages(trip: Id, countries: readonly { id: Id; title: string; 
       if (made.some((p) => p.id === id)) duplicate(id);
       const title = checkTitle(text(r.title, "page's title"));
       order = between(order, undefined);
-      made.push(makePage({ id, trip, revision: 1, order, title, text: startingText("country"), country: text(r.country, "page's country") }));
+      made.push(makePage({ id, trip, revision: 1, order, title, text: starting, country: text(r.country, "page's country") }));
     }
     return makePages(trip, made);
   });
+}
+
+/** A text a trip's creator gives for its pages to start with, held to a page's limit (§4.9). */
+function readTemplate(value: unknown): string {
+  const template = text(value, "template's text");
+  if (length(template) > MAX_TEXT) fail("text-length", "The template's text is longer than 100,000 characters.");
+  return template;
+}
+
+/** Gives the text a trip's creator gives for its pages to start with, where a page could hold it (§4.9). */
+export function checkTemplate(value: string): Result<string> {
+  return attempt(() => readTemplate(value));
 }
 
 function duplicate(id: Id): never {

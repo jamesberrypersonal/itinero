@@ -64,8 +64,14 @@ describe("the text under Emergency Info (WEB:SCREENS-F23)", () => {
     assert.equal(emergencyInfo("##Emergency Info\nNot a heading."), undefined);
   });
 
-  test("gives empty text where nothing is written under it, as a new country page starts", () =>
-    assert.equal(emergencyInfo(startingText("country")), ""));
+  test("gives the labels a new country page starts with under it, the embassy's and the local services', for a traveller to fill in", () => {
+    const text = emergencyInfo(startingText("country"))!;
+    assert.match(text, /^### Embassy\n\n- \*\*Address:\*\*\n/);
+    assert.match(text, /### Local Services\n\n\* \*\*Emergency Line:\*\*$/);
+    assert.ok(!text.includes("## Notes"));
+  });
+
+  test("gives empty text where nothing is written under it", () => assert.equal(emergencyInfo("## Notes\n\n# Emergency Info\n\n# Money\n"), ""));
 });
 
 describe("the days the sheet lists (WEB:SCREENS-F23)", () => {

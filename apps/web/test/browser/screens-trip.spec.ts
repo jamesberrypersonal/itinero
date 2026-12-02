@@ -336,17 +336,18 @@ async function chileCities(page: Page, trip: string): Promise<void> {
 /** The titles of the pages directly beneath a page, in the tree. */
 const underInTree = (page: Page, id: string) => page.locator(`[role="treeitem"]:has(> .tree-row[data-drop="${id}"]) > .tree > li > .tree-row .tree-title`);
 
-test("WEB:SCREENS-F14 — the form for a new page starts with the headings a traveller researches under", async ({ browser }) => {
+test("WEB:SCREENS-F14 — the form for a new page starts with the trip's page template, Itinero's where its creator gave none", async ({ browser }) => {
   const ana = await traveller(browser, "Ana", "computer");
   const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
-  const headings = ["General Info", "Getting Around", "Things to Do", "Places to See", "Food to Eat", "Dishes to Try", "Where to Eat", "Nightlife"];
+  const headings = ["General Info", "Things to Do", "Places to See", "Food to Eat", "Nightlife", "Getting Around", "Notes"];
   const text = ana.page.locator('textarea[name="text"]');
 
   await screen(ana.page, `/trips/${trip}/pages`, "pages");
   await ana.page.locator('[data-action="new-page"]').click();
   await expect(ana.page.locator('[data-screen="page-editor"]')).toBeVisible();
   await expect(text).toHaveValue(startingText("page"));
-  for (const heading of headings) await expect(text).toHaveValue(new RegExp(`^#{2,3} ${heading}$`, "m"));
+  await expect(text).toHaveValue(/^### Formatting Guide$/m);
+  for (const heading of headings) await expect(text).toHaveValue(new RegExp(`^## ${heading}$`, "m"));
   await expect(text).not.toHaveValue(/Emergency Info/);
 
   await screen(ana.page, `/trips/${trip}/pages/country-cl`, "page");
@@ -356,13 +357,79 @@ test("WEB:SCREENS-F14 — the form for a new page starts with the headings a tra
 
   // Nightlife deleted and a line written under Getting Around are saved as left.
   await ana.page.locator('input[name="title"]').fill("Puerto Natales");
-  await text.fill(startingText("page").replace("## Nightlife\n", "").replace("## Getting Around\n", "## Getting Around\n\nThe bus from Punta Arenas takes three hours.\n"));
+  await text.fill(startingText("page").replace("## Nightlife\n\n-\n\n", "").replace("## Getting Around\n\n-\n", "## Getting Around\n\nThe bus from Punta Arenas takes three hours.\n"));
   await ana.page.locator('[data-action="save-page"]').click();
   await expect(ana.page.locator('[data-screen="page"] .title')).toHaveText("Puerto Natales");
-  await expect(ana.page.locator(".prose h2")).toHaveText(["General Info", "Getting Around", "Things to Do", "Places to See", "Food to Eat"]);
-  await expect(ana.page.locator(".prose h3")).toHaveText(["Dishes to Try", "Where to Eat"]);
-  await expect(ana.page.locator(".prose p")).toHaveText("The bus from Punta Arenas takes three hours.");
+  await expect(ana.page.locator(".prose h2")).toHaveText(["General Info", "Things to Do", "Places to See", "Food to Eat", "Getting Around", "Notes"]);
+  await expect(ana.page.locator(".prose h3")).toHaveText(["Formatting Guide"]);
+  await expect(ana.page.locator(".prose p", { hasText: "The bus from Punta Arenas takes three hours." })).toHaveCount(1);
   await ana.context.close();
+});
+
+test("WEB:SCREENS-F33, PLN-F21 — a trip's creator sets the texts its pages start with, and no one else", async ({ browser }) => {
+  const ana = await traveller(browser, "Ana", "computer");
+  const sam = await traveller(browser, "Sam", "phone");
+  const text = (page: Page) => page.locator('textarea[name="text"]');
+
+  // A trip started with Itinero's templates, the fields left as they open.
+  await screen(ana.page, "/trips/new", "new-trip");
+  await ana.page.locator("[data-templates] summary").click();
+  await expect(ana.page.locator('textarea[name="country-template"]')).toHaveValue(startingText("country"));
+  await expect(ana.page.locator('textarea[name="page-template"]')).toHaveValue(startingText("page"));
+
+  // A trip started with templates of the creator's own.
+  await ana.page.locator('input[name="name"]').fill("Patagonia");
+  await ana.page.locator('input[name="first"]').fill("2026-12-01");
+  await ana.page.locator('input[name="last"]').fill("2026-12-20");
+  await ana.page.locator('input[name="country"]').fill("Chile");
+  await ana.page.locator('input[name="country"]').press("Enter");
+  await ana.page.locator('textarea[name="country-template"]').fill("## Getting in\n\n## Emergency Info\n");
+  await ana.page.locator('textarea[name="page-template"]').fill("## Where we sleep\n");
+  await ana.page.getByRole("button", { name: "Start the trip" }).click();
+  await expect(ana.page.locator('[data-screen="home"]')).toBeVisible();
+  const trip = decodeURIComponent(new URL(ana.page.url()).pathname.split("/")[2]!);
+  await screen(ana.page, `/trips/${trip}/pages/country-cl`, "page");
+  await expect(ana.page.locator(".prose h2")).toHaveText(["Getting in", "Emergency Info"]);
+  await screen(ana.page, `/trips/${trip}/pages/new`, "page-editor");
+  await expect(text(ana.page)).toHaveValue("## Where we sleep\n");
+  await ana.page.locator('input[name="title"]').fill("Santiago");
+  await ana.page.locator('[data-action="save-page"]').click();
+  await expect(ana.page.locator('[data-screen="page"] .title')).toHaveText("Santiago");
+  const santiago = new URL(ana.page.url()).pathname;
+
+  // The creator changes the page template beside the trip's dates. A page made before is unchanged.
+  await join(ana, sam, trip, "edit", "edit");
+  await screen(ana.page, `/trips/${trip}`, "home");
+  await ana.page.getByText("Change the page template").click();
+  await expect(ana.page.locator('[data-form="page-template"] textarea')).toHaveValue("## Where we sleep\n");
+  await ana.page.locator('[data-form="page-template"] textarea').fill("## Neighbourhoods\n");
+  await ana.page.locator('[data-action="save-page-template"]').click();
+  await expect(ana.page.locator("[data-saved]")).toContainText("Saved");
+  await screen(ana.page, santiago, "page");
+  await expect(ana.page.locator(".prose h2")).toHaveText(["Where we sleep"]);
+
+  // Sam, who may edit the trip, starts a page with it, and is offered no way to change it.
+  await catchUp(sam.page);
+  await screen(sam.page, `/trips/${trip}/pages/new`, "page-editor");
+  await expect(text(sam.page)).toHaveValue("## Neighbourhoods\n");
+  await screen(sam.page, `/trips/${trip}`, "home");
+  await expect(sam.page.getByText("Change the page template")).toHaveCount(0);
+  await expect(sam.page.locator('[data-form="page-template"]')).toHaveCount(0);
+
+  // Itinero's template again, from the same form.
+  await screen(ana.page, `/trips/${trip}`, "home");
+  await ana.page.getByText("Change the page template").click();
+  await ana.page.locator('[data-action="itinero-template"]').click();
+  await expect(ana.page.locator('[data-form="page-template"] textarea')).toHaveValue(startingText("page"));
+  await ana.page.locator('[data-action="save-page-template"]').click();
+  await expect(ana.page.locator("[data-saved]")).toContainText("Saved");
+
+  // With the device offline, the creator is offered no way to change it.
+  await ana.context.setOffline(true);
+  await ana.page.evaluate(() => dispatchEvent(new Event("offline")));
+  await expect(ana.page.getByText("Change the page template")).toHaveCount(0);
+  await ana.context.setOffline(false);
+  for (const who of [ana, sam]) await who.context.close();
 });
 
 test("WEB:SCREENS-F16 — a page dragged in the tree goes before, after or beneath the page it is dropped on, on a phone and a computer", async ({ browser }) => {
@@ -846,7 +913,8 @@ test("WEB:SCREENS-F28 — a traveller granted the calendar hides it trip by trip
   await expect(sam.page.locator('[data-screen="calendar"]')).toHaveCount(0);
   await expect(await bar(peru)).toContainText("Calendar");
 
-  // The sheet to print still lists Sam's days in Chile.
+  // The sheet to print still lists Sam's days in Chile, which it lists from today, before the trip.
+  await clock(sam.page, "2026-11-20T12:00:00");
   await screen(sam.page, `/trips/${patagonia}/sheet`, "sheet");
   await expect(sam.page.locator('[data-sheet-day="2026-12-01"] .sheet-countries')).toContainText("Chile");
 

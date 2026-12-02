@@ -537,4 +537,4 @@ insurer, their policy number, the insurer's emergency line and the dates the cov
 with the account, as its name is, and show them to every member of each trip the traveller is on,
 whatever their grants and with no connection, deciding it in a decision record scoped `access`.
 
-*Releases:* Milestone Access-2.1 and Milestone Web-2.10.
+*Releases:* Milestone Access-2.1 and Milestone Web-2.11.

@@ -17,6 +17,20 @@ Each part of a system is named by its address, the system and the part's own nam
 
 ### Phase 2 — Before a first trip
 
+#### Milestone Web-2.10 — A trip's templates for its pages
+
+- The form for a new trip offers the template its country pages start with and its page template,
+  each opening as Itinero's, and the creator changes the page template beside the trip's dates on
+  the home page (`WEB:SCREENS-F33`, ADR-0030, a trip's creator sets the text its pages start with).
+- The form for a new page starts with the trip's page template, or Itinero's (`WEB:SCREENS-F14`).
+  Its choice of templates, Save as template on a page, and the library's page templates are gone.
+- The trip store keeps the page template in each trip's copy, carries the templates of a new trip
+  and each change of the page template, and holds a database at version 5, which drops the page
+  templates a device kept and catches every trip and the library up from the start (`WEB:STORE-F7`,
+  `WEB:STORE-F8`).
+- The unit tests prove `WEB:STORE-F7` and `WEB:STORE-F8`, and the browser tests prove
+  `WEB:SCREENS-F14`, `WEB:SCREENS-F33` and `PLN-F21` by the verification each carries.
+
 #### Milestone Web-2.9 — Templates shared with a trip's members
 
 - A traveller shares each of their templates with everyone on their trips, or stops sharing it,
@@ -32,16 +46,14 @@ Each part of a system is named by its address, the system and the part's own nam
 #### Milestone Web-2.8 — A new page from a traveller's template
 
 - The form for a new page starts from the usual headings, or from a page template the traveller
-  chooses (`WEB:SCREENS-F29`, ADR-0028, a new page can start from one of its traveller's own page
-  templates).
+  chooses (ADR-0028, a new page can start from one of its traveller's own page templates).
 - A page saves as a page template, and the library lists the page templates beneath the checklist
-  templates, each with a screen of its own where it is renamed, rewritten and deleted
-  (`WEB:SCREENS-F30`).
+  templates, each with a screen of its own where it is renamed, rewritten and deleted.
 - The trip store keeps the page templates in the library's copy on the device, in a database at
   version 3, and a device upgraded from version 2 catches its library up from the start.
 - The unit tests prove `WEB:STORE-F8` and `WEB:STORE-F9` for page templates, and the browser tests
-  prove `WEB:SCREENS-F29`, `WEB:SCREENS-F30` and `PLN-F19` by the verification each carries, in all
-  three engines.
+  prove the requirements of the form and the library's page templates, in all three engines.
+  Milestone Web-2.10 removes those requirements.
 
 #### Milestone Web-2.7 — A calendar coloured by country, laid out as a month on a phone, and hidden by choice
 
@@ -283,11 +295,12 @@ Each part of a system is named by its address, the system and the part's own nam
 
 ### Phase 2 — Before a first trip
 
-#### Milestone Web-2.10 — A traveller's insurance
+#### Milestone Web-2.11 — A traveller's insurance
 
 **Waits on:** Milestone Access-2.1
 
 - Keep each member's insurance in the trip's copy on the device, and show it on the members screen,
   with a form in the settings for the traveller's own. Prove its requirements in the three engines.
 - This work moved here from Milestone Web-2.7 on 2026-11-30, so that the calendar and the templates
-  need not wait on Milestone Access-2.1.
+  need not wait on Milestone Access-2.1. It moved from Milestone Web-2.10 to Milestone Web-2.11 on 2026-12-02,
+  so that a trip's templates for its pages need not wait on it either.

@@ -329,7 +329,6 @@ describe("WEB:STORE-F5 — signing out deletes every trip first, and a session t
       account: [{ key: "me", signOutOwed: false }],
       bookings: [],
       checklists: [],
-      pageTemplates: [],
       pages: [],
       shared: [],
       templates: [],
@@ -346,7 +345,7 @@ describe("WEB:STORE-F5 — signing out deletes every trip first, and a session t
     offline(samPhone);
     await sam.signOut();
     const held = await everything(samPhone.idb);
-    assert.deepEqual(held, { account: [{ key: "me", signOutOwed: true }], bookings: [], checklists: [], pageTemplates: [], pages: [], shared: [], templates: [], trips: [] });
+    assert.deepEqual(held, { account: [{ key: "me", signOutOwed: true }], bookings: [], checklists: [], pages: [], shared: [], templates: [], trips: [] });
     assert.ok(online.sessions.has(samPhone.device.session), "the session is still open online");
     assert.deepEqual(await sam.open(), {}, "the sign-in screen shows");
 
@@ -421,6 +420,36 @@ describe("WEB:STORE-F6 — every window on a device shares one copy, and each is
 });
 
 describe("WEB:STORE-F7 — the trip store carries every other request about a trip, and the copy shows what each did", () => {
+  test("a trip created with its templates, and its page template changed by its creator, is in every member's copy, offline too", async () => {
+    const ana = await window(phone("ana"), "ana");
+    const samPhone = phone("sam");
+    const sam = await window(samPhone, "sam");
+    const trip = ok(await ana.create("Patagonia", DEC, ["CL"], { country: "## Getting in\n", page: "## Where we sleep\n" })).trip;
+    const copy = (await ana.trip(trip))!;
+    assert.equal(copy.pages.pages.find((p) => p.id === CHILE)!.text, "## Getting in\n");
+    assert.equal(copy.pageTemplate, "## Where we sleep\n");
+    const invitation = ok(await ana.invite(trip, "sam@example.com", "edit", "none"));
+    ok(await sam.accept(invitation.id, online.tokenOf(trip, invitation.id)));
+    assert.equal((await sam.trip(trip))!.pageTemplate, "## Where we sleep\n");
+
+    ok(await ana.setPageTemplate(trip, "## Neighbourhoods\n"));
+    assert.equal((await ana.trip(trip))!.pageTemplate, "## Neighbourhoods\n");
+    await sam.catchUpAll();
+    assert.equal((await sam.trip(trip))!.pageTemplate, "## Neighbourhoods\n");
+    offline(samPhone);
+    assert.equal((await sam.trip(trip))!.pageTemplate, "## Neighbourhoods\n");
+    assert.equal(code(await sam.setPageTemplate(trip, "Mine")), "offline");
+  });
+
+  test("a trip created with no templates holds no page template, and a member who is not its creator is refused", async () => {
+    const ana = await window(phone("ana"), "ana");
+    const sam = await window(phone("sam"), "sam");
+    const trip = await patagonia(ana, sam);
+    assert.equal((await ana.trip(trip))!.pageTemplate, undefined);
+    assert.equal(code(await sam.setPageTemplate(trip, "Mine")), "creator-only");
+    assert.equal((await sam.trip(trip))!.pageTemplate, undefined);
+  });
+
   test("an admin creates a trip, invites, withdraws, makes an admin, removes, and reads a deleted page", async () => {
     const anaPhone = phone("ana");
     const ana = await window(anaPhone, "ana");

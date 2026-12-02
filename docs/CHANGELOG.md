@@ -4,6 +4,20 @@ What has been done, newest first. The live work list, `TODO.md`, numbers each pi
 owed, such as TODO-9. An entry that finishes one of those items names it, so a reader can find what
 became of its number. `documentation-system.md` sets the rules.
 
+## 2026-12-02 — A trip's creator sets the text its pages start with
+
+*By:* James Berry, with Claude
+
+A trip's creator sets the text its pages start with, in the form for a new trip: one template for
+the pages of its countries, and a page template for every other page, which they change later
+beside the trip's dates. No other traveller changes either, an admin included, and every new page
+starts with the trip's page template (`PLN-F21`, `PLN:HOST-F11`, `WEB:SCREENS-F33`). Itinero's own
+templates open with a guide to writing research, and a country's page holds Travel and Transport,
+General Info, Cultural Info, Notes and Emergency Info (`PLN:PAGES-F11`). Travellers keep no page
+templates of their own, and the libraries' page templates are deleted, while checklist templates
+are still shared. ADR-0030 is accepted, and supersedes ADR-0028 and ADR-0029. This completes
+Milestone Planner-3.5 and Milestone Web-2.10.
+
 ## 2026-11-30 — TODO-50, templates shared with a traveller's trip-mates
 
 *By:* James Berry, with Claude
@@ -21,10 +35,10 @@ supersedes ADR-0024. This completes Milestone Web-2.9.
 *By:* James Berry, with Claude
 
 The form for a new page starts from the usual headings, or from one of the traveller's page
-templates, whose text replaces the form's (`WEB:SCREENS-F29`, `PLN-F19`). Any traveller who may see a
-page saves it as a template of their own. The library lists page templates beneath checklist
-templates, each with its number of headings, and each opens on a screen of its own to rename,
-rewrite or delete it (`WEB:SCREENS-F30`). The page templates are kept on the device, and read with no
+templates, whose text replaces the form's. Any traveller who may see a page saves it as a template
+of their own. The library lists page templates beneath checklist templates, each with its number of
+headings, and each opens on a screen of its own to rename, rewrite or delete it. The requirements
+for both were removed on 2026-12-02, with ADR-0030. The page templates are kept on the device, and read with no
 connection. Issue 42 asked for it. ADR-0028 is accepted, and this completes Milestone Web-2.8.
 
 ## 2026-11-30 — TODO-50, templates shared with a traveller's trip-mates, online
@@ -45,10 +59,10 @@ web app, follows in Milestone Web-2.9.
 *By:* James Berry, with Claude
 
 Each traveller's library holds page templates beside their checklist templates, each a title and
-text held to a page's limits, which only they see and change (`PLN-F19`, ADR-0028). The online side
-adds, renames, rewrites, orders and deletes them, and catches each device up on them, listed apart
-from checklist templates (`PLN:LIBRARY-F7`, `PLN:LIBRARY-F8`). `@itinero/pages` makes each template
-and applies each change to one (`PLN:PAGES-F12`). This completes Milestone Planner-3.3. The rest of
+text held to a page's limits, which only they see and change (ADR-0028). The online side adds,
+renames, rewrites, orders and deletes them, and catches each device up on them, listed apart from
+checklist templates. `@itinero/pages` makes each template and applies each change to one. Their
+requirements were removed on 2026-12-02, with ADR-0030. This completes Milestone Planner-3.3. The rest of
 TODO-57, the form for a new page and the screen of templates, follows in Milestone Web-2.8.
 
 ## 2026-11-30 — TODO-58, a calendar hidden trip by trip

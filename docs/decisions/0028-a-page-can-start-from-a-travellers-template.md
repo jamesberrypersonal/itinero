@@ -1,6 +1,6 @@
 # ADR-0028 — A new page can start from one of its traveller's own page templates
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0030
 - **Date:** 2026-11-30
 - **Scope:** planner, web/screens
 

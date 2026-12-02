@@ -5,7 +5,7 @@
 
 import { changeToText as bookingChange, type Booking } from "@itinero/bookings";
 import { changeToText as calendarChange, type Change as CalendarChange } from "@itinero/itinerary";
-import { changeToText as pageChange, pageFromText, type Change as PageChange } from "@itinero/pages";
+import { changeToText as pageChange, pageFromText, startingText, type Change as PageChange } from "@itinero/pages";
 import { grantChangeToText, type GrantChange } from "@itinero/permissions";
 import { apply as applyToChecklist, changeToText as checklistChange, checklistFromText, checklistToText, newChecklist, type Change as ChecklistChange, type Checklist } from "@itinero/checklists";
 import { describe, expect, test } from "vitest";
@@ -20,7 +20,7 @@ async function traveller(name: string): Promise<SignedIn> {
   return signIn({ sub: `host-${count}`, email: `${name.toLowerCase()}${count}@example.com`, name, emailVerified: true });
 }
 
-type TripFields = { name?: string; first?: string; last?: string; countries?: string[] };
+type TripFields = { name?: string; first?: string; last?: string; countries?: string[]; templates?: { country?: string; page?: string } };
 
 /** Creates a trip, which must succeed: Patagonia, from 1 to 20 December 2026, through Chile and Argentina. */
 async function createTrip(by: SignedIn, fields: TripFields = {}): Promise<string> {
@@ -635,6 +635,90 @@ describe("PLN:HOST-NFR1 — nothing leaves the trip host that the traveller aski
     const none = await refusal(await syncResponse(crypto.randomUUID(), outsider));
     expect(real).toEqual(none);
     expect(real).toMatchObject({ status: 404, code: "not-a-member" });
+  });
+});
+
+// §4.9 The texts a trip's pages start with, which its creator alone sets.
+
+const COUNTRY_TEXT = "## Getting in\n\n- Visa:\n";
+const PAGE_TEXT = "## Where we sleep\n\n## What we eat\n";
+const setPageTemplate = (trip: string, by: SignedIn, body: unknown) =>
+  api(`/api/trips/${trip}/page-template`, { method: "PUT", session: by.session, body });
+
+describe("PLN:HOST-F11, PLN-F21 — a trip's creator sets the texts its pages start with, and every member is given the page template", () => {
+  test("a trip created with both texts starts each country's page with the country text, and gives the page text to every member", async () => {
+    const ana = await traveller("Ana");
+    const sam = await traveller("Sam");
+    const trip = await createTrip(ana, { templates: { country: COUNTRY_TEXT, page: PAGE_TEXT } });
+    await join(trip, ana, sam, { trip: "view", calendar: "none" });
+    const body = await sync(trip, ana);
+    expect(body.pages.map((p) => pageOf(p.text!).text)).toEqual([COUNTRY_TEXT, COUNTRY_TEXT]);
+    expect(body.pageTemplate).toBe(PAGE_TEXT);
+    expect((await sync(trip, sam)).pageTemplate).toBe(PAGE_TEXT);
+  });
+
+  test("a trip created with neither starts its country pages with the built-in text, and gives no page template", async () => {
+    const ana = await traveller("Ana");
+    const trip = await createTrip(ana);
+    const body = await sync(trip, ana);
+    expect(body.pages.map((p) => pageOf(p.text!).text)).toEqual([startingText("country"), startingText("country")]);
+    expect(body.pageTemplate).toBeUndefined();
+  });
+
+  test("the creator changes the page template, and each device is given it once, without the pages already made changing", async () => {
+    const ana = await traveller("Ana");
+    const sam = await traveller("Sam");
+    const trip = await createTrip(ana, { templates: { page: PAGE_TEXT } });
+    await join(trip, ana, sam, { trip: "edit", calendar: "none" });
+    await applied(trip, sam, { target: "pages", change: { op: "add", id: "santiago", title: "Santiago", text: PAGE_TEXT, at: { parent: CHILE } } });
+    const held = (await sync(trip, sam)).sequence;
+    const response = await setPageTemplate(trip, ana, { text: "## Neighbourhoods\n" });
+    expect(response.status).toBe(200);
+    const { sequence } = await json<{ sequence: number }>(response);
+    expect(sequence).toBe(held + 1);
+    const caught = await sync(trip, sam, held);
+    expect(caught.pageTemplate).toBe("## Neighbourhoods\n");
+    expect(caught.pages.filter((p) => p.text !== undefined)).toEqual([]);
+    expect((await sync(trip, sam, caught.sequence)).pageTemplate).toBeUndefined();
+    expect((await sync(trip, ana)).pageTemplate).toBe("## Neighbourhoods\n");
+  });
+
+  test("another admin and a traveller who may edit the trip are refused, and the page template is unchanged", async () => {
+    const ana = await traveller("Ana");
+    const sam = await traveller("Sam");
+    const kim = await traveller("Kim");
+    const trip = await createTrip(ana, { templates: { page: PAGE_TEXT } });
+    await join(trip, ana, sam, { trip: "edit", calendar: "edit" });
+    await join(trip, ana, kim, { trip: "edit", calendar: "edit" });
+    expect((await api(`/api/trips/${trip}/admins`, { method: "POST", session: ana.session, body: { account: kim.account } })).status).toBe(204);
+    expect(await expectRefused(await setPageTemplate(trip, kim, { text: "Kim's" }), 403, "creator-only")).toMatch(/creator/);
+    await expectRefused(await setPageTemplate(trip, sam, { text: "Sam's" }), 403, "creator-only");
+    expect((await sync(trip, sam)).pageTemplate).toBe(PAGE_TEXT);
+  });
+
+  test("a text of exactly 100,000 characters is accepted, and one of 100,001 is refused, with the reason, at creation and after", async () => {
+    const ana = await traveller("Ana");
+    const trip = await createTrip(ana, { templates: { country: "😀".repeat(100_000) } });
+    expect(await expectRefused(await setPageTemplate(trip, ana, { text: "a".repeat(100_001) }), 409, "text-length")).toMatch(/100,000/);
+    expect((await sync(trip, ana)).pageTemplate).toBeUndefined();
+    expect((await setPageTemplate(trip, ana, { text: "😀".repeat(100_000) })).status).toBe(200);
+    for (const templates of [{ country: "a".repeat(100_001) }, { page: "a".repeat(100_001) }]) {
+      const body = { name: "X", first: "2026-12-01", last: "2026-12-02", countries: ["CL"], templates };
+      await expectRefused(await api("/api/trips", { method: "POST", session: ana.session, body }), 409, "text-length");
+    }
+  });
+
+  test("the refusals of §3.2 for the page template", async () => {
+    const ana = await traveller("Ana");
+    const sam = await traveller("Sam");
+    const trip = await createTrip(ana);
+    for (const body of [{}, { text: 3 }, { text: "A", extra: true }]) await expectRefused(await setPageTemplate(trip, ana, body), 400, "malformed");
+    for (const templates of [[], "text", { country: 3 }, { city: "A" }]) {
+      const body = { name: "X", first: "2026-12-01", last: "2026-12-02", countries: [], templates };
+      await expectRefused(await api("/api/trips", { method: "POST", session: ana.session, body }), 400, "malformed");
+    }
+    await expectRefused(await setPageTemplate(trip, sam, { text: "A" }), 404, "not-a-member");
+    await expectRefused(await api(`/api/trips/${trip}/page-template`, { method: "PUT", body: { text: "A" } }), 401, "no-session");
   });
 });
 

@@ -1,25 +1,22 @@
-// planner/library: each traveller's library of checklist templates and page templates, outside any
-// trip, in two tables of the online side's D1 database. docs/spec/planner/library.md specifies it,
+// planner/library: each traveller's library of checklist templates, outside any trip, in two tables
+// of the online side's D1 database. docs/spec/planner/library.md specifies it,
 // and its sections are cited.
 
 import { env } from "cloudflare:workers";
 import { apply, changeFromText, checklistFromText, checklistToText, copyChecklist, newChecklist, ordered, type Checklist } from "@itinero/checklists";
-import { applyToTemplate, newPageTemplate, templateChangeFromText, templateFromText, templateToText, type PageTemplate } from "@itinero/pages";
 import type { AccountId } from "./accounts.ts";
 import { defaultTemplates } from "./defaults.ts";
 import { accept, type Refusal, type Result } from "./result.ts";
 
-/** A library holds at most this many templates of each kind (PLN:LIBRARY-F5). */
+/** A library holds at most this many templates (PLN:LIBRARY-F5). */
 export const MAX_TEMPLATES = 100;
 /** A request whose write loses a race this many times running is refused with `busy` (§4). */
 const TRIES = 3;
 
-/** A template is a checklist's or a page's (§4.1). */
-export type Kind = "checklist" | "page";
 type Listed = { id: string; changed: number; template?: string; shared?: true };
 /** A trip-mate's shared templates, as of their library's sequence (§4.7). */
-export type Mate = { owner: AccountId; name: string; sequence: number; templates: Listed[]; pageTemplates: Listed[] };
-export type Synced = { sequence: number; templates: Listed[]; pageTemplates: Listed[]; mates?: Mate[] };
+export type Mate = { owner: AccountId; name: string; sequence: number; templates: Listed[] };
+export type Synced = { sequence: number; templates: Listed[]; mates?: Mate[] };
 /** For each trip-mate a device holds shared templates of, the sequence it holds them as of (§4.7). */
 export type Held = Record<string, number>;
 
@@ -59,7 +56,7 @@ async function make(account: AccountId): Promise<void> {
   metered(
     await env.DB.batch([
       ...defaultTemplates(account).map((t) =>
-        env.DB.prepare(`INSERT INTO templates (account, id, changed, ord, text, kind) SELECT ?1, ?2, 1, ?3, ?4, 'checklist' WHERE ${missing}`)
+        env.DB.prepare(`INSERT INTO templates (account, id, changed, ord, text) SELECT ?1, ?2, 1, ?3, ?4 WHERE ${missing}`)
           .bind(account, t.id, t.order, checklistToText(t)),
       ),
       env.DB.prepare("INSERT OR IGNORE INTO libraries (account, sequence) VALUES (?1, 1)").bind(account),
@@ -89,24 +86,24 @@ async function write(account: AccountId, plan: (sequence: number) => Promise<Res
   return refuse("busy", "Your library changed while this was being saved, three times running. Try again.");
 }
 
-/** Every template's identifier, order and kind, for placing a new one among those of its kind (§4.2). */
-async function placed(account: AccountId): Promise<{ id: string; order: string; kind: Kind }[]> {
-  const rows = await env.DB.prepare('SELECT id, ord AS "order", kind FROM templates WHERE account = ?1').bind(account).all<{ id: string; order: string; kind: Kind }>();
+/** Every template's identifier and order, for placing a new one among them (§4.2). */
+async function placed(account: AccountId): Promise<{ id: string; order: string }[]> {
+  const rows = await env.DB.prepare('SELECT id, ord AS "order" FROM templates WHERE account = ?1').bind(account).all<{ id: string; order: string }>();
   meter?.(rows.meta);
   return rows.results;
 }
 
-/** The text of a template of the kind given, or undefined where the library holds none of that kind. */
-async function held(account: AccountId, id: string, kind?: Kind): Promise<string | undefined> {
-  const row = await env.DB.prepare("SELECT text FROM templates WHERE account = ?1 AND id = ?2 AND (?3 IS NULL OR kind = ?3)")
-    .bind(account, id, kind ?? null)
+/** The text of a template, or undefined where the library holds none of that identifier. */
+async function held(account: AccountId, id: string): Promise<string | undefined> {
+  const row = await env.DB.prepare("SELECT text FROM templates WHERE account = ?1 AND id = ?2")
+    .bind(account, id)
     .first<{ text: string }>();
   return row?.text;
 }
 
-function insert(account: AccountId, kind: Kind, id: string, order: string, text: string, sequence: number): D1PreparedStatement {
-  return env.DB.prepare(`INSERT INTO templates (account, id, changed, ord, text, kind) SELECT ?1, ?2, ?3, ?4, ?5, ?7 WHERE ${still(6)}`)
-    .bind(account, id, sequence + 1, order, text, sequence, kind);
+function insert(account: AccountId, id: string, order: string, text: string, sequence: number): D1PreparedStatement {
+  return env.DB.prepare(`INSERT INTO templates (account, id, changed, ord, text) SELECT ?1, ?2, ?3, ?4, ?5 WHERE ${still(6)}`)
+    .bind(account, id, sequence + 1, order, text, sequence);
 }
 
 function update(account: AccountId, id: string, order: string, text: string, sequence: number): D1PreparedStatement {
@@ -114,10 +111,9 @@ function update(account: AccountId, id: string, order: string, text: string, seq
     .bind(account, id, text, order, sequence + 1, sequence);
 }
 
-/** The refusals every new template meets: a full library of its kind, or an identifier already held (§4.2). */
-function room(all: { id: string; kind: Kind }[], kind: Kind, id: string): Result<never> | undefined {
-  const what = kind === "page" ? "page templates" : "checklist templates";
-  if (all.filter((t) => t.kind === kind).length >= MAX_TEMPLATES) return refuse("library-full", `Your library already holds ${MAX_TEMPLATES} ${what}. Delete one first.`);
+/** The refusals every new template meets: a full library, or an identifier already held (§4.2). */
+function room(all: { id: string }[], id: string): Result<never> | undefined {
+  if (all.length >= MAX_TEMPLATES) return refuse("library-full", `Your library already holds ${MAX_TEMPLATES} templates. Delete one first.`);
   if (all.some((t) => t.id === id)) return refuse("duplicate-template", "Your library already holds a template of that identifier.");
   return undefined;
 }
@@ -141,30 +137,11 @@ export async function addTemplate(account: AccountId, body: Record<string, unkno
   }
   return write(account, async (sequence) => {
     const all = await placed(account);
-    const full = room(all, "checklist", id);
+    const full = room(all, id);
     if (full) return full;
-    const list = all.filter((t) => t.kind === "checklist").map(({ id, order }) => ({ id, order }));
-    const made = source ? copyChecklist(source, id, list) : newChecklist(id, account, title as string, list);
+    const made = source ? copyChecklist(source, id, all) : newChecklist(id, account, title as string, all);
     if (!made.ok) return passOn(made.refusal);
-    return accept([insert(account, "checklist", made.value.id, made.value.order, checklistToText(made.value), sequence)]);
-  });
-}
-
-// §4.2 Adding a page template.
-
-export async function addPageTemplate(account: AccountId, body: Record<string, unknown>): Promise<Result<{ sequence: number }>> {
-  const { id, title, text } = body;
-  if (typeof id !== "string" || typeof title !== "string" || typeof text !== "string" || Object.keys(body).length !== 3) {
-    return refuse("malformed", "A new page template needs its identifier, its title and its text, alone.");
-  }
-  return write(account, async (sequence) => {
-    const all = await placed(account);
-    const full = room(all, "page", id);
-    if (full) return full;
-    const list = all.filter((t) => t.kind === "page").map(({ id, order }) => ({ id, order }));
-    const made = newPageTemplate(id, account, title, text, list);
-    if (!made.ok) return passOn(made.refusal);
-    return accept([insert(account, "page", made.value.id, made.value.order, templateToText(made.value), sequence)]);
+    return accept([insert(account, made.value.id, made.value.order, checklistToText(made.value), sequence)]);
   });
 }
 
@@ -175,7 +152,7 @@ export async function changeTemplate(account: AccountId, body: Record<string, un
   const change = changeFromText(body.change);
   if (!change.ok) return passOn(change.refusal);
   return write(account, async (sequence) => {
-    const text = await held(account, change.value.checklist, "checklist");
+    const text = await held(account, change.value.checklist);
     if (text === undefined) return unknown();
     const template = checklistFromText(text);
     if (!template.ok) return passOn(template.refusal);
@@ -183,24 +160,6 @@ export async function changeTemplate(account: AccountId, body: Record<string, un
     if (!changed.ok) return passOn(changed.refusal);
     const next = changed.value;
     return accept([update(account, next.id, next.order, checklistToText(next), sequence)]);
-  });
-}
-
-// §4.3 Changing a page template.
-
-export async function changePageTemplate(account: AccountId, body: Record<string, unknown>): Promise<Result<{ sequence: number }>> {
-  if (typeof body.change !== "string" || Object.keys(body).length !== 1) return refuse("malformed", "A change to a page template is sent as its text, alone.");
-  const change = templateChangeFromText(body.change);
-  if (!change.ok) return passOn(change.refusal);
-  return write(account, async (sequence) => {
-    const text = await held(account, change.value.template, "page");
-    if (text === undefined) return unknown();
-    const template = templateFromText(text);
-    if (!template.ok) return passOn(template.refusal);
-    const changed = applyToTemplate(template.value, change.value);
-    if (!changed.ok) return passOn(changed.refusal);
-    const next: PageTemplate = changed.value;
-    return accept([update(account, next.id, next.order, templateToText(next), sequence)]);
   });
 }
 
@@ -237,28 +196,20 @@ export async function copyShared(account: AccountId, body: Record<string, unknow
     return refuse("malformed", "A copy needs its new identifier, and the owner and identifier of the template copied.");
   }
   // A template not shared with the traveller is refused as one nobody holds, so no refusal says it exists.
-  const source = await env.DB.prepare(`SELECT kind, text FROM templates t WHERE t.account = ?2 AND t.id = ?3 AND t.shared = 1 AND ?2 <> ?1 AND ${mates("t.account")}`)
+  const source = await env.DB.prepare(`SELECT text FROM templates t WHERE t.account = ?2 AND t.id = ?3 AND t.shared = 1 AND ?2 <> ?1 AND ${mates("t.account")}`)
     .bind(account, owner, template)
-    .first<{ kind: Kind; text: string }>();
+    .first<{ text: string }>();
   if (source === null) return unknown();
   return write(account, async (sequence) => {
     const all = await placed(account);
-    const full = room(all, source.kind, id);
+    const full = room(all, id);
     if (full) return full;
-    const list = all.filter((t) => t.kind === source.kind).map(({ id, order }) => ({ id, order }));
-    if (source.kind === "page") {
-      const read = templateFromText(source.text);
-      if (!read.ok) return passOn(read.refusal);
-      const made = newPageTemplate(id, account, read.value.title, read.value.text, list);
-      if (!made.ok) return passOn(made.refusal);
-      return accept([insert(account, "page", made.value.id, made.value.order, templateToText(made.value), sequence)]);
-    }
     const read = checklistFromText(source.text);
     if (!read.ok) return passOn(read.refusal);
     // The copy is the traveller's own, so it takes their account as its owner.
-    const made = copyChecklist({ ...read.value, owner: account }, id, list);
+    const made = copyChecklist({ ...read.value, owner: account }, id, all);
     if (!made.ok) return passOn(made.refusal);
-    return accept([insert(account, "checklist", made.value.id, made.value.order, checklistToText(made.value), sequence)]);
+    return accept([insert(account, made.value.id, made.value.order, checklistToText(made.value), sequence)]);
   });
 }
 
@@ -268,7 +219,7 @@ export async function sync(account: AccountId, since: number | undefined, holdin
   const after = since ?? 0;
   const statements = () => [
     sequenceOf(account),
-    env.DB.prepare('SELECT id, changed, ord AS "order", kind, shared, CASE WHEN changed > ?2 THEN text END AS text FROM templates WHERE account = ?1').bind(account, after),
+    env.DB.prepare('SELECT id, changed, ord AS "order", shared, CASE WHEN changed > ?2 THEN text END AS text FROM templates WHERE account = ?1').bind(account, after),
     // §4.7 The templates trip-mates share, read through the partial index of shared templates.
     ...(holding === undefined
       ? []
@@ -282,7 +233,7 @@ export async function sync(account: AccountId, since: number | undefined, holdin
                   s AS MATERIALIZED (SELECT m.owner, a.name, l.sequence AS ownerSequence, coalesce(h.value, 0) AS since
                                        FROM m JOIN accounts a ON a.id = m.owner JOIN libraries l ON l.account = m.owner
                                        LEFT JOIN h ON h.key = m.owner)
-             SELECT s.owner, s.name, s.ownerSequence, t.id, t.changed, t.ord AS "order", t.kind, 0 AS shared,
+             SELECT s.owner, s.name, s.ownerSequence, t.id, t.changed, t.ord AS "order", 0 AS shared,
                     CASE WHEN t.changed > s.since THEN t.text END AS text
                FROM s JOIN templates t INDEXED BY templates_shared ON t.account = s.owner AND t.shared = 1`,
           ).bind(account, JSON.stringify(holding)),
@@ -295,10 +246,10 @@ export async function sync(account: AccountId, since: number | undefined, holdin
     await make(account);
     [sequence, rows, shared] = await read();
   }
-  type Row = { id: string; changed: number; order: string; kind: Kind; shared: number; text: string | null };
-  // Each kind is listed in its own order. Both packages order a list the same way: by order, then identifier.
-  const of = (all: Row[], kind: Kind): Listed[] =>
-    ordered(all.filter((r) => r.kind === kind).map((r) => ({ ...r }))).map((r) => {
+  type Row = { id: string; changed: number; order: string; shared: number; text: string | null };
+  // Templates are listed in their order: by order, then identifier.
+  const of = (all: Row[]): Listed[] =>
+    ordered(all.map((r) => ({ ...r }))).map((r) => {
       const listed: Listed = { id: r.id, changed: r.changed };
       if (r.text !== null) listed.template = r.text;
       if (r.shared === 1) listed.shared = true;
@@ -307,8 +258,7 @@ export async function sync(account: AccountId, since: number | undefined, holdin
   const own = rows!.results as Row[];
   const synced: Synced = {
     sequence: (sequence!.results[0] as { sequence: number } | undefined)?.sequence ?? 0,
-    templates: of(own, "checklist"),
-    pageTemplates: of(own, "page"),
+    templates: of(own),
   };
   if (shared !== undefined) {
     const byOwner = new Map<string, (Row & { owner: string; name: string; ownerSequence: number })[]>();
@@ -321,8 +271,7 @@ export async function sync(account: AccountId, since: number | undefined, holdin
         owner,
         name: list[0]!.name,
         sequence: list[0]!.ownerSequence,
-        templates: of(list, "checklist"),
-        pageTemplates: of(list, "page"),
+        templates: of(list),
       }));
   }
   return synced;

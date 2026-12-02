@@ -6,7 +6,7 @@ import { env } from "cloudflare:workers";
 import { createTrip, member, onChange, onTitle, trips } from "./membership.ts";
 import { body, type Refusal } from "./result.ts";
 import type { Route, SignedIn } from "./route.ts";
-import type { Member, Result, Target } from "./trip-core.ts";
+import type { Member, Result, Target, Templates } from "./trip-core.ts";
 import { ACCOUNT_HEADER } from "./trip-host.ts";
 
 const SEGMENT = "([^/]+)";
@@ -45,6 +45,12 @@ async function memberOf(trip: string, by: SignedIn): Promise<Member | undefined>
 }
 
 const isDate = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+/** The templates of a new trip (§3.2): an object holding `country` and `page`, each text and optional, and nothing else. */
+const isTemplates = (value: unknown): value is Templates =>
+  typeof value === "object" &&
+  value !== null &&
+  !Array.isArray(value) &&
+  Object.entries(value).every(([key, text]) => (key === "country" || key === "page") && typeof text === "string");
 const isList = (value: unknown): value is string[] => Array.isArray(value) && value.length <= 1000 && value.every((v) => typeof v === "string");
 
 /** A request about one trip: its identifier, and the member making it, or the response refusing it. */
@@ -62,13 +68,16 @@ export const tripRoutes: Route[] = [
     answer: async (request, _, by) => {
       const read = await body(request);
       if (!read.ok) return malformed(read.refusal.message, by!);
-      const { name, first, last, countries } = read.value;
+      const { name, first, last, countries, templates } = read.value;
       if (typeof name !== "string" || !isDate(first) || !isDate(last) || !isList(countries)) {
         return malformed("A new trip needs a name, its first and last dates, and a list of countries.", by!);
       }
+      if (templates !== undefined && !isTemplates(templates)) {
+        return malformed("A new trip's templates are its country pages' text and its new pages' text, each optional.", by!);
+      }
       const trip = crypto.randomUUID();
       const creator: Member = { traveller: by!.account.id, admin: true, creator: true };
-      const made = await host(trip).create(trip, creator, name, first, last, countries);
+      const made = await host(trip).create(trip, creator, name, first, last, countries, (templates ?? {}) as Templates);
       if (!made.ok) return refusedHere(made.refusal, by!);
       await createTrip(trip, by!.account.id);
       return Response.json({ trip }, { status: 201, headers: by!.headers });
@@ -121,6 +130,20 @@ export const tripRoutes: Route[] = [
         return malformed("A catch-up gives the sequence it holds, if any, and whether it holds the calendar.", by!);
       }
       return reply(await host(on.trip).sync(on.who, since as number | undefined, holdsCalendar), by!, (value) => value);
+    },
+  },
+  {
+    method: "PUT",
+    path: new RegExp(`^/api/trips/${SEGMENT}/page-template$`),
+    signedIn: true,
+    answer: async (request, match, by) => {
+      const on = await onTrip(match, by!);
+      if (on instanceof Response) return on;
+      const read = await body(request);
+      if (!read.ok) return malformed(read.refusal.message, by!);
+      const { text } = read.value;
+      if (typeof text !== "string" || Object.keys(read.value).length !== 1) return malformed("A page template is sent as its text, alone.", by!);
+      return reply(await host(on.trip).setPageTemplate(on.who, text), by!, (value) => value);
     },
   },
   {

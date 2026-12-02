@@ -5,7 +5,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { loadRules, rulesVersion } from "@itinero/trip-time";
 import type { GrantChange } from "@itinero/permissions";
-import { TripCore, type Member, type Result, type Sql, type SqlValue, type Start, type Sync, type Target } from "./trip-core.ts";
+import { TripCore, type Member, type Result, type Sql, type SqlValue, type Start, type Sync, type Target, type Templates } from "./trip-core.ts";
 
 /** The header the Worker names the account of a live socket in (§4.5). */
 export const ACCOUNT_HEADER = "Itinero-Account";
@@ -38,8 +38,15 @@ export class TripHost extends DurableObject<Cloudflare.Env> {
     void ctx.blockConcurrencyWhile(ensureRules);
   }
 
-  create(trip: string, creator: Member, name: string, first: string, last: string, countries: readonly string[]): Result<true> {
-    return this.core.create(trip, creator, name, first, last, countries);
+  create(trip: string, creator: Member, name: string, first: string, last: string, countries: readonly string[], templates: Templates = {}): Result<true> {
+    return this.core.create(trip, creator, name, first, last, countries, templates);
+  }
+
+  /** Sets the text every new page on the trip starts with, for its creator alone (§4.9). */
+  setPageTemplate(who: Member, text: string): Result<{ sequence: number }> {
+    const result = this.core.setPageTemplate(who, text);
+    if (result.ok) this.tell(result.value.sequence);
+    return result;
   }
 
   change(who: Member, target: Target, change: string, agreed?: number): Result<{ sequence: number }> {

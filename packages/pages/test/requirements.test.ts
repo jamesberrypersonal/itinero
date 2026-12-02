@@ -6,6 +6,7 @@ import { describe, test } from "node:test";
 import {
   apply,
   beneath,
+  checkTemplate,
   countryPage,
   forPhone,
   graveyard,
@@ -194,6 +195,19 @@ describe("PLN:PAGES-F6 — a new trip's pages can start with a page for each of 
   });
 
   test("pages started with no countries hold no page", () => assert.deepEqual(shape(empty()), []));
+
+  test("pages started with Chile and a text for its page start Chile with that text, unchanged", () => {
+    const text = "## Getting in\n\n- Visa: none for 90 days\n";
+    const p = ok(newPages("trip-1", [{ id: "cl", title: "Chile", country: "CL" }], text));
+    assert.equal(page(p, "cl")!.text, text);
+    assert.equal(page(ok(newPages("trip-1", [{ id: "cl", title: "Chile", country: "CL" }], "")), "cl")!.text, "");
+  });
+
+  test("a text for the country pages of more than 100,000 characters is refused, with the reason", () => {
+    const refused = refusal(newPages("trip-1", [{ id: "cl", title: "Chile", country: "CL" }], "a".repeat(100_001)));
+    assert.equal(refused.code, "text-length");
+    assert.match(refused.message, /longer than 100,000 characters/);
+  });
 });
 
 describe("PLN:PAGES-F7 — a search lists every page in the tree whose title or text holds the words", () => {
@@ -301,7 +315,7 @@ describe("PLN:PAGES-F10 — a rewrite made from an older version is refused, wit
   });
 });
 
-describe("PLN:PAGES-F11 — a new page starts with the headings a traveller researches under", () => {
+describe("PLN:PAGES-F11 — a new page starts with a built-in text, one for a country's page and one for every other", () => {
   /** The headings of a page's Markdown, as a reader of Markdown such as GitHub's shows them: each with its level. */
   const headings = (markdown: string) =>
     markdown
@@ -312,31 +326,72 @@ describe("PLN:PAGES-F11 — a new page starts with the headings a traveller rese
         assert.ok(heading, `${JSON.stringify(line)} is not a heading`);
         return `${heading[1]!.length} ${heading[2]}`;
       });
-  const forAPage = ["2 General Info", "2 Getting Around", "2 Things to Do", "2 Places to See", "2 Food to Eat", "3 Dishes to Try", "3 Where to Eat", "2 Nightlife"];
+  /** The text above the rule: the formatting guide both texts open with. */
+  const guide = (markdown: string) => markdown.slice(0, markdown.indexOf("\n---\n"));
+  const forAPage = ["2 General Info", "2 Things to Do", "2 Places to See", "2 Food to Eat", "2 Nightlife", "2 Getting Around", "2 Notes"];
+  const forACountry = [
+    "2 Travel and Transport",
+    "3 Border Entry/Exit Details",
+    "3 Getting Around",
+    "2 General Info",
+    "3 Phone plan",
+    "3 Money",
+    "3 Useful Apps",
+    "3 Safety",
+    "3 Health",
+    "2 Cultural Info",
+    "3 Best time/weather",
+    "3 Dishes to try",
+    "3 Popular Activities",
+    "2 Notes",
+    "1 Emergency Info",
+    "3 Embassy",
+    "3 Local Services",
+  ];
   const start = () => ok(newPages("trip-1", [{ id: "cl", title: "Chile", country: "CL" }]));
 
-  test("a trip's pages started with Chile: Chile holds every heading, Dishes to Try and Where to Eat beneath Food to Eat, then Emergency Info", () => {
-    assert.deepEqual(headings(page(start(), "cl")!.text), [...forAPage, "2 Emergency Info"]);
+  test("the text for a page opens with the formatting guide and a rule, then holds its headings in order", () => {
+    const text = startingText("page");
+    assert.match(guide(text), /^### Formatting Guide\n\n- \*Citation labels/);
+    assert.match(guide(text), /Prefix follow-ups with TODO:/);
+    assert.deepEqual(headings(text), ["3 Formatting Guide", ...forAPage]);
   });
 
-  test("the text for a new page holds the same headings, without Emergency Info", () => {
-    assert.deepEqual(headings(startingText("page")), forAPage);
-    assert.deepEqual(headings(startingText("country")), [...forAPage, "2 Emergency Info"]);
+  test("the text for a country's page opens with the same guide and rule, then holds its headings in order", () => {
+    const text = startingText("country");
+    assert.equal(guide(text), guide(startingText("page")));
+    assert.deepEqual(headings(text), ["3 Formatting Guide", ...forACountry]);
   });
 
-  test("each heading stands apart from the next, so every reader of Markdown shows it as a heading", () => {
+  test("a trip's pages started with Chile: Chile holds the text for a country's page", () => {
+    assert.equal(page(start(), "cl")!.text, startingText("country"));
+  });
+
+  test("each heading stands apart from the lines around it, so every reader of Markdown shows it as a heading", () => {
     for (const text of [startingText("page"), startingText("country")]) {
-      assert.match(text, /^## General Info\n\n## Getting Around\n\n/);
+      const lines = text.split("\n");
+      lines.forEach((line, at) => {
+        if (!line.startsWith("#")) return;
+        assert.equal(lines[at + 1], "", `${line} is followed by a blank line`);
+        if (at > 0) assert.equal(lines[at - 1], "", `${line} follows a blank line`);
+      });
       assert.ok(text.endsWith("\n") && !text.endsWith("\n\n"));
-      assert.equal(text.split("\n\n").length, headings(text).length);
     }
   });
 
-  test("Chile's text rewritten with Nightlife deleted is accepted, and reads back unchanged", () => {
-    const text = page(start(), "cl")!.text.replace("## Nightlife\n\n", "");
+  test("Chile's text rewritten with Notes deleted is accepted, and reads back unchanged", () => {
+    const text = page(start(), "cl")!.text.replace("## Notes\n\n-\n\n", "");
     const p = applyAll(start(), { op: "write", id: "cl", text, base: 1 });
     assert.equal(page(p, "cl")!.text, text);
     assert.equal(ok(pageFromText(pageToText(page(p, "cl")!))).text, text);
-    assert.ok(!headings(text).includes("2 Nightlife"));
+    assert.ok(!headings(text).includes("2 Notes"));
+  });
+
+  test("a template of exactly 100,000 characters is accepted unchanged, and one of 100,001 is refused, with the reason", () => {
+    const longest = "😀".repeat(100_000);
+    assert.equal(ok(checkTemplate(longest)), longest);
+    const refused = refusal(checkTemplate("a".repeat(100_001)));
+    assert.equal(refused.code, "text-length");
+    assert.match(refused.message, /longer than 100,000 characters/);
   });
 });
