@@ -133,6 +133,29 @@ export const tripRoutes: Route[] = [
     },
   },
   {
+    method: "POST",
+    path: new RegExp(`^/api/trips/${SEGMENT}/book$`),
+    signedIn: true,
+    answer: async (request, match, by) => {
+      const on = await onTrip(match, by!);
+      if (on instanceof Response) return on;
+      const read = await body(request);
+      if (!read.ok) return malformed(read.refusal.message, by!);
+      const { item, base, booking } = read.value;
+      const keys = Object.keys(read.value);
+      if (
+        typeof item !== "string" ||
+        typeof base !== "number" ||
+        !Number.isInteger(base) ||
+        typeof booking !== "string" ||
+        keys.some((k) => !["item", "base", "booking"].includes(k))
+      ) {
+        return malformed("A firm item made a booking needs the item's identifier, the revision of it the booking was filled in from, and the booking as text.", by!);
+      }
+      return reply(await host(on.trip).book(on.who, item, base, booking), by!, (value) => value);
+    },
+  },
+  {
     method: "PUT",
     path: new RegExp(`^/api/trips/${SEGMENT}/page-template$`),
     signedIn: true,

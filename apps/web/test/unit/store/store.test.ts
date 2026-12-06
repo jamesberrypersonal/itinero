@@ -7,7 +7,7 @@ import { IDBFactory } from "fake-indexeddb";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, beforeEach, describe, test } from "node:test";
-import { changeToText as bookingChange, type Booking } from "@itinero/bookings";
+import { bookingToText, changeToText as bookingChange, type Booking } from "@itinero/bookings";
 import { changeToText as calendarChange } from "@itinero/itinerary";
 import { changeToText as pageChange } from "@itinero/pages";
 import { grantChangeToText } from "@itinero/permissions";
@@ -287,6 +287,30 @@ describe("WEB:STORE-F4 — a change is sent only while the device is online, and
     const copy = (await ana.trip(trip))!;
     assert.equal(copy.sequence, sequence);
     assert.ok(copy.pages.pages.some((p) => p.title === "Ana's Chile"));
+  });
+
+  test("a firm item made a booking: offline, refused, and accepted", async () => {
+    const anaPhone = phone("ana");
+    const ana = await window(anaPhone, "ana");
+    const trip = ok(await ana.create("Patagonia", DEC, ["CL"])).trip;
+    ok(await ana.send(trip, "calendar", calendarChange({ op: "add-firm", item: { id: "tour", revision: 0, title: "Tour", when: { kind: "day", date: "2026-12-06" } } })));
+    const booking = bookingToText(flight("la800", ["ana"]));
+
+    offline(anaPhone);
+    const sent = online.requests.length;
+    assert.equal(code(await ana.book(trip, "tour", 1, booking)), "offline");
+    assert.equal(online.requests.length, sent, "nothing is sent");
+    await connect(anaPhone);
+
+    const stale = await ana.book(trip, "tour", 0, booking);
+    assert.equal(code(stale), "stale");
+    assert.ok((stale as { refusal: { details: Record<string, string> } }).refusal.details["item"], "the item as it stands");
+
+    const { sequence } = ok(await ana.book(trip, "tour", 1, booking));
+    const copy = (await ana.trip(trip))!;
+    assert.equal(copy.sequence, sequence);
+    assert.deepEqual(copy.calendar!.firm, []);
+    assert.deepEqual(copy.bookings.map((b) => b.id), ["la800"]);
   });
 
   test("a request that fails on the network refuses as offline, and is not sent again", async () => {

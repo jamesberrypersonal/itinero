@@ -17,6 +17,20 @@ Each part of a system is named by its address, the system and the part's own nam
 
 ### Phase 2 — Before a first trip
 
+#### Milestone Web-2.11 — Bookings from the calendar, and a booking's page
+
+- The booking form chooses the page a booking names, and a booking's card on the calendar shows it,
+  or says it is not available (`WEB:SCREENS-F34`, `BKG-F4`).
+- The form for a new firm item offers This is booked, which leads to the booking form of the
+  matching kind, filled in with what was typed, and saves a booking alone (`WEB:SCREENS-F35`,
+  ADR-0031, a firm item that is booked becomes a booking).
+- A firm item's form offers Make it a booking, which replaces the item with a booking filled in from
+  it, in one change (`WEB:SCREENS-F36`, `PLN-F22`). The trip store sends it with `book`
+  (`WEB:STORE-F4`).
+- The unit tests prove `WEB:STORE-F4` and the booking a firm item becomes, and the browser tests
+  prove `WEB:SCREENS-F34` to `WEB:SCREENS-F36` and `PLN-F22` by the verification each carries, in
+  the three engines.
+
 #### Milestone Web-2.10 — A trip's templates for its pages
 
 - The form for a new trip offers the template its country pages start with and its page template,
@@ -294,17 +308,6 @@ Each part of a system is named by its address, the system and the part's own nam
 ## Pending
 
 ### Phase 2 — Before a first trip
-
-#### Milestone Web-2.11 — Bookings from the calendar, and a booking's page
-
-**Waits on:** Milestone Planner-3.6
-
-- Let the booking form choose the page a booking names, and show the page on the booking's card in
-  the calendar. Do TODO-59.
-- Give the firm item's form This is booked, which turns it into the booking form of the matching
-  kind and saves a booking alone. Do TODO-60.
-- Give a firm item's form Make it a booking, which replaces the item with a booking filled in from
-  it, in one change. Do TODO-61.
 
 #### Milestone Web-2.12 — Connecting Claude
 

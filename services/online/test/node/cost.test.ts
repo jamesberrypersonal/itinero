@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { before, test } from "node:test";
-import { bookingFromText, changeToText as bookingChange } from "@itinero/bookings";
+import { bookingFromText, bookingToText, changeToText as bookingChange, type Booking } from "@itinero/bookings";
 import { changeToText as calendarChange } from "@itinero/itinerary";
 import { changeToText as pageChange } from "@itinero/pages";
 import { loadRules } from "@itinero/trip-time";
@@ -107,6 +107,10 @@ before(() => {
     ok(core.change(creator, "bookings", bookingChange({ op: "add", booking } as Parameters<typeof bookingChange>[0])));
   }
   ok(core.change(creator, "pages", pageChange({ op: "bury", id: "page-60" })));
+  // Five firm items, each to be made a booking once in the timing below.
+  for (let i = 0; i < 5; i++) {
+    ok(core.change(creator, "calendar", calendarChange({ op: "add-firm", item: { id: `firm-${i}`, revision: 0, title: `Tour ${i}`, when: { kind: "day", date: "2026-12-10" } } })));
+  }
 });
 
 /** The longest of five runs of a request, in milliseconds. */
@@ -154,6 +158,14 @@ test("PLN:HOST-NFR2 — no request takes more than the trip host's budget of pro
       const changed = { ...booking, details: { reference: `NEW${n++}` } };
       ok(core.change(creator, "bookings", bookingChange({ op: "change", booking: changed, base: booking.revision })));
     }),
+    "a firm item made a booking": (() => {
+      let firm = 0;
+      return longest(() => {
+        const i = firm++;
+        const booking = { id: `booked-${i}`, revision: 0, travellers: [creator.traveller], details: {}, kind: "activity", sort: "tour", title: `Tour ${i}`, starts: exact("2026-12-10", "09:00") };
+        ok(core.book(creator, `firm-${i}`, 1, bookingToText(booking as unknown as Booking)));
+      });
+    })(),
     "pages fetched by identifier": longest(() => ok(core.pages(traveller, Array.from({ length: 50 }, (_, i) => `page-${i}`)))),
     "bookings fetched by identifier": longest(() => ok(core.bookings(traveller, Array.from({ length: 50 }, (_, i) => `booking-${i}`)))),
     "a buried page read": longest(() => ok(core.buried(creator, "page-60"))),

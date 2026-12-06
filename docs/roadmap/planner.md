@@ -16,6 +16,16 @@ the planner's itinerary. The planner is the first system that needs that compone
 
 ### Phase 3 — Before a first trip
 
+#### Milestone Planner-3.6 — A firm item made a booking
+
+- One change removes a firm item from the calendar and adds a booking in its place, checked as both
+  and applied whole or refused whole (ADR-0031, a firm item that is booked becomes a booking). The
+  planner has `PLN-F22`, and `planner/trip-host` has `PLN:HOST-F12`.
+- The trip host answers `POST /api/trips/{trip}/book`, and refuses a booking filled in from an
+  older revision of the item. The online side's suite proves `PLN:HOST-F12`, and the checks of
+  `PLN-F22` that need only the online side.
+- Offering it in the firm item's form is Milestone Web-2.11's.
+
 #### Milestone Planner-3.5 — A trip's templates for its pages
 
 - A trip's creator sets the text its pages start with: a template for its country pages as they
@@ -230,14 +240,6 @@ The checks of the planner's requirements that need a phone or the screens wait i
 roadmap.
 
 ### Phase 3 — Before a first trip
-
-#### Milestone Planner-3.6 — A firm item made a booking
-
-- Let one change remove a firm item and add a booking in its place, checked as both and applied
-  whole or refused whole (ADR-0031, a firm item that is booked becomes a booking). Add the
-  requirements to the planner and to `planner/trip-host`, and give how in the trip host's
-  specification. Do TODO-61.
-- Apply the change in the trip host, and prove its requirements in the online side's suite.
 
 #### Milestone Planner-3.7 — Claude's tools for a trip
 

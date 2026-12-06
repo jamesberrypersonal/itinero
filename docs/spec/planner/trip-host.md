@@ -12,8 +12,9 @@ tells each open device when a trip changes.
 ## 2. Scope
 
 The trip host covers a trip's calendar, pages and page template, grants of access, bookings and each
-traveller's checklists as stored online, the changes to them, catching a device up, telling open
-devices of changes, and reading and restoring pages in the graveyard.
+traveller's checklists as stored online, the changes to them, making a firm item a booking,
+catching a device up, telling open devices of changes, and reading and restoring pages in the
+graveyard.
 
 Three things act on it:
 
@@ -67,6 +68,7 @@ may show.
 | `POST /api/trips` | `{ "name": ..., "first": ..., "last": ..., "countries": [ ... ], "templates": { "country": ..., "page": ... } }` | `{ "trip": ... }`, the new trip's identifier, with status 201 (§4.2) |
 | `GET /api/trips` | None | `{ "trips": [ { "trip": ..., "name": ..., "dates": { "first": ..., "last": ... } } ] }`: each trip the account is on (§4.2) |
 | `POST /api/trips/{trip}/changes` | `{ "target": "calendar" \| "pages" \| "grants" \| "bookings" \| "checklists", "change": ..., "agreed": ... }` | `{ "sequence": ... }` (§4.3) |
+| `POST /api/trips/{trip}/book` | `{ "item": ..., "base": ..., "booking": ... }` | `{ "sequence": ... }` (§4.10) |
 | `POST /api/trips/{trip}/sync` | `{ "since": ..., "holdsCalendar": ... }` | What the device may hold that changed since (§4.4) |
 | `POST /api/trips/{trip}/pages` | `{ "pages": [ ... ] }` | `{ "pages": [ ... ] }`: the text form of each page named that the traveller may see (§4.4) |
 | `POST /api/trips/{trip}/bookings` | `{ "bookings": [ ... ] }` | `{ "bookings": [ ... ] }`: the text form of each booking named that the traveller may see (§4.4) |
@@ -81,7 +83,9 @@ for `pages`, the permissions' for `grants`, the bookings' for `bookings`, and th
 `checklists`. `from` is a checklist or a template, in the checklists' text form. `countries` is a list of country codes, from the
 itinerary's list of countries. `agreed`, where present, is the number of travellers the traveller
 agreed would come to see a moved page. `templates`, where present, holds `country`, `page`, both or
-neither, each a text in Markdown (§4.9).
+neither, each a text in Markdown (§4.9). `item` is a firm item's identifier, `base` the revision of
+the item a booking was filled in from, and `booking` the booking, in the bookings' text form
+(§4.10).
 
 | Refusal code | Status | When |
 |---|---|---|
@@ -119,6 +123,8 @@ class TripHost {
   setPageTemplate(who: Member, text: string): Promise<Result<{ sequence: number }>>;
   change(who: Member, target: "calendar" | "pages" | "grants" | "bookings" | "checklists",
          change: string, agreed?: number): Promise<Result<{ sequence: number }>>;
+  book(who: Member, item: string, base: number, booking: string)
+         : Promise<Result<{ sequence: number }>>;
   addChecklist(who: Member, id: string, start: { title: string } | { from: string })
          : Promise<Result<{ sequence: number }>>;
   deleteChecklist(who: Member, id: string): Promise<Result<{ sequence: number }>>;
@@ -459,6 +465,35 @@ The trip host holds no country text, and a trip created with no `templates.page`
 to the page template rewrites no page. A device adds each new page with an `add` holding the text it
 started from, as §4.3 applies any other.
 
+### 4.10 A firm item made a booking
+
+*Porcelain:* `POST /api/trips/{trip}/book` calls `book`, which removes a firm item from the calendar
+and adds a booking in its place, as one change (`PLN:HOST-F12`, ADR-0031, a firm item that is
+booked becomes a booking). The device fills the booking in from the item, and the trip host never
+compares the two. `book` checks, in this order, and stops at the first refusal:
+
+1. **Who may remove the item.** The trip host asks `authorise` for a `change-calendar`, as for any
+   change to the calendar but the trip's name and dates and a traveller's own dates.
+2. **The item.** Where the calendar holds a firm item named `item` whose revision is not `base`, the
+   change is refused as a `change-firm` from `base` is: with the itinerary's `stale`, whose details
+   hold the item as it stands and its revision (`PLN:ITINERARY-F11`). The trip host then applies the
+   itinerary's `remove-firm` to the trip, which refuses an item the calendar does not hold with
+   `unknown-id`.
+3. **The booking.** The trip host reads `booking` with the bookings' `bookingFromText`, and checks
+   it as the `add` change of §4.3: `authorise` for a `change-booking` naming its travellers, the
+   `unknown-traveller` refusal, and the bookings' `apply`, given the booking held with its
+   identifier, which refuses one already held with `duplicate-id`.
+
+Where every check passes, the trip host raises the `sequence`, and stores the trip without the item
+and the new booking, each with the new sequence as its `changed`, in one transaction. A refusal at
+any step rolls the transaction back, so nothing is written. The trip host then tells every open
+socket of the new sequence (§4.5), and gives `{ "sequence": ... }`. A body holding anything but
+`item`, a whole-number `base` and `booking` as text is refused with `malformed`.
+
+A device that catches up after the change is given the calendar, and the booking where its
+traveller may see it (§4.4). A traveller granted the calendar who is not named by the booking, and
+is not an admin, sees the item leave and nothing take its place.
+
 ## 5. Resources
 
 | Resource | Path | Owned by |
@@ -479,7 +514,8 @@ database, since a trip cannot be deleted yet (`ACC-NR4`).
 ## 6. Quality attributes
 
 - **One change at a time** (`PLN:HOST-F2`). A Durable Object handles one request at a time, and
-  stores each change in one transaction.
+  stores each change in one transaction. A firm item made a booking writes the calendar and the
+  bookings in the same transaction, so no catch-up finds the trip holding both or neither (§4.10).
 - **Nothing leaks** (`PLN:HOST-NFR1`). Every read goes through `seen`, `bookingLevel` or
   `authorise`, and only an admin is given another traveller's grant. Every read of a checklist
   names the account asking as its owner, so no traveller, an admin included, is given another's
@@ -516,6 +552,8 @@ database, since a trip cannot be deleted yet (`ACC-NR4`).
 | [PLN:HOST-F10](../../requirements/planner/trip-host.md#^pln-host-f10) | The `checklists` table of §4.1, `addChecklist` and `deleteChecklist`, the checks of §4.8, a `remove` that keeps a traveller's checklists (§4.3), and `checklists` in the catch-up of §4.4. |
 | [ACC-F14](../../requirements/access/access.md#^acc-f14) | Each checklist given only to its owner, whatever the grants hold, and the checks of §4.8 made without `access/permissions`. A traveller's templates are `planner/library`. |
 | [PLN-F18](../../requirements/planner/planner.md#^pln-f18) | Each traveller's checklists on a trip, given to their devices alone, and kept while they are away from the trip (§4.8). The checklists themselves are `planner/checklists`. |
+| [PLN:HOST-F12](../../requirements/planner/trip-host.md#^pln-host-f12) | `POST /api/trips/{trip}/book` and `book`, its checks and its one transaction, in §4.10. The `stale` refusal is `planner/itinerary`. |
+| [PLN-F22](../../requirements/planner/planner.md#^pln-f22) | Replacing a firm item with a booking in one change, refused whole where either part is refused (§4.10). Offering it in the firm item's form is `web/screens`. |
 | [PLN:HOST-F9](../../requirements/planner/trip-host.md#^pln-host-f9) | The `bookings` table of §4.1, the checks of a booking change in §4.3, and `bookings` in the catch-up of §4.4. |
 | [PLN:HOST-NFR1](../../requirements/planner/trip-host.md#^pln-host-nfr1) | `seen` for every read, `you` holding only the traveller's own grant, `grants` given to an admin alone, and sockets carrying only a sequence (§4.4, §4.5). |
 | [PLN:HOST-NFR2](../../requirements/planner/trip-host.md#^pln-host-nfr2) | One request for each change and each catch-up, and hibernating sockets (§6). |

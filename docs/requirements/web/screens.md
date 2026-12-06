@@ -660,6 +660,71 @@ traveller on the trip is offered either control. ^web-screens-f33
 > trip, so no page would start from a template set later (ADR-0030, a trip's creator sets the text
 > its pages start with).
 
+### WEB:SCREENS-F34 — The booking form chooses the page a booking names, and the calendar shows it on the booking's card
+
+The form for a booking of every kind offers the trip's pages the traveller may see, with No page
+first, and names the page chosen. A booking's card on the calendar shows the page it names, which
+opens it, as a firm item's does. Where the traveller may not see the page, the card says it is not
+available, without its title, and the booking's form keeps the page named. ^web-screens-f34
+
+- **Verification:** on a trip with a page Puerto Natales, and a second traveller granted the
+  calendar,
+    - add a stay naming both travellers and the page Puerto Natales, and confirm the stay shows the
+      page
+    - on the calendar, confirm the stay's card shows Puerto Natales, which opens the page, and the
+      card still opens the stay
+    - as the second traveller, with no access to the page, confirm the card says the page is not
+      available, without its title
+    - as the second traveller, change the stay, and confirm it still names the page
+
+> **What does this buy?** A booking links to the research about its place, as a firm item does
+> (`BKG-F4`).
+
+### WEB:SCREENS-F35 — A new firm item that is booked is saved as a booking alone, keeping what was typed
+
+The form for a new firm item offers This is booked. Where the traveller ticks it, the form leads to
+the booking form of the matching kind, filled in with what was typed, and says that only the
+travellers the booking is for and the admins will see it. Saving there adds a booking alone, which
+the calendar shows on its days, and no firm item. ^web-screens-f35
+
+- **Verification:** on the calendar of a trip,
+    - add a bus from Punta Arenas to Puerto Natales at 13:00 on 9 December, tick This is booked, and
+      confirm the journey's form holds the bus, both places and the time, and says who will see it
+    - reload the form, and confirm it still holds them
+    - save it, and confirm the trip holds the journey, naming only the traveller, and no firm item,
+      and the calendar shows the journey on 9 December
+
+> **What does this buy?** A traveller adding from the calendar what they have booked records it
+> once, as a booking, without leaving for the bookings page (`PLN-F22`, ADR-0031, a firm item that
+> is booked becomes a booking).
+
+> **What is the matching kind?** A flight for travel by plane, a journey for a train, a bus, a
+> ferry or a car, and otherwise an activity, which the traveller may change to a stay.
+
+### WEB:SCREENS-F36 — A firm item on the calendar is made a booking, which takes its place
+
+The form of a firm item already on the calendar offers Make it a booking, to a traveller who may
+change the calendar. It opens the booking form of the matching kind, filled in from the item, which
+says the item will leave the calendar, and who will see the booking. Saving replaces the item with
+the booking in one change. A refusal leaves the item on the calendar, and is shown on the form.
+Where another traveller changed the item meanwhile, the form shows the item as it now
+stands. ^web-screens-f36
+
+- **Verification:** on a trip with a museum visit and a tour as firm items, a second traveller who
+  may only view the calendar, and a third on the trip,
+    - make the museum visit a booking, and confirm the activity's form holds its title, its time and
+      its page, names only the traveller, and says the visit will leave the calendar
+    - save it, and confirm the calendar shows the activity, and not the visit
+    - make the tour a booking naming the third traveller, remove them from the trip before saving,
+      and confirm it is refused, with the reason, and the tour stays on the calendar
+    - make the tour a booking, have the tour changed meanwhile, and confirm saving shows the tour as
+      it now stands, and saving again replaces it
+    - as the second traveller, confirm the calendar offers no way to make an item a booking, and the
+      booking form, reached by its address, is refused, with the item still on the calendar
+
+> **What does this buy?** A traveller who booked something entered as a firm item never types it
+> again, and the trip never holds both, or neither (`PLN-F22`, ADR-0031).
+
 ---
 
 ## Non-functional requirements

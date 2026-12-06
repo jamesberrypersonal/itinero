@@ -12,11 +12,14 @@ function notify(): void {
 
 addEventListener("popstate", notify);
 
-/** Opens a screen by its address. */
-export function go(path: string, replace = false): void {
-  if (path === location.pathname + location.search + location.hash) return;
-  if (replace) history.replaceState(null, "", path);
-  else history.pushState(null, "", path);
+/**
+ * Opens a screen by its address. `state` is kept with the address in the browser's history, for a
+ * screen to read while it is open, after a reload too, such as a firm item not yet saved.
+ */
+export function go(path: string, replace = false, state: unknown = null): void {
+  if (path === location.pathname + location.search + location.hash && state === null) return;
+  if (replace) history.replaceState(state, "", path);
+  else history.pushState(state, "", path);
   scrollTo(0, 0);
   notify();
 }

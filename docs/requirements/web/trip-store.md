@@ -81,6 +81,9 @@ copy before the trip store says so. ^web-store-f4
       unchanged
     - send a change that is accepted, and confirm the copy holds it as soon as it is reported
       accepted
+    - make a firm item a booking, offline, from an older version of the item, and then as it stands,
+      and confirm it is refused as offline, then refused unchanged, then that the copy holds the
+      booking and not the item as soon as it is reported accepted
 
 > **What does this buy?** A trip changes only with a connection (ADR-0004, a trip can be read
 > without a connection, but changed only with one), and a traveller never sees their own change go

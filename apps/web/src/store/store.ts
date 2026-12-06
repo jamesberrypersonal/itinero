@@ -598,6 +598,21 @@ export function createStore(deps: StoreDeps) {
     return { ok: true, value: answer.body as { sequence: number } };
   }
 
+  /**
+   * Makes a firm item a booking: one change, which removes the item from the calendar and adds the
+   * booking in its place (§4.4). `base` is the item's revision the booking was filled in from, and
+   * `booking` the booking in the bookings' text form.
+   */
+  async function book(id: string, item: string, base: number, booking: string): Promise<Result<{ sequence: number }>> {
+    if (blocked) return updateFirst();
+    if (!online) return offline();
+    const answer = await call("POST", `/api/trips/${encodeURIComponent(id)}/book`, { item, base, booking });
+    if (answer.kind === "offline") return offline();
+    if (answer.kind === "refused") return answer.refusal;
+    await catchUp(id);
+    return { ok: true, value: answer.body as { sequence: number } };
+  }
+
   // --- Signing in and out (§4.5) ---
 
   async function open(): Promise<{ account?: string; last?: string }> {
@@ -701,6 +716,7 @@ export function createStore(deps: StoreDeps) {
       return () => tripListeners.delete(listener);
     },
     send,
+    book,
     isOnline: () => online,
     onOnline(listener: (online: boolean) => void): () => void {
       onlineListeners.add(listener);

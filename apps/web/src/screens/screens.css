@@ -1429,6 +1429,20 @@ fieldset {
   border-left: 3px solid var(--accent);
 }
 
+/* A booking's card opens the booking, and its page beneath, as a firm item's title opens its page. */
+.fixed-open {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.fixed-page {
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
 .fixed-title {
   font-weight: 600;
   overflow-wrap: anywhere;

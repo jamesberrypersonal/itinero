@@ -39,6 +39,7 @@ export const {
   watch,
   onTrips,
   send,
+  book,
   isOnline,
   onOnline,
   onSignedOut,

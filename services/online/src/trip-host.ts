@@ -55,6 +55,13 @@ export class TripHost extends DurableObject<Cloudflare.Env> {
     return result;
   }
 
+  /** Removes a firm item and adds a booking in its place, in one change (§4.10). */
+  book(who: Member, item: string, base: number, booking: string): Result<{ sequence: number }> {
+    const result = this.core.book(who, item, base, booking);
+    if (result.ok) this.tell(result.value.sequence);
+    return result;
+  }
+
   /** Starts a checklist of the traveller's own on the trip (§4.8). */
   addChecklist(who: Member, id: string, start: Start): Result<{ sequence: number }> {
     const result = this.core.addChecklist(who, id, start);

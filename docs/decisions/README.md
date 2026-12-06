@@ -55,7 +55,7 @@ keeps:
 | [0028](0028-a-page-can-start-from-a-travellers-template.md) | A new page can start from one of its traveller's own page templates | planner, web/screens | Superseded by ADR-0030 |
 | [0029](0029-a-traveller-can-share-a-template.md) | A traveller can share a template with the travellers on their trips | planner, access, web/screens | Superseded by ADR-0030 |
 | [0030](0030-a-trips-creator-sets-the-text-its-pages-start-with.md) | A trip's creator sets the text its pages start with | planner, access, web | Accepted |
-| [0031](0031-a-booked-firm-item-becomes-a-booking.md) | A firm item that is booked becomes a booking | planner, bookings, web/screens | Proposed until TODO-60 and TODO-61 are done |
+| [0031](0031-a-booked-firm-item-becomes-a-booking.md) | A firm item that is booked becomes a booking | planner, bookings, web/screens | Accepted |
 | [0032](0032-claude-reaches-a-trip-through-an-mcp-server.md) | Claude reaches a trip through Itinero's own MCP server, signed in with OAuth | access, planner, web | Proposed until TODO-62 and TODO-63 are done |
 
 ## By subject
@@ -89,7 +89,7 @@ keeps:
 | [0028](0028-a-page-can-start-from-a-travellers-template.md) | A new page can start from one of its traveller's own page templates | Superseded by ADR-0030 |
 | [0029](0029-a-traveller-can-share-a-template.md) | A traveller can share a template with the travellers on their trips | Superseded by ADR-0030 |
 | [0030](0030-a-trips-creator-sets-the-text-its-pages-start-with.md) | A trip's creator sets the text its pages start with | Accepted |
-| [0031](0031-a-booked-firm-item-becomes-a-booking.md) | A firm item that is booked becomes a booking | Proposed until TODO-60 and TODO-61 are done |
+| [0031](0031-a-booked-firm-item-becomes-a-booking.md) | A firm item that is booked becomes a booking | Accepted |
 | [0032](0032-claude-reaches-a-trip-through-an-mcp-server.md) | Claude reaches a trip through Itinero's own MCP server, signed in with OAuth | Proposed until TODO-62 and TODO-63 are done |
 
 ### access
@@ -125,7 +125,7 @@ keeps:
 |---|---|---|
 | [0013](0013-bookings-have-a-page-of-their-own.md) | A trip's bookings have a page of their own, and its calendar is seen only by the travellers an admin chooses | Accepted |
 | [0016](0016-bookings-are-entered-by-hand.md) | A trip's bookings are entered by hand, as one of four kinds, and kept with the trip online | Accepted |
-| [0031](0031-a-booked-firm-item-becomes-a-booking.md) | A firm item that is booked becomes a booking | Proposed until TODO-60 and TODO-61 are done |
+| [0031](0031-a-booked-firm-item-becomes-a-booking.md) | A firm item that is booked becomes a booking | Accepted |
 
 ### planner/pages
 
@@ -146,7 +146,7 @@ keeps:
 | [0027](0027-a-trips-sheet-to-print.md) | A trip's sheet to print holds each traveller's bookings, plan and emergency details | Accepted |
 | [0028](0028-a-page-can-start-from-a-travellers-template.md) | A new page can start from one of its traveller's own page templates | Superseded by ADR-0030 |
 | [0029](0029-a-traveller-can-share-a-template.md) | A traveller can share a template with the travellers on their trips | Superseded by ADR-0030 |
-| [0031](0031-a-booked-firm-item-becomes-a-booking.md) | A firm item that is booked becomes a booking | Proposed until TODO-60 and TODO-61 are done |
+| [0031](0031-a-booked-firm-item-becomes-a-booking.md) | A firm item that is booked becomes a booking | Accepted |
 
 ### shared/doc-check
 
