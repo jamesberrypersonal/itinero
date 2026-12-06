@@ -71,6 +71,13 @@ function PageLink({ copy, page, children }: { copy: Copy; page: string | undefin
   );
 }
 
+/** A page's title, where the page is in the copy's tree or its graveyard, and otherwise none. */
+function pageTitle(copy: Copy, page: string): string {
+  const buried = copy.graveyard.find((entry) => entry.id === page);
+  if (buried) return buried.title;
+  return state(copy.pages, page) === "tree" ? (copy.pages.pages.find((p) => p.id === page)?.title ?? "") : "";
+}
+
 const placeName = (place: Place) => place.name ?? COUNTRY_NAMES.get(place.country) ?? place.country;
 const placeWords = (stretch: Stretch) => stretch.place.name ?? COUNTRY_NAMES.get(stretch.place.country) ?? stretch.place.country;
 const whenWords = (when: When, style: TextStyle) => (when.kind === "day" ? "All day" : format(when, style));
@@ -417,10 +424,11 @@ function FixedCard({ copy, fixed, style, edit, onFirm }: { copy: Copy; fixed: Fi
           <span class="fixed-when">{format(starts, style)}</span>
         </Link>
         {booking.details.page ? (
-          // The page a booking names, as a firm item's is shown (TODO-59, ACC-F8).
+          // The page a booking names, as a firm item's is shown, with no title where the traveller
+          // cannot open it (WEB:SCREENS-F34, ACC-F8).
           <span class="fixed-page" data-booking-page>
             <PageLink copy={copy} page={booking.details.page}>
-              {copy.pages.pages.find((p) => p.id === booking.details.page)?.title ?? copy.graveyard.find((entry) => entry.id === booking.details.page)?.title ?? ""}
+              {pageTitle(copy, booking.details.page)}
             </PageLink>
           </span>
         ) : null}

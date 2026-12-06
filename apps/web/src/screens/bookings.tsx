@@ -261,8 +261,9 @@ export type FromFirm = { item: FirmItem; replaces: boolean };
 export function BookingForm({ copy, account, id, firm: given }: { copy: Copy; account: string; id?: string; firm?: FromFirm | "gone" }) {
   const canChange = useCanChange();
   const held = id ? copy.bookings.find((b) => b.id === id) : undefined;
-  // The item as the form opened: once the booking replaces it, the copy holds it no more.
-  const [firm] = useState(given);
+  // The item as the form opened: once the booking replaces it, the copy holds it no more. An item
+  // the copy did not hold yet is taken up once a catch-up brings it.
+  const [firm, setFirm] = useState(given);
   const from = firm === "gone" ? undefined : firm;
   const kinds = from ? kindsFor(from.item) : undefined;
   const [draft, setDraft] = useState<Draft | undefined>(held ? draftOfBooking(held) : from ? draftOfFirm(from.item, kinds![0]!, account) : undefined);
@@ -272,6 +273,12 @@ export function BookingForm({ copy, account, id, firm: given }: { copy: Copy; ac
   const [saving, setSaving] = useState(false);
   const made = useRef(`b-${crypto.randomUUID().slice(0, 12)}`);
   const calendar = tripPath(copy.id, "/calendar");
+  useEffect(() => {
+    if (firm !== "gone" || given === undefined || given === "gone") return;
+    setFirm(given);
+    setDraft(draftOfFirm(given.item, kindsFor(given.item)[0]!, account));
+    setBase(given.item.revision);
+  }, [given]);
 
   // A time the item gives no zone, such as a day's, takes the zone of the stretches the item's day
   // falls in, as a new firm item's does (WEB:SCREENS-F22).
@@ -289,7 +296,7 @@ export function BookingForm({ copy, account, id, firm: given }: { copy: Copy; ac
     return () => {
       live = false;
     };
-  }, []);
+  }, [from?.item.id]);
   const fromKind = (kind: Kind, now: Draft): Draft => {
     const next = { ...draftOfFirm(from!.item, kind, account), travellers: now.travellers, details: now.details };
     return dayZone.current ? withZone(next, dayZone.current) : next;

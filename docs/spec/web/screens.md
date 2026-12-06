@@ -415,8 +415,11 @@ that kind has a field for. It names only the traveller making it (`WEB:SCREENS-F
 
 Every kind also takes the item's page. A time held to a day becomes On the date, on that date. A
 flight takes an exact time where the item gave one at or about a time, and otherwise only its date,
-for the traveller to complete. A time that holds no zone, such as a day's, takes the zone of the
-stretches the item's day falls in, found as for a new firm item. Above the form, a line says that
+for the traveller to complete. A time at the item's own place that holds no zone, such as a day's,
+takes the zone of the stretches the item's day falls in, found as for a new firm item. An arrival
+happens elsewhere, so it is never given that zone, and its airport or the traveller fills it in.
+Where the copy does not yet hold the item the address names, the form shows Item not available
+until a catch-up brings it. Above the form, a line says that
 only the travellers the booking is for, and the trip's admins, will see it, and, for an item on the
 calendar, that the item leaves the calendar.
 

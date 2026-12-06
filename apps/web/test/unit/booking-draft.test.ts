@@ -80,4 +80,11 @@ describe("the booking form filled in from a firm item", () => {
     assert.deepEqual([filled.checkIn.zone, filled.checkOut.zone], ["America/Punta_Arenas", "America/Punta_Arenas"]);
     assert.equal(withZone(draftOfFirm(flight, "flight", "ana"), "Europe/Paris").legs[0]!.leaves.zone, "America/Santiago");
   });
+
+  test("an arrival happens elsewhere, so it is never given the zone of the item's day", () => {
+    const leg = withZone(draftOfFirm({ ...flight, when: { kind: "day", date: "2026-12-06" } }, "flight", "ana"), "America/Santiago").legs[0]!;
+    assert.deepEqual([leg.leaves.zone, leg.arrives.zone], ["America/Santiago", ""]);
+    const journey = withZone(draftOfFirm({ ...bus, travel: { ...bus.travel!, arrive: { kind: "day", date: "2026-12-09" } } }, "journey", "ana"), "Europe/London");
+    assert.deepEqual([journey.leaves.zone, journey.arrives.zone], ["America/Punta_Arenas", ""]);
+  });
 });

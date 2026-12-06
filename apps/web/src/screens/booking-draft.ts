@@ -230,18 +230,19 @@ export function draftOfFirm(item: FirmItem, kind: Kind, account: string): Draft 
 }
 
 /**
- * A draft with every time that holds no zone given one: the zone of the stretches a firm item's day
- * falls in, as a new firm item's starts (WEB:SCREENS-F22). A zone already held is kept.
+ * A draft with every time at the item's own place that holds no zone given one: the zone of the
+ * stretches a firm item's day falls in, as a new firm item's starts (WEB:SCREENS-F22). An arrival
+ * happens elsewhere, so it keeps its own zone, or none, for its airport or the traveller to fill
+ * in. A zone already held is kept.
  */
 export function withZone(draft: Draft, zone: string): Draft {
   const fill = (time: TimeDraft): TimeDraft => (time.zone.trim() ? time : { ...time, zone });
   return {
     ...draft,
-    legs: draft.legs.map((leg) => ({ ...leg, leaves: fill(leg.leaves), arrives: fill(leg.arrives) })),
+    legs: draft.legs.map((leg, i) => (i === 0 ? { ...leg, leaves: fill(leg.leaves) } : leg)),
     checkIn: fill(draft.checkIn),
     checkOut: fill(draft.checkOut),
     leaves: fill(draft.leaves),
-    arrives: fill(draft.arrives),
     starts: fill(draft.starts),
     ends: fill(draft.ends),
   };
