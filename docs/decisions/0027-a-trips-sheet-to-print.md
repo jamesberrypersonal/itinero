@@ -50,7 +50,7 @@ with or without a connection.
 - A booking's notes, which may run to 4,000 characters, never fill the sheet. A traveller who needs
   them on paper prints the booking's own screen.
 - A traveller's insurance, once a member's account holds it, is a candidate for the sheet, in
-  Milestone Web-2.11. Until then the empty box holds it.
+  Milestone Web-2.12. Until then the empty box holds it.
 
 ## Alternatives considered
 

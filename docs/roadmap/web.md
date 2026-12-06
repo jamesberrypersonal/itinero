@@ -295,7 +295,18 @@ Each part of a system is named by its address, the system and the part's own nam
 
 ### Phase 2 — Before a first trip
 
-#### Milestone Web-2.11 — A traveller's insurance
+#### Milestone Web-2.11 — Bookings from the calendar, and a booking's page
+
+**Waits on:** Milestone Planner-3.6
+
+- Let the booking form choose the page a booking names, and show the page on the booking's card in
+  the calendar. Do TODO-59.
+- Give the firm item's form This is booked, which turns it into the booking form of the matching
+  kind and saves a booking alone. Do TODO-60.
+- Give a firm item's form Make it a booking, which replaces the item with a booking filled in from
+  it, in one change. Do TODO-61.
+
+#### Milestone Web-2.12 — A traveller's insurance
 
 **Waits on:** Milestone Access-2.1
 
@@ -303,4 +314,5 @@ Each part of a system is named by its address, the system and the part's own nam
   with a form in the settings for the traveller's own. Prove its requirements in the three engines.
 - This work moved here from Milestone Web-2.7 on 2026-11-30, so that the calendar and the templates
   need not wait on Milestone Access-2.1. It moved from Milestone Web-2.10 to Milestone Web-2.11 on 2026-12-02,
-  so that a trip's templates for its pages need not wait on it either.
+  so that a trip's templates for its pages need not wait on it either, and to Milestone Web-2.12 on
+  2026-12-06, so that bookings from the calendar need not wait on it.

@@ -226,5 +226,15 @@ the planner's itinerary. The planner is the first system that needs that compone
 
 ## Pending
 
-No milestone is pending. The checks of the planner's requirements that need a phone or the screens
-wait in the web app's roadmap.
+The checks of the planner's requirements that need a phone or the screens wait in the web app's
+roadmap.
+
+### Phase 3 — Before a first trip
+
+#### Milestone Planner-3.6 — A firm item made a booking
+
+- Let one change remove a firm item and add a booking in its place, checked as both and applied
+  whole or refused whole (ADR-0031, a firm item that is booked becomes a booking). Add the
+  requirements to the planner and to `planner/trip-host`, and give how in the trip host's
+  specification. Do TODO-61.
+- Apply the change in the trip host, and prove its requirements in the online side's suite.
