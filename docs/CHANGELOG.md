@@ -4,6 +4,17 @@ What has been done, newest first. The live work list, `TODO.md`, numbers each pi
 owed, such as TODO-9. An entry that finishes one of those items names it, so a reader can find what
 became of its number. `documentation-system.md` sets the rules.
 
+## 2026-12-06 — TODO-61, a firm item made a booking, online
+
+*By:* James Berry, with Claude
+
+The trip host makes a firm item a booking in one change, which removes the item from the calendar
+and adds the booking, checked as both and applied whole or refused whole (`PLN-F22`,
+`PLN:HOST-F12`, ADR-0031). It needs edit access to the calendar, and the booking is checked as any
+added booking is. A booking filled in from an older revision of the item is refused with the item as
+it stands. This completes Milestone Planner-3.6. The rest of TODO-61, Make it a booking in the
+firm item's form, follows in Milestone Web-2.11.
+
 ## 2026-12-02 — A trip's creator sets the text its pages start with
 
 *By:* James Berry, with Claude

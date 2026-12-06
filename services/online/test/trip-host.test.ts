@@ -3,8 +3,8 @@
 // requirements that need only the online side (§4.7). Travellers sign in through the stand-in for
 // Google, and join a trip through invitations the stand-in for Resend keeps.
 
-import { changeToText as bookingChange, type Booking } from "@itinero/bookings";
-import { changeToText as calendarChange, type Change as CalendarChange } from "@itinero/itinerary";
+import { bookingToText, changeToText as bookingChange, type Booking } from "@itinero/bookings";
+import { changeToText as calendarChange, tripFromText, type Change as CalendarChange } from "@itinero/itinerary";
 import { changeToText as pageChange, pageFromText, startingText, type Change as PageChange } from "@itinero/pages";
 import { grantChangeToText, type GrantChange } from "@itinero/permissions";
 import { apply as applyToChecklist, changeToText as checklistChange, checklistFromText, checklistToText, newChecklist, type Change as ChecklistChange, type Checklist } from "@itinero/checklists";
@@ -571,6 +571,93 @@ describe("PLN:HOST-F9, BKG-F1, BKG-F5 — the trip host holds a trip's bookings,
 
     await applied(trip, admin, { target: "bookings", change: { op: "remove", id: "f1", base: 3 } });
     for (const who of [admin, first, second]) expect((await sync(trip, who)).bookings).toEqual([]);
+  });
+});
+
+/** Makes a firm item a booking, as a device would (§4.10). */
+const book = (trip: string, by: SignedIn, item: string, base: number, booking: Booking) =>
+  api(`/api/trips/${trip}/book`, { method: "POST", session: by.session, body: { item, base, booking: bookingToText(booking) } });
+
+/** The identifiers of the firm items a catch-up's calendar holds. */
+function firmIds(body: Sync): string[] {
+  const read = tripFromText(body.calendar!);
+  if (!read.ok) throw new Error(read.refusal.message);
+  return read.value.firm.map((item) => item.id);
+}
+
+const firmItem = (id: string, title: string, date: string): CalendarChange => ({ op: "add-firm", item: { id, revision: 0, title, when: { kind: "day", date } } });
+
+describe("PLN:HOST-F12, PLN-F22 — a firm item made a booking is replaced by it in one change, checked as both", () => {
+  test("PLN:HOST-F12 — a second traveller who may change the calendar, and a third who may only view it", async () => {
+    const ana = await traveller("Ana");
+    const sam = await traveller("Sam");
+    const kim = await traveller("Kim");
+    const olga = await traveller("Olga");
+    const trip = await createTrip(ana);
+    await join(trip, ana, sam, { trip: "edit", calendar: "edit" });
+    await join(trip, ana, kim, { trip: "edit", calendar: "view" });
+    for (const [id, title, date] of [["tour", "Torres del Paine", "2026-12-10"], ["bus", "Bus to Puerto Natales", "2026-12-09"], ["boat", "Boat to Grey Glacier", "2026-12-11"]] as const) {
+      await applied(trip, ana, { target: "calendar", change: firmItem(id, title, date) });
+    }
+
+    // Made a booking in one change: the item leaves the calendar and the booking arrives, each at the new sequence.
+    const before = await sync(trip, sam);
+    const sequence = await (async () => {
+      const response = await book(trip, sam, "tour", 1, activity("a1", [sam.account]));
+      expect(response.status).toBe(200);
+      return (await json<{ sequence: number }>(response)).sequence;
+    })();
+    expect(sequence).toBe(before.sequence + 1);
+    const after = await sync(trip, sam, before.sequence, true);
+    expect(firmIds(after)).toEqual(["bus", "boat"]);
+    expect(after.bookings).toEqual([{ id: "a1", changed: sequence, text: expect.any(String) }]);
+
+    // Refused whole: each leaves the item on the calendar and adds no booking.
+    await expectRefused(await book(trip, kim, "bus", 1, journey("j1", [kim.account])), 403, "no-edit");
+    const unknown = await refusal(await book(trip, sam, "bus", 1, journey("j1", [sam.account, olga.account])));
+    expect(unknown).toMatchObject({ status: 409, code: "unknown-traveller", details: { traveller: olga.account } });
+    await expectRefused(await book(trip, sam, "bus", 1, journey("a1", [sam.account])), 409, "duplicate-id");
+    await expectRefused(await book(trip, sam, "bus", 1, journey("j1", [])), 409, "no-travellers");
+    const unchanged = await sync(trip, ana);
+    expect(unchanged.sequence).toBe(sequence);
+    expect(firmIds(unchanged)).toEqual(["bus", "boat"]);
+    expect(unchanged.bookings.map((b) => b.id)).toEqual(["a1"]);
+
+    // Made from an older revision of the item: refused, naming the revision it holds now.
+    await applied(trip, ana, { target: "calendar", change: { op: "change-firm", item: { id: "boat", revision: 1, title: "Boat to Grey Glacier, 09:00", when: { kind: "day", date: "2026-12-11" } }, base: 1 } });
+    const stale = await refusal(await book(trip, sam, "boat", 1, activity("a2", [sam.account])));
+    expect(stale).toMatchObject({ status: 409, code: "stale", details: { revision: "2" } });
+    expect(JSON.parse(stale.details!["item"]!)).toMatchObject({ id: "boat", title: "Boat to Grey Glacier, 09:00" });
+    expect(firmIds(await sync(trip, sam))).toEqual(["bus", "boat"]);
+    expect((await book(trip, sam, "boat", 2, activity("a2", [sam.account]))).status).toBe(200);
+
+    // An item the calendar does not hold, and a traveller not on the trip.
+    await expectRefused(await book(trip, sam, "boat", 2, activity("a3", [sam.account])), 409, "unknown-id");
+    await expectRefused(await book(trip, olga, "bus", 1, journey("j2", [olga.account])), 404, "not-a-member");
+    expect(firmIds(await sync(trip, sam))).toEqual(["bus"]);
+  });
+
+  test("a body not in the form of §3.2 is refused as malformed", async () => {
+    const ana = await traveller("Ana");
+    const trip = await createTrip(ana);
+    await applied(trip, ana, { target: "calendar", change: firmItem("tour", "Torres del Paine", "2026-12-10") });
+    const text = bookingToText(activity("a1", [ana.account]));
+    for (const body of [{ item: "tour", booking: text }, { item: "tour", base: "1", booking: text }, { item: "tour", base: 1, booking: text, agreed: 1 }, { item: "tour", base: 1, booking: { id: "a1" } }]) {
+      await expectRefused(await api(`/api/trips/${trip}/book`, { method: "POST", session: ana.session, body }), 400, "malformed");
+    }
+    expect(firmIds(await sync(trip, ana))).toEqual(["tour"]);
+  });
+
+  test("an open device is told of the change once", async () => {
+    const ana = await traveller("Ana");
+    const trip = await createTrip(ana);
+    await applied(trip, ana, { target: "calendar", change: firmItem("tour", "Torres del Paine", "2026-12-10") });
+    const socket = await live(trip, ana);
+    const response = await book(trip, ana, "tour", 1, activity("a1", [ana.account]));
+    const { sequence } = await json<{ sequence: number }>(response);
+    await until(() => socket.heard.includes(sequence), "the socket hears the new sequence");
+    expect(socket.heard).toEqual([sequence]);
+    socket.socket.close();
   });
 });
 

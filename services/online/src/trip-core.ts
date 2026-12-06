@@ -52,6 +52,7 @@ import {
   changeFromText as bookingChangeFromText,
   touches,
   type Booking,
+  type Change as BookingChange,
 } from "@itinero/bookings";
 import {
   apply as applyToChecklist,
@@ -424,11 +425,21 @@ export class TripCore {
 
   private changeBookings(who: Member, grants: Grants, text: string): { sequence: number } {
     const change = must(bookingChangeFromText(text));
+    const { id, result } = this.checkBooking(who, grants, this.readPages().pages, change);
+    const sequence = this.next();
+    this.writeBooking(id, result, sequence);
+    return { sequence };
+  }
+
+  /**
+   * Checks a change to a booking as §4.3 gives, and gives the booking it leaves, or undefined for one
+   * removed. Writes nothing.
+   */
+  private checkBooking(who: Member, grants: Grants, pages: Pages, change: BookingChange): { id: string; result: Booking | undefined } {
     const id = change.op === "remove" ? change.id : change.booking.id;
     const row = this.sql.exec("SELECT text FROM bookings WHERE id = ?1", id)[0];
     const held: Booking | undefined = row ? must(bookingFromText(String(row["text"]))) : undefined;
     const { before, after } = touches(held, change);
-    const { pages } = this.readPages();
     if (before.length > 0) must(authorise(grants, who, pages, { kind: "change-booking", travellers: before }));
     if (after.length > 0) must(authorise(grants, who, pages, { kind: "change-booking", travellers: after }));
     for (const traveller of after) {
@@ -440,21 +451,53 @@ export class TripCore {
         });
       }
     }
-    const result = must(applyToBookings(held, change));
-    const sequence = this.next();
-    if (result === undefined) {
+    return { id, result: must(applyToBookings(held, change)) };
+  }
+
+  /** Writes a booking with the sequence of the change, or deletes the row of one removed. */
+  private writeBooking(id: string, booking: Booking | undefined, changed: number): void {
+    if (booking === undefined) {
       this.sql.exec("DELETE FROM bookings WHERE id = ?1", id);
-    } else {
-      this.sql.exec(
-        `INSERT INTO bookings (id, text, travellers, changed) VALUES (?1, ?2, ?3, ?4)
-         ON CONFLICT (id) DO UPDATE SET text = excluded.text, travellers = excluded.travellers, changed = excluded.changed`,
-        id,
-        bookingToText(result),
-        JSON.stringify(result.travellers),
-        sequence,
-      );
+      return;
     }
-    return { sequence };
+    this.sql.exec(
+      `INSERT INTO bookings (id, text, travellers, changed) VALUES (?1, ?2, ?3, ?4)
+       ON CONFLICT (id) DO UPDATE SET text = excluded.text, travellers = excluded.travellers, changed = excluded.changed`,
+      id,
+      bookingToText(booking),
+      JSON.stringify(booking.travellers),
+      changed,
+    );
+  }
+
+  // --- §4.10 A firm item made a booking ---
+
+  /**
+   * Removes a firm item from the calendar and adds a booking in its place, as one change: checked as
+   * both, and applied whole or refused whole (ADR-0031). `base` is the item's revision the booking
+   * was filled in from.
+   */
+  book(who: Member, item: string, base: number, booking: string): Result<{ sequence: number }> {
+    return this.run(() => {
+      const trip = this.readTrip();
+      this.trip = trip.id;
+      const grants = this.readGrants();
+      this.holds(grants, who);
+      const { pages } = this.readPages();
+      // Removing the item needs edit access to the calendar.
+      must(authorise(grants, who, pages, { kind: "change-calendar" }));
+      // An item changed after `base` is refused as a `change-firm` from `base` would be: with the
+      // itinerary's own `stale`, holding the item as it stands.
+      const held = trip.firm.find((firm) => firm.id === item);
+      if (held !== undefined && held.revision !== base) must(applyToTrip(trip, { op: "change-firm", item: held, base }));
+      const removed = must(applyToTrip(trip, { op: "remove-firm", id: item }));
+      // Adding the booking is checked as any other added booking is.
+      const { id, result } = this.checkBooking(who, grants, pages, { op: "add", booking: must(bookingFromText(booking)) });
+      const sequence = this.next();
+      this.writeTrip(removed, sequence);
+      this.writeBooking(id, result, sequence);
+      return { sequence };
+    });
   }
 
   // --- §4.8 Checklists ---

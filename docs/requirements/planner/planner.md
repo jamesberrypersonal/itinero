@@ -491,6 +491,34 @@ other (ADR-0030, a trip's creator sets the text its pages start with). ^pln-f21
 > **Why only the creator?** A trip can have several admins. A layout any of them could change would
 > change with whoever touched it last (ADR-0030).
 
+### PLN-F22 — A traveller makes a firm item a booking, which takes its place on the calendar
+
+A traveller who may change a trip's calendar makes a firm item on it a booking, of any kind. The
+booking replaces the firm item in one step, so the trip never holds both, or neither. Where the
+booking cannot be added, the firm item stays as it was, and the traveller is told why. The booking
+then follows the rules of every booking, and is seen by the travellers it names and the
+admins. ^pln-f22
+
+- **Verification:** on the trip of `PLN-F1`, with the museum visit of `PLN-F3`,
+    - make the museum visit a booking, an activity naming the traveller, and confirm the calendar
+      shows the booking on its day, and no firm item
+    - make another firm item a booking naming a traveller not on the trip, and confirm it is
+      refused, with the reason, and the firm item is still on the calendar
+    - as a traveller who may only view the calendar, make a firm item a booking, and confirm it is
+      refused, and the firm item is still on the calendar
+
+> **What does this buy?** Something a traveller planned and then booked is recorded once, as a
+> booking, wherever they first entered it. It reaches the bookings page, the home page and the sheet
+> to print, and holds its reference and its link (ADR-0031, a firm item that is booked becomes a
+> booking).
+
+> **Who sees it once it is a booking?** The travellers the booking names, and the admins, where
+> every traveller who may see the calendar saw the firm item. The traveller is told so before it is
+> saved.
+
+> **Can a booking become a firm item again?** No. A booking cancelled but still planned is removed,
+> and added again as a firm item.
+
 ---
 
 ## Non-functional requirements

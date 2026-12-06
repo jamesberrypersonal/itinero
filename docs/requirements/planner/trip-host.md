@@ -25,8 +25,9 @@ The parts of a trip are those the planner's requirements define, in
   sees, an admin included. `requirements/planner/checklists.md` defines them.
 
 A change is one edit to any of these, such as moving a stretch, rewriting a page or giving a
-traveller access to the calendar. A trip's sequence counts every change applied to it, across all
-five.
+traveller access to the calendar. One change edits two of them: a firm item made a booking, which
+removes the item from the calendar and adds the booking. A trip's sequence counts every change
+applied to it, across all five.
 
 ---
 
@@ -248,6 +249,38 @@ changes no page already on the trip. ^pln-host-f11
 
 > **Why is the template for country pages not kept?** Each country's page is made with the trip,
 > so no page would start from it afterwards (ADR-0030).
+
+### PLN:HOST-F12 — A firm item made a booking is replaced by it in one change, checked as both
+
+The trip host makes a firm item a booking in one change, which removes the item from the calendar
+and adds the booking. It applies the change only where the traveller may change the calendar, and
+may add the booking as `PLN:HOST-F9` gives. It refuses the change where the item changed after the
+version the booking was filled in from, giving the item as it stands. A change it
+refuses leaves both the calendar and the bookings as they were. A change it applies raises the
+trip's sequence by one. ^pln-host-f12
+
+- **Verification:** on the trip of `PLN:HOST-F1`, with a second traveller holding edit access to the
+  trip and the calendar, a third holding edit access to the trip and view access to the calendar,
+  and three firm items on the calendar,
+    - as the second traveller, make the first item an activity naming themselves, and confirm the
+      sequence rises by one, and a catch-up gives the calendar without the item, and the booking
+    - as the third traveller, make the second item a booking naming themselves, and confirm it is
+      refused, because they may only view the calendar
+    - as the second traveller, make the second item a booking naming a traveller not on the trip,
+      then one with the identifier of the first booking, and confirm each is refused, with the
+      reason
+    - confirm that after each refusal the calendar still holds the second item, and the trip holds
+      only the first booking
+    - as the creator, change the third item, then as the second traveller, make it a booking from
+      the version before, and confirm it is refused, with the item as it stands
+
+> **What does this buy?** A firm item that is booked becomes a booking without the trip ever
+> holding both or neither, whatever is refused (`PLN-F22`, ADR-0031, a firm item that is booked
+> becomes a booking).
+
+> **Why refuse a booking filled in from an older version of the item?** The booking takes the
+> place of the item. Another traveller's change to the item, made meanwhile, would otherwise be lost
+> without anyone being told.
 
 ---
 

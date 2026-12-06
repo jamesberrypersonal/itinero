@@ -582,23 +582,24 @@ becomes a booking). It saves a booking alone, which the calendar shows on its da
 
 ### TODO-61 — Let a traveller make a firm item already on the calendar a booking
 
-*Tags:* planner/trip-host, planner/itinerary, bookings/list, web/screens
+*Tags:* web/trip-store, web/screens
 *Written:* 2026-12-06
+*Started:* 2026-12-06
 
 *Problem:* A traveller who entered a booking as a firm item has to type it again on the bookings
 page, and then remove the firm item by hand.
 
-*Reason:* ADR-0013 makes a firm item a booking once it is booked, but nothing does so. Every change
-the trip host applies is to the calendar or to the bookings, never both (`spec/planner/trip-host.md`
-§4.3), so the two steps can leave the trip holding both or neither.
+*Reason:* The trip host replaces a firm item with a booking in one change
+(`spec/planner/trip-host.md` §4.10), but the web app never sends it. A firm item's form sends only
+a `change-firm` (`spec/web/screens.md` §4.4).
 
 *Proposal:* Give a firm item's form Make it a booking, which opens the booking form of the matching
-kind filled in from the item, and warns that only the travellers it names will see it. Saving adds
-the booking and removes the item in one change, which the trip host checks as both and applies whole
-or refuses whole (ADR-0031, a firm item that is booked becomes a booking). Add the requirements to
-the planner and `planner/trip-host`, and give how in its specification.
+kind filled in from the item, and warns that only the travellers it names will see it (ADR-0031, a
+firm item that is booked becomes a booking). Saving sends the trip store's request to the trip
+host, and a refusal leaves the item as it was. Add the requirements to `web/screens` and
+`web/trip-store`, and prove `PLN-F22` through the form.
 
-*Releases:* Milestone Planner-3.6 and Milestone Web-2.11.
+*Releases:* Milestone Web-2.11.
 
 ### TODO-62 — Let a traveller connect Claude to their account, and see and end each connection
 
