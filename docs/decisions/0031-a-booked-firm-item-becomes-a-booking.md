@@ -1,6 +1,6 @@
 # ADR-0031 — A firm item that is booked becomes a booking
 
-- **Status:** Proposed until TODO-60 and TODO-61 are done
+- **Status:** Accepted
 - **Date:** 2026-12-06
 - **Scope:** planner, bookings, web/screens
 

@@ -539,68 +539,6 @@ whatever their grants and with no connection, deciding it in a decision record s
 
 *Releases:* Milestone Access-2.2 and Milestone Web-2.13.
 
-### TODO-59 — Let a traveller choose the page a booking names
-
-*Tags:* web/screens, bookings/list
-*Written:* 2026-12-06
-
-*Problem:* A traveller cannot link a booking to a page of the trip, such as the page for the city
-it is in, as they link a firm item.
-
-*Reason:* A booking can name one page of the trip (`BKG-F4`, `BKG:LIST-F6`), and its own screen
-shows it (`spec/web/screens.md` §4.5). But the booking form asks only for a reference, who it is
-booked with, a link and notes, so no traveller can set the page, and the browser test of `BKG-F4`
-sends its page straight to the trip host. On the calendar a firm item's title opens its page, where
-a booking's opens the booking alone (`spec/web/screens.md` §4.4).
-
-*Proposal:* Give the booking form the choice of a page that the firm item's form has, with No page
-first. Show a booking's page on its card in the calendar, as a firm item's is, and as Not available
-where the traveller may not see it (`ACC-F8`). Prove `BKG-F4` through the form.
-
-*Releases:* Milestone Web-2.11.
-
-### TODO-60 — Let a traveller adding a firm item make it a booking instead
-
-*Tags:* web/screens, planner/itinerary, bookings
-*Written:* 2026-12-06
-
-*Problem:* Travellers add what they have booked from the calendar as firm items, so it never
-reaches the bookings page, the home page's bookings or the sheet to print.
-
-*Reason:* The calendar's Add to a day offers a stretch and a firm item alone
-(`spec/web/screens.md` §4.4), and a booking is added only from the bookings page (§4.5). A firm item
-holds no reference or link, and is seen only by the travellers granted the calendar (ADR-0013, a
-trip's bookings have a page of their own, and its calendar is seen only by the travellers an admin
-chooses).
-
-*Proposal:* Give the firm item's form a This is booked box, which turns the form into the booking
-form of the matching kind and keeps what was typed: a flight for travel by plane, a journey for a
-train, bus, ferry or car, and otherwise an activity or a stay (ADR-0031, a firm item that is booked
-becomes a booking). It saves a booking alone, which the calendar shows on its days.
-
-*Releases:* Milestone Web-2.11.
-
-### TODO-61 — Let a traveller make a firm item already on the calendar a booking
-
-*Tags:* web/trip-store, web/screens
-*Written:* 2026-12-06
-*Started:* 2026-12-06
-
-*Problem:* A traveller who entered a booking as a firm item has to type it again on the bookings
-page, and then remove the firm item by hand.
-
-*Reason:* The trip host replaces a firm item with a booking in one change
-(`spec/planner/trip-host.md` §4.10), but the web app never sends it. A firm item's form sends only
-a `change-firm` (`spec/web/screens.md` §4.4).
-
-*Proposal:* Give a firm item's form Make it a booking, which opens the booking form of the matching
-kind filled in from the item, and warns that only the travellers it names will see it (ADR-0031, a
-firm item that is booked becomes a booking). Saving sends the trip store's request to the trip
-host, and a refusal leaves the item as it was. Add the requirements to `web/screens` and
-`web/trip-store`, and prove `PLN-F22` through the form.
-
-*Releases:* Milestone Web-2.11.
-
 ### TODO-62 — Let a traveller connect Claude to their account, and see and end each connection
 
 *Tags:* access, access/accounts, web/screens

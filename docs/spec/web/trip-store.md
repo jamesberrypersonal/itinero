@@ -98,6 +98,8 @@ function watch(id: string, listener: (copy: Copy | undefined) => void): () => vo
 function onTrips(listener: (trips: readonly Summary[]) => void): () => void;
 function send(id: string, target: Target, change: string,
               agreed?: number): Promise<Result<{ sequence: number }>>;
+function book(id: string, item: string, base: number,
+              booking: string): Promise<Result<{ sequence: number }>>;
 function isOnline(): boolean;
 function onOnline(listener: (online: boolean) => void): () => void;
 function signedIn(account: string): Promise<void>;
@@ -136,7 +138,9 @@ its link. A page's or a booking's `changed` is the trip's sequence at its last c
 tells its listener once this window or another has signed out, or the session has ended, so that
 `web/screens` shows the sign-in screen (§4.6). `send`
 returns every refusal from the online side unchanged, and refuses with its own code `offline`,
-whose message says the device has no connection, where it sends nothing. The eight functions from
+whose message says the device has no connection, where it sends nothing. `book` makes a firm item a
+booking, as one change: `item` is the item's identifier, `base` the revision of it the booking was
+filled in from, and `booking` the booking in the bookings' text form. It refuses as `send` does. The eight functions from
 `create` to `buried`, and the seven from `addChecklist` to `copyShared`, refuse in the same
 ways. `library` gives an empty library, with a `sequence` of 0, to a device that has never caught
 it up. Once the online side has refused this version of the
@@ -302,6 +306,10 @@ not sent again.
 
 Where the change is accepted, the trip store catches the trip up before it returns the sequence. The
 copy therefore holds the change, and every change made before it, once `send` returns.
+
+`book(id, item, base, booking)` is sent in the same way, as `POST /api/trips/{trip}/book`
+(`spec/planner/trip-host.md` §4.10). Once accepted, the copy holds the booking, and no longer holds
+the item, because the trip host made both in one change (`WEB:STORE-F4`).
 
 `isOnline()` is false from the first request that fails on the network, or the browser's `offline`
 event, until a request is next answered.

@@ -1,8 +1,9 @@
 // A trip's bookings: the list, one booking's screen, and the form of each kind
 // (docs/spec/web/screens.md §4.5, WEB:SCREENS-F4, WEB:SCREENS-F8).
 
-import { useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
+  bookingToText,
   changeToText,
   connections,
   extent,
@@ -12,13 +13,9 @@ import {
   nights,
   notOver,
   order,
-  type ActivityBooking,
   type Booking,
-  type Details,
   type FlightBooking,
-  type JourneyBooking,
   type Sort,
-  type StayBooking,
   type Way,
 } from "@itinero/bookings";
 import { format, formatDuration, type TripTime } from "@itinero/trip-time";
@@ -29,7 +26,12 @@ import type { Copy } from "../store/index.ts";
 import { utcNow } from "./day.ts";
 import { go } from "./router.tsx";
 import { useCanChange, useNow, useStyle } from "./state.ts";
-import { draftOf, emptyTime, timeOf, TimeField, TownField, type TimeDraft } from "./time-field.tsx";
+import type { FirmItem } from "@itinero/itinerary";
+import { bookingOf, draftOfBooking, draftOfFirm, emptyLeg, KIND_WORDS, kindsFor, newDraft, withZone, type Draft, type Kind, type LegDraft } from "./booking-draft.ts";
+import { layout } from "@itinero/itinerary";
+import { stretchZone } from "./firm-place.ts";
+import { PageSelect } from "./calendar.tsx";
+import { TimeField, TownField, type TimeDraft } from "./time-field.tsx";
 import { BookingRow, nameOf, TripMenu } from "./trip.tsx";
 import { Button, Confirm, Empty, Field, Group, Refused, Row, Title } from "./ui.tsx";
 import { dateWords } from "./words.ts";
@@ -245,167 +247,64 @@ function FlightDetails({ booking, style }: { booking: FlightBooking; style: Retu
 
 // --- The form of each kind (§4.5, BKG-F1) ---
 
-type Kind = Booking["kind"];
-const KIND_WORDS: Record<Kind, string> = { flight: "Flight", stay: "Stay", journey: "Journey", activity: "Activity" };
-
-type LegDraft = { flight: string; from: string; fromName: string; to: string; toName: string; leaves: TimeDraft; arrives: TimeDraft };
-const emptyLeg = (): LegDraft => ({ flight: "", from: "", fromName: "", to: "", toName: "", leaves: emptyTime(), arrives: emptyTime() });
-
-type Draft = {
-  kind: Kind;
-  travellers: string[];
-  details: Details;
-  legs: LegDraft[];
-  name: string;
-  address: string;
-  town: string;
-  checkIn: TimeDraft;
-  checkOut: TimeDraft;
-  by: Way;
-  from: string;
-  to: string;
-  leaves: TimeDraft;
-  arrives: TimeDraft;
-  hasArrival: boolean;
-  operator: string;
-  service: string;
-  seat: string;
-  sort: Sort;
-  title: string;
-  where: string;
-  starts: TimeDraft;
-  ends: TimeDraft;
-  hasEnd: boolean;
-};
-
-function newDraft(kind: Kind, account: string): Draft {
-  return {
-    kind,
-    travellers: [account],
-    details: {},
-    legs: [emptyLeg()],
-    name: "",
-    address: "",
-    town: "",
-    checkIn: emptyTime("", "date"),
-    checkOut: emptyTime("", "date"),
-    by: "train",
-    from: "",
-    to: "",
-    leaves: emptyTime(),
-    arrives: emptyTime(),
-    hasArrival: false,
-    operator: "",
-    service: "",
-    seat: "",
-    sort: "tour",
-    title: "",
-    where: "",
-    starts: emptyTime(),
-    ends: emptyTime(),
-    hasEnd: false,
-  };
-}
-
-function draftOfBooking(booking: Booking): Draft {
-  const draft = newDraft(booking.kind, "");
-  draft.travellers = [...booking.travellers];
-  draft.details = { ...booking.details };
-  if (booking.kind === "flight") {
-    draft.legs = booking.legs.map((leg) => ({
-      flight: leg.flight,
-      from: leg.from.code,
-      fromName: leg.from.name ?? "",
-      to: leg.to.code,
-      toName: leg.to.name ?? "",
-      leaves: draftOf(leg.leaves),
-      arrives: draftOf(leg.arrives),
-    }));
-  } else if (booking.kind === "stay") {
-    Object.assign(draft, { name: booking.name, address: booking.address ?? "", checkIn: draftOf(booking.checkIn), checkOut: draftOf(booking.checkOut) });
-  } else if (booking.kind === "journey") {
-    Object.assign(draft, {
-      by: booking.by,
-      from: booking.from,
-      to: booking.to,
-      leaves: draftOf(booking.leaves),
-      arrives: draftOf(booking.arrives),
-      hasArrival: booking.arrives !== undefined,
-      operator: booking.operator ?? "",
-      service: booking.service ?? "",
-      seat: booking.seat ?? "",
-    });
-  } else {
-    Object.assign(draft, { sort: booking.sort, title: booking.title, where: booking.where ?? "", starts: draftOf(booking.starts), ends: draftOf(booking.ends), hasEnd: booking.ends !== undefined });
-  }
-  return draft;
-}
-
-/** The booking a draft gives, for the bookings package to check online. */
-function bookingOf(draft: Draft, id: string, revision: number): Booking {
-  const details: Details = {};
-  for (const key of ["reference", "provider", "link", "notes", "page"] as const) {
-    const value = draft.details[key]?.trim();
-    if (value) details[key] = value;
-  }
-  const common = { id, revision, travellers: [...draft.travellers].sort(), details };
-  const optional = <K extends string>(key: K, value: string) => (value.trim() ? ({ [key]: value.trim() } as Record<K, string>) : {});
-  switch (draft.kind) {
-    case "flight":
-      return {
-        ...common,
-        kind: "flight",
-        seats: [],
-        legs: draft.legs.map((leg) => ({
-          flight: leg.flight.trim().toUpperCase(),
-          from: { code: leg.from.trim().toUpperCase(), ...optional("name", leg.fromName) },
-          to: { code: leg.to.trim().toUpperCase(), ...optional("name", leg.toName) },
-          leaves: timeOf(leg.leaves),
-          arrives: timeOf(leg.arrives),
-        })),
-      } as FlightBooking;
-    case "stay":
-      return { ...common, kind: "stay", name: draft.name.trim(), ...optional("address", draft.address), checkIn: timeOf(draft.checkIn), checkOut: timeOf(draft.checkOut) } as StayBooking;
-    case "journey":
-      return {
-        ...common,
-        kind: "journey",
-        by: draft.by,
-        from: draft.from.trim(),
-        to: draft.to.trim(),
-        leaves: timeOf(draft.leaves),
-        ...(draft.hasArrival ? { arrives: timeOf(draft.arrives) } : {}),
-        ...optional("operator", draft.operator),
-        ...optional("service", draft.service),
-        ...optional("seat", draft.seat),
-      } as JourneyBooking;
-    case "activity":
-      return {
-        ...common,
-        kind: "activity",
-        sort: draft.sort,
-        title: draft.title.trim(),
-        ...optional("where", draft.where),
-        starts: timeOf(draft.starts),
-        ...(draft.hasEnd ? { ends: timeOf(draft.ends) } : {}),
-      } as ActivityBooking;
-  }
-}
-
 /** Fills a time's zone from a place, where the traveller has not chosen one. */
 const zoned = (time: TimeDraft, zone: string): TimeDraft => (time.zone.trim() ? time : { ...time, zone });
 
-/** Adding or changing a booking: its kind first, then that kind's form (BKG-F1, §4.5). */
-export function BookingForm({ copy, account, id }: { copy: Copy; account: string; id?: string }) {
+/** A firm item a booking starts from: one on the calendar it replaces, or one not yet saved (ADR-0031). */
+export type FromFirm = { item: FirmItem; replaces: boolean };
+
+/**
+ * Adding or changing a booking: its kind first, then that kind's form (BKG-F1, §4.5). A booking
+ * started from a firm item opens on the form of the item's kind, filled in from it, and returns to
+ * the calendar once saved (PLN-F22).
+ */
+export function BookingForm({ copy, account, id, firm: given }: { copy: Copy; account: string; id?: string; firm?: FromFirm | "gone" }) {
   const canChange = useCanChange();
   const held = id ? copy.bookings.find((b) => b.id === id) : undefined;
-  const [draft, setDraft] = useState<Draft | undefined>(held ? draftOfBooking(held) : undefined);
-  const [base, setBase] = useState(held?.revision ?? 0);
+  // The item as the form opened: once the booking replaces it, the copy holds it no more.
+  const [firm] = useState(given);
+  const from = firm === "gone" ? undefined : firm;
+  const kinds = from ? kindsFor(from.item) : undefined;
+  const [draft, setDraft] = useState<Draft | undefined>(held ? draftOfBooking(held) : from ? draftOfFirm(from.item, kinds![0]!, account) : undefined);
+  const [base, setBase] = useState(held?.revision ?? from?.item.revision ?? 0);
   const [theirs, setTheirs] = useState<string>();
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
-  const back = held ? bookingPath(copy, held.id) : tripPath(copy.id, "/bookings");
+  const made = useRef(`b-${crypto.randomUUID().slice(0, 12)}`);
+  const calendar = tripPath(copy.id, "/calendar");
+
+  // A time the item gives no zone, such as a day's, takes the zone of the stretches the item's day
+  // falls in, as a new firm item's does (WEB:SCREENS-F22).
+  const dayZone = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!from || !copy.calendar) return;
+    const laid = layout(copy.calendar, from.item.when.date, from.item.when.date);
+    if (!laid.ok) return;
+    let live = true;
+    void stretchZone(laid.value[0]?.stretches ?? [], places.zoneOf).then((zone) => {
+      if (!live || !zone) return;
+      dayZone.current = zone;
+      setDraft((now) => now && withZone(now, zone));
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const fromKind = (kind: Kind, now: Draft): Draft => {
+    const next = { ...draftOfFirm(from!.item, kind, account), travellers: now.travellers, details: now.details };
+    return dayZone.current ? withZone(next, dayZone.current) : next;
+  };
+  const back = held ? bookingPath(copy, held.id) : firm ? calendar : tripPath(copy.id, "/bookings");
   const members = copy.members.filter((m) => !m.removed);
+
+  if (firm === "gone") {
+    return (
+      <main class="screen narrow" data-screen="booking-form">
+        <Title back={{ href: calendar, label: "Calendar" }}>Item not available</Title>
+        <p class="lead">This item has been removed from the calendar, or changed into a booking already.</p>
+      </main>
+    );
+  }
 
   if (!draft) {
     return (
@@ -428,14 +327,19 @@ export function BookingForm({ copy, account, id }: { copy: Copy; account: string
   const save = async (event: Event) => {
     event.preventDefault();
     setSaving(true);
-    const booking = bookingOf(draft, held?.id ?? `b-${crypto.randomUUID().slice(0, 12)}`, held ? base : 0);
-    const change = held ? changeToText({ op: "change", booking, base }) : changeToText({ op: "add", booking });
-    const result = await store.send(copy.id, "bookings", change);
+    const booking = bookingOf(draft, held?.id ?? made.current, held ? base : 0);
+    const result = from?.replaces
+      ? await store.book(copy.id, from.item.id, base, bookingToText(booking))
+      : await store.send(copy.id, "bookings", held ? changeToText({ op: "change", booking, base }) : changeToText({ op: "add", booking }));
     setSaving(false);
-    if (result.ok) return go(bookingPath(copy, booking.id), true);
+    if (result.ok) return go(from ? calendar : bookingPath(copy, booking.id), true);
     if (result.refusal.code === "stale") {
-      setTheirs(result.refusal.details?.["booking"]);
       setBase(Number(result.refusal.details?.["revision"] ?? base));
+      if (from) {
+        setTheirs(result.refusal.details?.["item"]);
+        return setError("Another traveller changed this item while you were. It is shown as it now stands: change the booking to match, and save again.");
+      }
+      setTheirs(result.refusal.details?.["booking"]);
       return setError("Another traveller changed this booking while you were. It is shown as it now stands: change yours to match, and save again.");
     }
     setError(result.refusal.message);
@@ -444,7 +348,29 @@ export function BookingForm({ copy, account, id }: { copy: Copy; account: string
   return (
     <main class="screen narrow" data-screen="booking-form" data-kind={draft.kind}>
       <Title back={{ href: back, label: "Cancel" }}>{held ? `Edit ${KIND_WORDS[draft.kind].toLowerCase()}` : KIND_WORDS[draft.kind]}</Title>
+      {from ? (
+        // A booking is seen by fewer travellers than the calendar may be (ADR-0031).
+        <p class="lead" data-notice="booked">
+          {from.replaces ? `${from.item.title} leaves the calendar, and this booking takes its place. ` : ""}
+          Only the travellers it is for, and the trip's admins, will see it.
+        </p>
+      ) : null}
       <form class="form" onSubmit={save}>
+        {kinds && kinds.length > 1 ? (
+          <Field label="Book it as">
+            <select
+              name="kind"
+              value={draft.kind}
+              onChange={(e) => setDraft(fromKind(e.currentTarget.value as Kind, draft))}
+            >
+              {kinds.map((kind) => (
+                <option key={kind} value={kind}>
+                  {KIND_WORDS[kind]}
+                </option>
+              ))}
+            </select>
+          </Field>
+        ) : null}
         {draft.kind === "flight"
           ? draft.legs.map((leg, i) => (
               <fieldset class="group-form" key={i} data-leg={i}>
@@ -609,17 +535,18 @@ export function BookingForm({ copy, account, id }: { copy: Copy; account: string
           <Field label="Notes">
             <textarea name="notes" rows={3} value={draft.details.notes ?? ""} onInput={(e) => set({ details: { ...draft.details, notes: e.currentTarget.value } })} />
           </Field>
+          <PageSelect copy={copy} value={draft.details.page ?? ""} onChange={(page) => set({ details: { ...draft.details, page } })} />
         </fieldset>
 
         {theirs ? (
           <section class="theirs" data-theirs>
-            <h2 class="group-heading">The booking as it now stands</h2>
+            <h2 class="group-heading">{from ? "The item as it now stands" : "The booking as it now stands"}</h2>
             <pre>{theirs}</pre>
           </section>
         ) : null}
         <Refused message={error} />
         <Button type="submit" disabled={!canChange || saving} data-action="save-booking">
-          {held ? "Save" : "Add booking"}
+          {held ? "Save" : from?.replaces ? "Make it a booking" : "Add booking"}
         </Button>
       </form>
     </main>

@@ -9,6 +9,7 @@ import { Advice } from "./advice.tsx";
 import { forgetNameOwed, nameOwed } from "./auth.ts";
 import { forgetOpenBranches } from "./branches.ts";
 import { forgetHiddenCalendars, hiddenCalendars } from "./hidden-calendars.ts";
+import type { FirmItem } from "@itinero/itinerary";
 import { BookingForm, Bookings, BookingView } from "./bookings.tsx";
 import { Calendar } from "./calendar.tsx";
 import { ChecklistScreen, Checklists, Library, SharedTemplateScreen, TemplateScreen } from "./checklists.tsx";
@@ -124,7 +125,17 @@ function route(path: string, _search: URLSearchParams, account: string | undefin
           }
           if (screen === "bookings") {
             if (!item) return <Bookings copy={copy} account={account} />;
-            if (item === "new") return <BookingForm copy={copy} account={account} />;
+            if (item === "new") {
+              // From a firm item on the calendar, named in the address, or one not yet saved,
+              // handed over in the history (ADR-0031).
+              const named = new URLSearchParams(location.search).get("firm");
+              if (named !== null) {
+                const held = copy.calendar?.firm.find((f) => f.id === named);
+                return <BookingForm key={named} copy={copy} account={account} firm={held ? { item: held, replaces: true } : "gone"} />;
+              }
+              const handed = (history.state as { firm?: FirmItem } | null)?.firm;
+              return handed ? <BookingForm key={handed.id} copy={copy} account={account} firm={{ item: handed, replaces: false }} /> : <BookingForm copy={copy} account={account} />;
+            }
             if (action === "edit") return <BookingForm copy={copy} account={account} id={item} />;
             return <BookingView copy={copy} account={account} id={item} />;
           }

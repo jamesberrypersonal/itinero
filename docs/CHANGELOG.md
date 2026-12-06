@@ -4,6 +4,18 @@ What has been done, newest first. The live work list, `TODO.md`, numbers each pi
 owed, such as TODO-9. An entry that finishes one of those items names it, so a reader can find what
 became of its number. `documentation-system.md` sets the rules.
 
+## 2026-12-06 — TODO-59, TODO-60 and TODO-61, bookings from the calendar, and a booking's page
+
+*By:* James Berry, with Claude
+
+The booking form chooses the page a booking names, and a booking's card on the calendar shows the
+page, or says it is not available (`WEB:SCREENS-F34`). The form for a new firm item offers This is
+booked, which leads to the booking form of the matching kind, filled in with what was typed, and
+saves a booking alone (`WEB:SCREENS-F35`). A firm item already on the calendar offers Make it a
+booking, which replaces the item with a booking filled in from it, in one change the trip store
+sends with `book` (`WEB:SCREENS-F36`, `PLN-F22`, `WEB:STORE-F4`). ADR-0031 is accepted, and this
+completes Milestone Web-2.11.
+
 ## 2026-12-06 — TODO-61, a firm item made a booking, online
 
 *By:* James Berry, with Claude

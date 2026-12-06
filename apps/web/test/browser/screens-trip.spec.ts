@@ -619,7 +619,7 @@ async function dragTo(page: Page, from: ReturnType<Page["locator"]>, to: ReturnT
   await page.mouse.up();
 }
 
-type TripWindow = { itineroStore: { trip(id: string): Promise<{ calendar?: { stretches: { id: string; first: string; last: string }[]; firm: { id: string; title: string; when: unknown }[] }; pages: { pages: { id: string; parent?: string }[] } }> } };
+type TripWindow = { itineroStore: { trip(id: string): Promise<{ calendar?: { stretches: { id: string; first: string; last: string }[]; firm: { id: string; title: string; when: unknown }[] }; pages: { pages: { id: string; parent?: string }[] }; bookings: (Record<string, unknown> & { id: string; kind: string; title?: string; details: Record<string, string> })[] }> } };
 const held = (page: Page, trip: string) => page.evaluate(async (id) => (await (window as unknown as TripWindow).itineroStore.trip(id))!, trip);
 
 test("WEB:SCREENS-F3 — the calendar shows each day's countries, stretches pencilled, and firm items and bookings apart, only to a traveller granted it", async ({ browser }) => {
@@ -1133,6 +1133,177 @@ test("WEB:SCREENS-F22 — a new firm item's zone starts as the zone of the stret
   await expect(form.locator('input[name="when-date"]')).toHaveValue("2026-12-15");
   await expect(zone).toHaveValue("");
   await ana.context.close();
+});
+
+test("WEB:SCREENS-F34, BKG-F4 — the booking form chooses the page a booking names, and the calendar shows it on the booking's card", async ({ browser }) => {
+  const ana = await traveller(browser, "Ana", "computer");
+  const sam = await traveller(browser, "Sam", "phone");
+  const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
+  await send(ana.page, trip, "pages", pageChange({ op: "add", id: "natales", title: "Puerto Natales", at: { parent: "country-cl" } }));
+  await join(ana, sam, trip, "edit", "view");
+  await catchUp(ana.page);
+
+  // Ana adds a stay for both of them, naming the page Puerto Natales.
+  await screen(ana.page, `/trips/${trip}/bookings/new`, "booking-kind");
+  await ana.page.locator('[data-kind="stay"]').click();
+  const form = ana.page.locator('[data-screen="booking-form"]');
+  await form.locator('input[name="name"]').fill("Hostal Lady Florence");
+  await form.locator('input[name="check-in-date"]').fill("2026-12-09");
+  await form.locator('input[name="check-in-zone"]').fill(PUNTA_ARENAS);
+  await form.locator('input[name="check-out-date"]').fill("2026-12-12");
+  await form.locator('input[name="check-out-zone"]').fill(PUNTA_ARENAS);
+  await form.locator(`input[name="traveller"][value="${sam.account}"]`).check();
+  await expect(form.locator('select[name="page"] option').first()).toHaveText("No page");
+  await form.locator('select[name="page"]').selectOption("natales");
+  await form.locator('[data-action="save-booking"]').click();
+  await expect(ana.page.locator('[data-screen="booking"] .row', { hasText: "Puerto Natales" })).toBeVisible();
+
+  // Its card on the calendar shows the page, which opens it, and the card still opens the stay.
+  await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
+  const card = ana.page.locator('[data-date="2026-12-09"] [data-booking]');
+  await expect(card.locator("[data-booking-page]")).toHaveText("Puerto Natales");
+  await card.locator("[data-booking-page] a").click();
+  await expect(ana.page.locator('[data-screen="page"] .title')).toHaveText("Puerto Natales");
+  await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
+  await card.locator(".fixed-open").click();
+  await expect(ana.page.locator('[data-screen="booking"]')).toBeVisible();
+
+  // Sam may not see the page: his card says it is not available, without its title, and his form
+  // keeps it named.
+  await send(ana.page, trip, "grants", JSON.stringify({ op: "page", page: "natales", level: "none", traveller: sam.account }));
+  await catchUp(sam.page);
+  await screen(sam.page, `/trips/${trip}/calendar`, "calendar");
+  await chooseDay(sam.page, "2026-12-09");
+  const samCard = sam.page.locator('[data-date="2026-12-09"] [data-booking] [data-booking-page]');
+  await expect(samCard).toContainText("Page not available");
+  await expect(samCard).not.toContainText("Puerto Natales");
+  const stay = (await held(sam.page, trip)).bookings[0]!;
+  await screen(sam.page, `/trips/${trip}/bookings/${stay.id}/edit`, "booking-form");
+  await expect(sam.page.locator('select[name="page"] option:checked')).toHaveText("Not available");
+  await sam.page.locator('input[name="reference"]').fill("K7Q2ZP");
+  await sam.page.locator('[data-action="save-booking"]').click();
+  await expect(sam.page.locator('[data-screen="booking"]')).toBeVisible();
+  await catchUp(ana.page);
+  expect((await held(ana.page, trip)).bookings[0]!.details).toMatchObject({ page: "natales", reference: "K7Q2ZP" });
+  for (const t of [ana, sam]) await t.context.close();
+});
+
+test("WEB:SCREENS-F35 — a new firm item that is booked is saved as a booking alone, keeping what was typed", async ({ browser }) => {
+  const ana = await traveller(browser, "Ana", "phone");
+  const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
+  await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
+  await chooseDay(ana.page, "2026-12-09");
+  await ana.page.locator('[data-date="2026-12-09"] [data-action="add-to-day"]').click();
+  await ana.page.locator('[data-action="add-firm"]').click();
+  const firm = ana.page.locator('[data-form="firm"]');
+  await firm.locator('input[name="title"]').fill("Bus to Puerto Natales");
+  await firm.locator('input[name="when-time"]').fill("13:00");
+  await firm.locator('input[name="when-zone"]').fill(PUNTA_ARENAS);
+  await firm.locator('input[name="travel"]').check();
+  await firm.locator('select[name="by"]').selectOption("bus");
+  await firm.locator('select[name="from-country"]').selectOption("CL");
+  await firm.locator('input[name="from"]').fill("Punta Arenas");
+  await firm.locator('select[name="to-country"]').selectOption("CL");
+  await firm.locator('input[name="to"]').fill("Puerto Natales");
+  await firm.locator('input[name="booked"]').check();
+  await expect(firm.locator('[data-action="save-firm"]')).toHaveText("Continue to the booking");
+  await firm.locator('[data-action="save-firm"]').click();
+
+  // The journey's form, with what was typed, and the warning of who sees a booking.
+  const form = ana.page.locator('[data-screen="booking-form"][data-kind="journey"]');
+  await expect(form).toBeVisible();
+  await expect(ana.page.locator('[data-notice="booked"]')).toContainText("Only the travellers it is for");
+  await expect(form.locator('select[name="by"]')).toHaveValue("bus");
+  await expect(form.locator('input[name="from"]')).toHaveValue("Punta Arenas");
+  await expect(form.locator('input[name="to"]')).toHaveValue("Puerto Natales");
+  await expect(form.locator('input[name="leaves-date"]')).toHaveValue("2026-12-09");
+  await expect(form.locator('input[name="leaves-time"]')).toHaveValue("13:00");
+  await expect(form.locator('input[name="leaves-zone"]')).toHaveValue(PUNTA_ARENAS);
+
+  // A reload keeps the form as it was handed over.
+  await ana.page.reload();
+  await expect(form.locator('input[name="from"]')).toHaveValue("Punta Arenas");
+
+  await form.locator('input[name="operator"]').fill("Bus-Sur");
+  await form.locator('[data-action="save-booking"]').click();
+  await expect(ana.page.locator('[data-screen="calendar"]')).toBeVisible();
+  const copy = await held(ana.page, trip);
+  expect(copy.calendar!.firm).toEqual([]);
+  expect(copy.bookings).toHaveLength(1);
+  expect(copy.bookings[0]).toMatchObject({ kind: "journey", by: "bus", from: "Punta Arenas", to: "Puerto Natales", operator: "Bus-Sur", travellers: [ana.account] });
+  await chooseDay(ana.page, "2026-12-09");
+  await expect(ana.page.locator('[data-date="2026-12-09"] [data-booking]')).toBeVisible();
+  await expect(ana.page.locator('[data-date="2026-12-09"] [data-firm]')).toHaveCount(0);
+  await ana.context.close();
+});
+
+test("WEB:SCREENS-F36, PLN-F22 — a firm item on the calendar is made a booking, which takes its place in one change", async ({ browser }) => {
+  const ana = await traveller(browser, "Ana", "computer");
+  const sam = await traveller(browser, "Sam", "phone");
+  const kim = await traveller(browser, "Kim", "phone");
+  const trip = await createTrip(ana.page, "Patagonia", "2026-12-01", "2026-12-20", ["CL"]);
+  await join(ana, sam, trip, "edit", "view");
+  await join(ana, kim, trip, "edit", "edit");
+  await send(ana.page, trip, "pages", pageChange({ op: "add", id: "paine", title: "Torres del Paine", at: { parent: "country-cl" } }));
+  await send(ana.page, trip, "calendar", calendarChange({ op: "add-firm", item: { id: "museum", revision: 0, title: "Museo Regional", when: { kind: "part", zone: PUNTA_ARENAS, date: "2026-12-04", part: "afternoon" }, page: "paine" } as never }));
+  await send(ana.page, trip, "calendar", calendarChange({ op: "add-firm", item: { id: "tour", revision: 0, title: "Torres del Paine full day", when: exact(PUNTA_ARENAS, "2026-12-10", "07:30"), address: "Hotel Las Torres" } as never }));
+  await catchUp(ana.page);
+
+  // Ana makes the museum visit an activity: the form is filled in from it, and says what saving does.
+  await screen(ana.page, `/trips/${trip}/calendar`, "calendar");
+  await ana.page.locator('[data-firm="museum"] [data-action="edit-firm"]').click();
+  await ana.page.locator('[data-action="make-booking"]').click();
+  const form = ana.page.locator('[data-screen="booking-form"]');
+  await expect(form).toHaveAttribute("data-kind", "activity");
+  await expect(ana.page.locator('[data-notice="booked"]')).toContainText("Museo Regional leaves the calendar");
+  await expect(form.locator('select[name="kind"] option')).toHaveText(["Activity", "Stay"]);
+  await expect(form.locator('input[name="title"]')).toHaveValue("Museo Regional");
+  await expect(form.locator('select[name="starts-kind"]')).toHaveValue("part");
+  await expect(form.locator('select[name="page"]')).toHaveValue("paine");
+  await expect(form.locator('input[name="traveller"]:checked')).toHaveCount(1);
+  await form.locator('[data-action="save-booking"]').click();
+  await expect(ana.page.locator('[data-screen="calendar"]')).toBeVisible();
+  await expect(ana.page.locator('[data-date="2026-12-04"] [data-booking]')).toContainText("Museo Regional");
+  await expect(ana.page.locator('[data-firm="museum"]')).toHaveCount(0);
+
+  // A booking naming a traveller removed while the form was open is refused, with the reason, and
+  // the item stays.
+  await ana.page.locator('[data-firm="tour"] [data-action="edit-firm"]').click();
+  await ana.page.locator('[data-action="make-booking"]').click();
+  await form.locator(`input[name="traveller"][value="${kim.account}"]`).check();
+  await ana.page.evaluate(({ trip, kim }) => (window as unknown as { itineroStore: { remove(t: string, a: string): Promise<unknown> } }).itineroStore.remove(trip, kim), { trip, kim: kim.account });
+  await form.locator('[data-action="save-booking"]').click();
+  await expect(form.locator(".refused")).toContainText("only travellers on the trip");
+  expect((await held(ana.page, trip)).calendar!.firm.map((f) => f.id)).toEqual(["tour"]);
+
+  // Saved from an older version of the item: the item as it now stands is shown, and the next save
+  // goes through.
+  await ana.page.goto(at(`/trips/${trip}/bookings/new?firm=tour`));
+  await expect(form.locator('input[name="title"]')).toHaveValue("Torres del Paine full day");
+  await send(ana.page, trip, "calendar", calendarChange({ op: "change-firm", base: 1, item: { id: "tour", revision: 1, title: "Torres del Paine, the W", when: exact(PUNTA_ARENAS, "2026-12-10", "07:30") } as never }));
+  await form.locator('[data-action="save-booking"]').click();
+  await expect(form.locator("[data-theirs]")).toContainText("Torres del Paine, the W");
+  await form.locator('input[name="title"]').fill("Torres del Paine, the W");
+  await form.locator('[data-action="save-booking"]').click();
+  await expect(ana.page.locator('[data-screen="calendar"]')).toBeVisible();
+  const copy = await held(ana.page, trip);
+  expect(copy.calendar!.firm).toEqual([]);
+  expect(copy.bookings.map((b) => (b.kind === "activity" ? b.title : b.kind)).sort()).toEqual(["Museo Regional", "Torres del Paine, the W"]);
+
+  // Sam, who may only view the calendar, is offered no way, and a form he reaches is refused.
+  await send(ana.page, trip, "calendar", calendarChange({ op: "add-firm", item: { id: "boat", revision: 0, title: "Boat to Grey Glacier", when: { kind: "day", date: "2026-12-11" } } as never }));
+  await catchUp(sam.page);
+  await screen(sam.page, `/trips/${trip}/calendar`, "calendar");
+  await chooseDay(sam.page, "2026-12-11");
+  await expect(sam.page.locator('[data-firm="boat"]')).toBeVisible();
+  await expect(sam.page.locator('[data-action="edit-firm"], [data-action="make-booking"]')).toHaveCount(0);
+  await screen(sam.page, `/trips/${trip}/bookings/new?firm=boat`, "booking-form");
+  await sam.page.locator('input[name="starts-zone"]').fill(PUNTA_ARENAS);
+  await sam.page.locator('[data-action="save-booking"]').click();
+  await expect(sam.page.locator('[data-screen="booking-form"] .refused')).toBeVisible();
+  await catchUp(sam.page);
+  expect((await held(sam.page, trip)).calendar!.firm.map((f) => f.id)).toEqual(["boat"]);
+  for (const t of [ana, sam, kim]) await t.context.close();
 });
 
 /** The contrast of two colours as the browser computes them, from 1 to 21 (WCAG 2.2). */

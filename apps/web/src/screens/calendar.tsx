@@ -15,7 +15,7 @@ import { allows } from "./access.ts";
 import type { Copy } from "../store/index.ts";
 import { calendarDays, calendarMonths, countryColours, countryTint, openingDay, type CalendarDay, type CalendarMonth, type Fixed } from "./calendar-days.ts";
 import { localToday } from "./day.ts";
-import { Link } from "./router.tsx";
+import { go, Link } from "./router.tsx";
 import { useCanChange, useNow, useStyle, useWide } from "./state.ts";
 import { checkTime, knownZone, type TimePart, type TimeProblem } from "./time-draft.ts";
 import { draftOf, emptyTime, timeOf, TimeField, TownField, type TimeDraft } from "./time-field.tsx";
@@ -411,10 +411,20 @@ function FixedCard({ copy, fixed, style, edit, onFirm }: { copy: Copy; fixed: Fi
     const booking = fixed.booking;
     const { starts } = bookingExtent(booking);
     return (
-      <Link class="fixed fixed-booking" href={tripPath(copy.id, `/bookings/${encodeURIComponent(booking.id)}`)} data-booking={booking.id}>
-        <span class="fixed-title">{bookingLabel(booking)}</span>
-        <span class="fixed-when">{format(starts, style)}</span>
-      </Link>
+      <div class="fixed fixed-booking" data-booking={booking.id}>
+        <Link class="fixed-open" href={tripPath(copy.id, `/bookings/${encodeURIComponent(booking.id)}`)}>
+          <span class="fixed-title">{bookingLabel(booking)}</span>
+          <span class="fixed-when">{format(starts, style)}</span>
+        </Link>
+        {booking.details.page ? (
+          // The page a booking names, as a firm item's is shown (TODO-59, ACC-F8).
+          <span class="fixed-page" data-booking-page>
+            <PageLink copy={copy} page={booking.details.page}>
+              {copy.pages.pages.find((p) => p.id === booking.details.page)?.title ?? copy.graveyard.find((entry) => entry.id === booking.details.page)?.title ?? ""}
+            </PageLink>
+          </span>
+        ) : null}
+      </div>
     );
   }
   const item = fixed.item;
@@ -497,12 +507,17 @@ function CountrySelect({ label, value, onChange, name, error }: { label: string;
   );
 }
 
-function PageSelect({ copy, value, onChange }: { copy: Copy; value: string; onChange: (page: string) => void }) {
-  const pages = [...forPhone(copy.pages).pages].sort((a, b) => a.title.localeCompare(b.title));
+/**
+ * The page a stretch, a firm item or a booking names, No page first. A page named that the traveller
+ * cannot open is kept, as Not available, so that saving leaves it named (ACC-F8).
+ */
+export function PageSelect({ copy, value, onChange }: { copy: Copy; value: string; onChange: (page: string) => void }) {
+  const pages = [...forPhone(copy.pages).pages].filter((p) => state(copy.pages, p.id) === "tree").sort((a, b) => a.title.localeCompare(b.title));
   return (
     <Field label="Page">
       <select name="page" value={value} onChange={(e) => onChange(e.currentTarget.value)}>
         <option value="">No page</option>
+        {value && !pages.some((p) => p.id === value) ? <option value={value}>Not available</option> : null}
         {pages.map((p) => (
           <option key={p.id} value={p.id}>
             {p.title}
@@ -680,6 +695,7 @@ function FirmForm({ copy, item, date, close }: { copy: Copy; item: FirmItem | un
   const [errors, setErrors] = useState<FirmErrors>({});
   const [tries, setTries] = useState(0);
   const [asking, setAsking] = useState(false);
+  const [booked, setBooked] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const id = useRef(item?.id ?? `f-${crypto.randomUUID().slice(0, 12)}`);
   const set = (patch: Partial<FirmDraft>) => {
@@ -755,6 +771,9 @@ function FirmForm({ copy, item, date, close }: { copy: Copy; item: FirmItem | un
       ...(draft.page ? { page: draft.page } : {}),
       ...(draft.address.trim() ? { address: draft.address.trim() } : {}),
     };
+    // A new item that is booked is saved as a booking alone, in the booking form, which keeps what
+    // was typed (ADR-0031).
+    if (booked) return go(tripPath(copy.id, "/bookings/new"), false, { firm: made });
     const result = await store.send(copy.id, "calendar", changeToText(item ? { op: "change-firm", item: made, base } : { op: "add-firm", item: made }));
     if (result.ok) return close();
     if (result.refusal.code === "stale") {
@@ -835,6 +854,15 @@ function FirmForm({ copy, item, date, close }: { copy: Copy; item: FirmItem | un
           <input name="address" value={draft.address} maxLength={200} autocomplete="off" onInput={(e) => set({ address: e.currentTarget.value.replace(/[\r\n]+/g, " ") })} />
         </Field>
         <PageSelect copy={copy} value={draft.page} onChange={(page) => set({ page })} />
+        {item ? null : (
+          <>
+            <label class="check">
+              <input type="checkbox" name="booked" checked={booked} onChange={(e) => setBooked(e.currentTarget.checked)} />
+              This is booked
+            </label>
+            {booked ? <p class="field-hint" data-notice="booked">It is saved as a booking, in the next form, with what you typed here.</p> : null}
+          </>
+        )}
         {theirs ? (
           <section class="theirs" data-theirs>
             <h2 class="group-heading">The item as it now stands</h2>
@@ -843,8 +871,13 @@ function FirmForm({ copy, item, date, close }: { copy: Copy; item: FirmItem | un
         ) : null}
         <Refused message={error} />
         <Button type="submit" data-action="save-firm">
-          {item ? "Save" : "Add it"}
+          {item ? "Save" : booked ? "Continue to the booking" : "Add it"}
         </Button>
+        {item ? (
+          <Button kind="plain" onClick={() => go(tripPath(copy.id, `/bookings/new?firm=${encodeURIComponent(item.id)}`))} data-action="make-booking">
+            Make it a booking
+          </Button>
+        ) : null}
         {item ? (
           <Button kind="plain" class="danger-text" onClick={() => setAsking(true)} data-action="remove-firm">
             Remove the item

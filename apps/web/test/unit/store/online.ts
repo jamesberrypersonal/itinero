@@ -235,6 +235,11 @@ export class Online {
       if (result.ok) this.tell(trip, result.value.sequence);
       return reply(result);
     }
+    if (rest === "book" && method === "POST") {
+      const result = hosted.core.book(who, String(body["item"]), body["base"] as number, String(body["booking"]));
+      if (result.ok) this.tell(trip, result.value.sequence);
+      return reply(result);
+    }
     const buried = /^buried\/(.+)$/.exec(rest);
     if (buried) return reply(hosted.core.buried(who, decodeURIComponent(buried[1]!)), (page) => ({ page }));
     if (rest === "members" && method === "GET") {

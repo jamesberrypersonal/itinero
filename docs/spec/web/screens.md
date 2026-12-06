@@ -57,6 +57,7 @@ Each screen has an address in the web app, so a traveller can return to it, and 
 | `/trips/{trip}` | The trip's home page (§4.3) |
 | `/trips/{trip}/calendar` | The calendar, for a traveller granted it (§4.4) |
 | `/trips/{trip}/bookings` and `/trips/{trip}/bookings/{booking}` | The bookings page, and one booking (§4.5) |
+| `/trips/{trip}/bookings/new` | Adding a booking, or, with `?firm={item}`, making a firm item on the calendar a booking (§4.5) |
 | `/trips/{trip}/pages` and `/trips/{trip}/pages/{page}` | The tree of pages, and one page (§4.6) |
 | `/trips/{trip}/search` | Searching the pages (§4.6) |
 | `/trips/{trip}/graveyard` | The deleted pages the traveller could see (§4.6) |
@@ -331,6 +332,25 @@ The link searches for the address as written, put in the address of the link wit
 The address is sent to the maps app only when the traveller taps it (ADR-0025, a firm item may hold
 an address). With no connection the card still shows the address, and a long press selects it.
 
+A booking's card opens the booking, and shows beneath it the page the booking names, as a link
+drawn as a stretch's or a firm item's is: Page deleted for a page in the graveyard, and Page not
+available, with no title, for a page the traveller may not see (`WEB:SCREENS-F34`, `ACC-F8`). The
+choice of a page, in the forms of a stretch, a firm item and a booking, lists the pages of the
+copy's tree, by title, with No page first. A page the item names that the list does not hold is
+kept, as the choice Not available, so that saving leaves it named.
+
+A firm item becomes a booking from its form, in either of two ways (ADR-0031, a firm item that is
+booked becomes a booking):
+
+- **A new item.** The form for a new firm item has a box, This is booked. Where it is ticked, Add it
+  reads Continue to the booking, and the form is checked as for any firm item. It then sends
+  nothing, and opens `/trips/{trip}/bookings/new` with the item it would have added kept in the
+  browser's history, as the address's state, so that a reload keeps it (`WEB:SCREENS-F35`).
+- **An item on the calendar.** The form of a firm item being changed has a button, Make it a
+  booking, which opens `/trips/{trip}/bookings/new?firm=` and the item's identifier
+  (`WEB:SCREENS-F36`). The form is offered only to a traveller who may change the calendar, as every
+  form of the calendar is.
+
 ### 4.5 The bookings
 
 *Invoked from:* the bookings in a trip's bar, and a booking on the home page or the calendar.
@@ -376,6 +396,35 @@ and Safari's dates and times start at the left of their field rather than its mi
 an `add`, or a `change` with the revision the screen was opened from, as the bookings'
 `changeToText` writes it. A `stale` refusal shows the booking as it now stands, from
 `details.booking`, beside the traveller's own, to start again from (`BKG-F5`).
+
+The form's details end with the page the booking names, chosen as §4.4 gives, and sent as the
+booking's `page` (`WEB:SCREENS-F34`, `BKG-F4`).
+
+*A booking from a firm item.* The form opens filled in from a firm item where its address names one
+with `?firm=`, or the history's state holds one (§4.4). The item named by the address is read from
+the copy's calendar as the form opens. Where the calendar no longer holds it, the form shows Item
+not available instead. The form opens on the kind the item matches, and holds the item's details
+that kind has a field for. It names only the traveller making it (`WEB:SCREENS-F35`,
+`WEB:SCREENS-F36`):
+
+| The item | Opens as | Filled in |
+|---|---|---|
+| Travel by plane | A flight, of one leg | Each end's town, or its country where it names none, beside the empty airport code, and its times, as exact times |
+| Travel by train, bus, ferry or car | A journey | How it goes, each end's town or country, and its times |
+| Anything else | An activity, which a choice, Book it as, changes to a stay | For an activity, its title, its address as where it is, and its time. For a stay, its title as the name, its address, and its time as the check-in |
+
+Every kind also takes the item's page. A time held to a day becomes On the date, on that date. A
+flight takes an exact time where the item gave one at or about a time, and otherwise only its date,
+for the traveller to complete. A time that holds no zone, such as a day's, takes the zone of the
+stretches the item's day falls in, found as for a new firm item. Above the form, a line says that
+only the travellers the booking is for, and the trip's admins, will see it, and, for an item on the
+calendar, that the item leaves the calendar.
+
+Saving a booking from a new item sends an `add`. Saving one from an item on the calendar sends the
+trip store's `book`, with the item's identifier, the revision it was read at, and the booking in the
+bookings' `bookingToText` form. Either returns to the calendar once accepted. A `stale` refusal of
+`book` shows the item as it now stands, from `details.item`, and the next save sends the revision it
+gives. Any other refusal is shown below the form, and the item stays on the calendar.
 
 ### 4.6 The pages
 
@@ -721,6 +770,10 @@ and the packages of the trip's parts, which `spec/web/shell.md` §5 lists.
 | [WEB:SCREENS-F2](../../requirements/web/screens.md#^web-screens-f2) | The home page, in §4.3, and the map of §5.1. |
 | [WEB:SCREENS-F3](../../requirements/web/screens.md#^web-screens-f3) | The calendar, in §4.4. |
 | [WEB:SCREENS-F4](../../requirements/web/screens.md#^web-screens-f4) | The bookings page, a booking's screen and its forms, in §4.5. |
+| [WEB:SCREENS-F34](../../requirements/web/screens.md#^web-screens-f34) | The choice of a page in the booking form, and the page on a booking's card (§4.4, §4.5). |
+| [WEB:SCREENS-F35](../../requirements/web/screens.md#^web-screens-f35) | This is booked, in the form for a new firm item, and the booking form filled in from it (§4.4, §4.5). |
+| [WEB:SCREENS-F36](../../requirements/web/screens.md#^web-screens-f36) | Make it a booking, in a firm item's form, the booking form filled in from it, and `book` sent on saving (§4.4, §4.5). |
+| [PLN-F22](../../requirements/planner/planner.md#^pln-f22) | Offering a firm item to be made a booking, and showing the booking in its place (§4.4, §4.5). Replacing it in one change is `planner/trip-host`. |
 | [WEB:SCREENS-F5](../../requirements/web/screens.md#^web-screens-f5) | The pages, search and graveyard, in §4.6. |
 | [WEB:SCREENS-F6](../../requirements/web/screens.md#^web-screens-f6) | The members screen, in §4.7, with each member's access from an admin's copy, and asking before a move, in §4.6. |
 | [WEB:SCREENS-F7](../../requirements/web/screens.md#^web-screens-f7) | The style of §4.8, used for every time (§4). |
