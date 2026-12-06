@@ -249,6 +249,7 @@ test("ACC-F5 — a traveller sees a trip's calendar only once an admin grants it
   await expect(ana.page.locator('[data-choice="calendar"] [data-value="edit"]')).toHaveAttribute("aria-checked", "true");
   await catchUp(sam.page);
   await screen(sam.page, `/trips/${trip}/calendar`, "calendar");
+  await chooseDay(sam.page, "2026-12-02");
   await expect(sam.page.locator('[data-action="edit-stretch"]').first()).toBeVisible();
   expect((await attempt(sam.page, trip, "calendar", move)).ok).toBe(true);
 
