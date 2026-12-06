@@ -238,3 +238,13 @@ roadmap.
   requirements to the planner and to `planner/trip-host`, and give how in the trip host's
   specification. Do TODO-61.
 - Apply the change in the trip host, and prove its requirements in the online side's suite.
+
+#### Milestone Planner-3.7 — Claude's tools for a trip
+
+**Waits on:** Milestone Access-2.1
+
+- Register a component for Itinero's MCP server, and give it its requirements and specification: a
+  tool for each read and change of the pages, the calendar and the bookings that a connection makes,
+  checked as the traveller's own (ADR-0032). Do TODO-63.
+- Serve it from the Worker at `/mcp`, with the MCP TypeScript SDK, and prove its requirements in the
+  online side's suite, through a connection made as Milestone Access-2.1 makes one.

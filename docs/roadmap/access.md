@@ -75,10 +75,21 @@ app's roadmap.
 
 ### Phase 2 — Before a first trip
 
-#### Milestone Access-2.1 — A traveller's insurance
+#### Milestone Access-2.1 — Connecting Claude
+
+- Make Itinero an OAuth authorisation server, with Cloudflare's OAuth provider for Workers, so that
+  Claude Code signs in as a traveller who approves it (ADR-0032, Claude reaches a trip through
+  Itinero's own MCP server, signed in with OAuth). Register a component for connections, and give it
+  its requirements and specification. Do TODO-62.
+- Build it in the Worker, keep its clients and tokens in Workers KV, and let a traveller list and end
+  their connections. Prove its requirements in the online side's suite.
+
+#### Milestone Access-2.2 — A traveller's insurance
 
 - Decide which fields of a traveller's insurance their account holds, and that every member of
   their trips sees them. Add the requirements to the access system, its components and the web app.
   Do TODO-54.
 - Build the fields in `access/accounts`, and give them with each member's name in
   `GET /api/trips/{trip}/members`. Prove their requirements in the online side's suite.
+- This work moved here from Milestone Access-2.1 on 2026-12-06, so that connecting Claude need not
+  wait on it.

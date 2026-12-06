@@ -56,6 +56,7 @@ keeps:
 | [0029](0029-a-traveller-can-share-a-template.md) | A traveller can share a template with the travellers on their trips | planner, access, web/screens | Superseded by ADR-0030 |
 | [0030](0030-a-trips-creator-sets-the-text-its-pages-start-with.md) | A trip's creator sets the text its pages start with | planner, access, web | Accepted |
 | [0031](0031-a-booked-firm-item-becomes-a-booking.md) | A firm item that is booked becomes a booking | planner, bookings, web/screens | Proposed until TODO-60 and TODO-61 are done |
+| [0032](0032-claude-reaches-a-trip-through-an-mcp-server.md) | Claude reaches a trip through Itinero's own MCP server, signed in with OAuth | access, planner, web | Proposed until TODO-62 and TODO-63 are done |
 
 ## By subject
 
@@ -89,6 +90,7 @@ keeps:
 | [0029](0029-a-traveller-can-share-a-template.md) | A traveller can share a template with the travellers on their trips | Superseded by ADR-0030 |
 | [0030](0030-a-trips-creator-sets-the-text-its-pages-start-with.md) | A trip's creator sets the text its pages start with | Accepted |
 | [0031](0031-a-booked-firm-item-becomes-a-booking.md) | A firm item that is booked becomes a booking | Proposed until TODO-60 and TODO-61 are done |
+| [0032](0032-claude-reaches-a-trip-through-an-mcp-server.md) | Claude reaches a trip through Itinero's own MCP server, signed in with OAuth | Proposed until TODO-62 and TODO-63 are done |
 
 ### access
 
@@ -101,6 +103,7 @@ keeps:
 | [0024](0024-checklists-are-each-travellers-own.md) | A traveller's checklists are their own, and start from templates kept outside any trip | Superseded by ADR-0029 |
 | [0029](0029-a-traveller-can-share-a-template.md) | A traveller can share a template with the travellers on their trips | Superseded by ADR-0030 |
 | [0030](0030-a-trips-creator-sets-the-text-its-pages-start-with.md) | A trip's creator sets the text its pages start with | Accepted |
+| [0032](0032-claude-reaches-a-trip-through-an-mcp-server.md) | Claude reaches a trip through Itinero's own MCP server, signed in with OAuth | Proposed until TODO-62 and TODO-63 are done |
 
 ### web
 
@@ -114,6 +117,7 @@ keeps:
 | [0019](0019-a-place-time-zone-comes-from-a-list.md) | A place's time zone is filled in from a list of places, kept on the phone one country at a time | Accepted |
 | [0025](0025-a-firm-item-may-hold-an-address.md) | A firm item may hold an address, kept as written, and takes its time zone from the stretch | Accepted |
 | [0030](0030-a-trips-creator-sets-the-text-its-pages-start-with.md) | A trip's creator sets the text its pages start with | Accepted |
+| [0032](0032-claude-reaches-a-trip-through-an-mcp-server.md) | Claude reaches a trip through Itinero's own MCP server, signed in with OAuth | Proposed until TODO-62 and TODO-63 are done |
 
 ### bookings
 

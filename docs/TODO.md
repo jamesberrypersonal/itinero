@@ -3,7 +3,7 @@
 What needs active work, and what waits on a decision. `documentation-system.md` gives the list's
 rules. When an item is done, it leaves this list for `CHANGELOG.md` in the commit that finishes it.
 
-*Next free:* TODO-62
+*Next free:* TODO-66
 
 ## Tags
 
@@ -537,7 +537,7 @@ insurer, their policy number, the insurer's emergency line and the dates the cov
 with the account, as its name is, and show them to every member of each trip the traveller is on,
 whatever their grants and with no connection, deciding it in a decision record scoped `access`.
 
-*Releases:* Milestone Access-2.1 and Milestone Web-2.12.
+*Releases:* Milestone Access-2.2 and Milestone Web-2.13.
 
 ### TODO-59 — Let a traveller choose the page a booking names
 
@@ -599,3 +599,83 @@ or refuses whole (ADR-0031, a firm item that is booked becomes a booking). Add t
 the planner and `planner/trip-host`, and give how in its specification.
 
 *Releases:* Milestone Planner-3.6 and Milestone Web-2.11.
+
+### TODO-62 — Let a traveller connect Claude to their account, and see and end each connection
+
+*Tags:* access, access/accounts, web/screens
+*Written:* 2026-12-06
+
+*Problem:* A traveller cannot give Claude Code access to their trips without Claude driving the web
+app in a browser, signed in as them.
+
+*Reason:* The online side knows a traveller only by the session the web app's sign-in sets as a
+cookie (`spec/access/accounts.md` §4.3), and answers only the versions of the web app it still
+answers (§4.7). Nothing signs in a client outside the web app.
+
+*Proposal:* Make Itinero an OAuth authorisation server with Cloudflare's OAuth provider for Workers,
+so that Claude registers, opens a screen of the web app where the traveller signs in with Google and
+approves it, and keeps its token (ADR-0032, Claude reaches a trip through Itinero's own MCP server,
+signed in with OAuth). Register a component of the access system for connections, with its
+requirements and specification. List each connection in the settings, with when it was made and
+last used, and let the traveller disconnect it.
+
+*Releases:* Milestone Access-2.1 and Milestone Web-2.12.
+
+### TODO-63 — Give Claude tools to read and change a trip's pages, calendar and bookings
+
+*Tags:* planner, planner/trip-host, bookings
+*Written:* 2026-12-06
+
+*Problem:* Claude researching a trip for a traveller cannot read the trip or write up what it finds,
+except through the web app's screens.
+
+*Reason:* The trip host takes changes only through requests the web app makes, which change as the
+web app needs them to (`spec/planner/trip-host.md` §3.2), and no stable contract is offered to a
+client outside it.
+
+*Proposal:* Serve an MCP server from the Worker, at `/mcp`, with the MCP TypeScript SDK. Its tools
+list the traveller's trips, read and change the pages, move them and delete them, and read and add
+to the calendar and the bookings, each as a change the trip host checks against the traveller's
+grants (ADR-0032). Register a component of the planner for it, with its requirements and
+specification, and keep its tools stable once released.
+
+*Releases:* Milestone Planner-3.7 and Milestone Web-2.12.
+
+### TODO-64 — Let a traveller connect Claude on the web and on the phone
+
+*Tags:* access, planner, web/screens
+*Written:* 2026-12-06
+*Blocked:* TODO-62
+*Blocked:* TODO-63
+
+*Problem:* A traveller researching with Claude on the web or on their phone cannot reach their trips
+from there.
+
+*Reason:* The first connections are for Claude Code, which the travellers asking for them use. Claude
+on the web and on the phone adds a server as a connector, and has not been tried against Itinero's.
+
+*Proposal:* Add Itinero's MCP server as a connector in Claude on the web and on the phone, and fix
+what keeps it from signing in or using the tools. Then add the steps for the web and the phone to
+the page of instructions for using Itinero with Claude (ADR-0032).
+
+*Releases:* Nothing is planned for it yet.
+
+### TODO-65 — Give the site a page of instructions for using Itinero with Claude
+
+*Tags:* web/screens
+*Written:* 2026-12-06
+
+*Problem:* A traveller who wants to research a trip with Claude has nowhere in Itinero to learn how
+to connect it, what it may do, or how to stop it.
+
+*Reason:* Connecting Claude is new (ADR-0032, Claude reaches a trip through Itinero's own MCP
+server, signed in with OAuth), and nothing in the web app explains it. The one screen of written
+guidance is the travel advice, which is about the trip itself (`spec/web/screens.md` §4.12).
+
+*Proposal:* Add a page to the web app, written in Markdown as the travel advice is, and readable
+without signing in. It gives the command that adds Itinero to Claude Code, the approval that
+follows, what Claude may read and change in a trip, how to ask it to research and write up pages,
+how to disconnect it, and a caution that text Claude reads can carry instructions meant for it. Link
+it from the settings and from the screen that approves a connection.
+
+*Releases:* Milestone Web-2.12.

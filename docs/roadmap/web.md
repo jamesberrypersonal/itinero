@@ -306,13 +306,24 @@ Each part of a system is named by its address, the system and the part's own nam
 - Give a firm item's form Make it a booking, which replaces the item with a booking filled in from
   it, in one change. Do TODO-61.
 
-#### Milestone Web-2.12 — A traveller's insurance
+#### Milestone Web-2.12 — Connecting Claude
 
-**Waits on:** Milestone Access-2.1
+**Waits on:** Milestone Access-2.1, Milestone Planner-3.7
+
+- Give the web app the screen where a traveller signs in and approves a connection, and list their
+  connections in the settings, each with a button to disconnect it. Do TODO-62.
+- Prove in the browser tests that a client signing in as Claude Code does reaches the tools.
+  Do TODO-63.
+- Give the site a page of instructions for using Itinero with Claude, linked from the settings and
+  the screen that approves a connection. Do TODO-65.
+
+#### Milestone Web-2.13 — A traveller's insurance
+
+**Waits on:** Milestone Access-2.2
 
 - Keep each member's insurance in the trip's copy on the device, and show it on the members screen,
   with a form in the settings for the traveller's own. Prove its requirements in the three engines.
 - This work moved here from Milestone Web-2.7 on 2026-11-30, so that the calendar and the templates
-  need not wait on Milestone Access-2.1. It moved from Milestone Web-2.10 to Milestone Web-2.11 on 2026-12-02,
-  so that a trip's templates for its pages need not wait on it either, and to Milestone Web-2.12 on
-  2026-12-06, so that bookings from the calendar need not wait on it.
+  need not wait on the access system's insurance. It moved to Milestone Web-2.11 on 2026-12-02, so
+  that a trip's templates for its pages need not wait on it either, and to Milestone Web-2.13 on
+  2026-12-06, so that bookings from the calendar and connecting Claude need not wait on it.
