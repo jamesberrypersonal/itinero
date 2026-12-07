@@ -16,6 +16,7 @@ export default defineConfig({
           NONCE_KEY: "dGhpcy1pcy1hLXRlc3Qta2V5LW9mLTMyLWJ5dGVzLiE",
           RESEND_API_KEY: "re_test",
           INVITATIONS_FROM: "Itinero <invitations@itinero.test>",
+          ITINERO_ORIGIN: "https://itinero.test",
           TEST_MIGRATIONS: await readD1Migrations("./migrations"),
         },
       },

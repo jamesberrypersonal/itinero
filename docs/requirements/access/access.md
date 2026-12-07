@@ -308,6 +308,26 @@ No grant an admin makes changes this. ^acc-f14
 > **Does an admin decide who sees a shared template?** No. Its traveller shares it with every
 > member of their trips, and no grant hides it (ADR-0030).
 
+### ACC-F15 — A traveller connects an assistant to their account, and sees and ends each connection
+
+A traveller connects an assistant, a program that acts for them outside Itinero's own app, to their
+account, by approving it while signed in. The assistant then reads and changes what the traveller
+may, and nothing more. The traveller sees each of their connections, and ends any of them at any
+time. ^acc-f15
+
+- **Verification:** on a running system, with Claude Code on a traveller's computer,
+    - add Itinero to Claude Code, approve the connection in the browser, and confirm Claude Code is
+      connected
+    - confirm the settings show the connection, with when it was made and last used
+    - end the connection in the settings, and confirm Claude Code's next request is refused
+
+> **What does this buy?** A traveller has Claude research a trip and write it up as the trip's
+> pages, in a fraction of the time it takes Claude to drive the app's screens (ADR-0032, Claude
+> reaches a trip through Itinero's own MCP server, signed in with OAuth).
+
+> **Can a connection do more than its traveller?** No. It acts as its traveller, so each grant
+> on a trip holds for it as it holds for them (`ACC-NFR1`).
+
 ---
 
 ## Non-functional requirements

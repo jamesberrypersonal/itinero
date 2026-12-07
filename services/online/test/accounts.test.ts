@@ -6,9 +6,8 @@ import { describe, expect, test } from "vitest";
 import { account, makeNonce, NONCE_LIFE, SESSION_LIFE, whoSent } from "../src/accounts.ts";
 import { digest } from "../src/bytes.ts";
 import worker from "../src/index.ts";
-import { answer } from "../src/answer.ts";
 import { google, idToken, keyFetches, stranger, type Person } from "./google.ts";
-import { api, expectRefused, json, nonce, rows, sessionSet, signIn } from "./helpers.ts";
+import { api, expectRefused, json, nonce, rows, send, sessionSet, signIn } from "./helpers.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 let people = 0;
@@ -287,17 +286,17 @@ describe("The refusals of §3.2", () => {
     for (const version of [undefined, "0", "1", "one"]) {
       const headers: Record<string, string> = version === undefined ? {} : { "Itinero-Api": version };
       const request = new Request("https://itinero.test/api/auth/nonce", { method: "POST", headers });
-      await expectRefused(await answer(request), 426, "update-first");
+      await expectRefused(await send(request), 426, "update-first");
     }
   });
 
   test("update-first is given before a session is looked for, and the request that opens a WebSocket is not refused for carrying no number", async () => {
     const before = await rows("sessions");
     const stale = new Request("https://itinero.test/api/auth/name", { method: "PUT", headers: { Cookie: "itinero_session=x", "Itinero-Api": "0" }, body: "{}" });
-    await expectRefused(await answer(stale), 426, "update-first");
+    await expectRefused(await send(stale), 426, "update-first");
     expect(await rows("sessions")).toBe(before);
     const socket = new Request("https://itinero.test/api/auth/nonce", { method: "POST", headers: { Upgrade: "websocket" } });
-    expect((await answer(socket)).status).toBe(200);
+    expect((await send(socket)).status).toBe(200);
   });
 });
 

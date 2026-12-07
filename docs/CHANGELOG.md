@@ -4,6 +4,22 @@ What has been done, newest first. The live work list, `TODO.md`, numbers each pi
 owed, such as TODO-9. An entry that finishes one of those items names it, so a reader can find what
 became of its number. `documentation-system.md` sets the rules.
 
+## 2026-12-07 — TODO-62, connecting an assistant, online
+
+*By:* James Berry, with Claude
+
+Itinero is an OAuth authorisation server, with Cloudflare's OAuth provider for Workers, pinned to
+1.4.0, and its MCP server at `/mcp` the one resource it issues tokens for (ADR-0032). A new
+component, `access/connections`, has its requirements and specification. An assistant such as
+Claude Code registers, and connects once a signed-in traveller approves it, through the requests the
+web app's screen at `/connect` makes (`ACC:CONNECTIONS-F1`, `ACC-F15`). Each request with its token
+is made by its traveller's account (`ACC:CONNECTIONS-F2`). A traveller lists their connections, with
+when each was made and last used, and ends any of them (`ACC:CONNECTIONS-F3`,
+`ACC:CONNECTIONS-F4`). A connection unused for 30 days ends by itself (`ACC:CONNECTIONS-F5`). The
+provider keeps its clients, grants and tokens in Workers KV, and the last use of each connection is
+kept in D1. This completes Milestone Access-2.1. The rest of TODO-62, the screen and the list in the
+settings, follows in Milestone Web-2.12.
+
 ## 2026-12-06 — TODO-59, TODO-60 and TODO-61, bookings from the calendar, and a booking's page
 
 *By:* James Berry, with Claude

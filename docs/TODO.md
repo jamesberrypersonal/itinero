@@ -11,6 +11,7 @@ rules. When an item is done, it leaves this list for `CHANGELOG.md` in the commi
 |---|---|
 | access | Accounts, invitations and permissions |
 | access/accounts | Travellers' accounts, and signing in with a Google account |
+| access/connections | The assistants, such as Claude, a traveller connects to their account, signing each in, and ending each connection |
 | access/membership | Who is on each trip: its admins, the invitations that bring travellers in, and removing them |
 | access/permissions | What each traveller may see and change of a trip's pages, calendar and bookings |
 | bookings | A trip's bookings, such as flights, stays and tours, each for the travellers it names, and the page that lists them |
@@ -539,26 +540,25 @@ whatever their grants and with no connection, deciding it in a decision record s
 
 *Releases:* Milestone Access-2.2 and Milestone Web-2.13.
 
-### TODO-62 — Let a traveller connect Claude to their account, and see and end each connection
+### TODO-62 — Let a traveller approve a connection to Claude, and see and end each one, in the web app
 
-*Tags:* access, access/accounts, web/screens
+*Tags:* access, web/screens
 *Written:* 2026-12-06
+*Started:* 2026-12-07
 
-*Problem:* A traveller cannot give Claude Code access to their trips without Claude driving the web
-app in a browser, signed in as them.
+*Problem:* A traveller cannot approve a connection to Claude Code, or see and end their connections,
+in the web app.
 
-*Reason:* The online side knows a traveller only by the session the web app's sign-in sets as a
-cookie (`spec/access/accounts.md` §4.3), and answers only the versions of the web app it still
-answers (§4.7). Nothing signs in a client outside the web app.
+*Reason:* The online side signs in an assistant once a traveller approves it, and lists and ends a
+traveller's connections (`spec/access/connections.md` §3.2), but the web app has no screen at
+`/connect` to approve one, and no list in the settings.
 
-*Proposal:* Make Itinero an OAuth authorisation server with Cloudflare's OAuth provider for Workers,
-so that Claude registers, opens a screen of the web app where the traveller signs in with Google and
-approves it, and keeps its token (ADR-0032, Claude reaches a trip through Itinero's own MCP server,
-signed in with OAuth). Register a component of the access system for connections, with its
-requirements and specification. List each connection in the settings, with when it was made and
-last used, and let the traveller disconnect it.
+*Proposal:* Give the web app the screen at `/connect`, where the traveller signs in with Google,
+sees the assistant's name and where its access goes, and approves or refuses it (ADR-0032, Claude
+reaches a trip through Itinero's own MCP server, signed in with OAuth). List each connection in the
+settings, with when it was made and last used, and let the traveller disconnect it.
 
-*Releases:* Milestone Access-2.1 and Milestone Web-2.12.
+*Releases:* Milestone Web-2.12.
 
 ### TODO-63 — Give Claude tools to read and change a trip's pages, calendar and bookings
 

@@ -1,6 +1,6 @@
 // Shared by the online side's tests: requests to the Worker, and signing in through the stand-in.
 
-import { env } from "cloudflare:test";
+import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { expect } from "vitest";
 import { answer } from "../src/answer.ts";
 import { idToken, type Person, type TokenOptions } from "./google.ts";
@@ -19,7 +19,15 @@ export async function api(path: string, call: Call = {}): Promise<Response> {
     init.body = typeof call.body === "string" ? call.body : JSON.stringify(call.body);
     headers.set("Content-Type", "application/json");
   }
-  return answer(new Request(`${ORIGIN}${path}`, init));
+  return send(new Request(`${ORIGIN}${path}`, init));
+}
+
+/** Passes a request to the Worker as it arrives, and waits for anything it does after answering. */
+export async function send(request: Request): Promise<Response> {
+  const ctx = createExecutionContext();
+  const response = await answer(request, ctx);
+  await waitOnExecutionContext(ctx);
+  return response;
 }
 
 /** The JSON body of a response. */

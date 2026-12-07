@@ -508,7 +508,8 @@ is not an admin, sees the item leave and nothing take its place.
 | The recipe | `test-online`, in the `justfile` at the repository root | Whoever keeps the planner's roadmap |
 
 The Worker's runtime dependencies are `@itinero/itinerary`, `@itinero/pages`,
-`@itinero/permissions`, `@itinero/bookings`, `@itinero/checklists` and `@itinero/trip-time`. Nothing deletes a trip's
+`@itinero/permissions`, `@itinero/bookings`, `@itinero/checklists` and `@itinero/trip-time`, and
+Cloudflare's OAuth provider for Workers, which `access/connections` uses. Nothing deletes a trip's
 database, since a trip cannot be deleted yet (`ACC-NR4`).
 
 ## 6. Quality attributes

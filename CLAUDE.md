@@ -20,9 +20,11 @@ rules, and `tools/doc-scaffold` starts new documents as skeletons that pass it.
   `packages/permissions/` (`@itinero/permissions`) uses pages, and decides what each traveller may
   see and change. `package.json` at the root declares the npm workspace.
 - `services/online/` (`@itinero/online`) is the Worker of the online side, on Cloudflare, with its
-  D1 database. It holds `access/accounts`, `access/membership`, `planner/library`, whose logic is
-  in `src/library.ts`, and `planner/trip-host`: a Durable Object for each trip, `TripHost`, whose
-  logic is in `src/trip-core.ts`.
+  D1 database. It holds `access/accounts`, `access/membership`, `access/connections`, which makes
+  Itinero an OAuth authorisation server with Cloudflare's OAuth provider for Workers and keeps its
+  records in Workers KV, `planner/library`, whose logic is in `src/library.ts`, and
+  `planner/trip-host`: a Durable Object for each trip, `TripHost`, whose logic is in
+  `src/trip-core.ts`.
 - `apps/web/` (`@itinero/web`) is the web app, built with Preact and Vite, and served by the Worker
   as its static files. It holds `web/shell`, `web/places`, `web/trip-store` and `web/screens`.
   `npm run build-borders` builds the map of country borders into
@@ -82,7 +84,8 @@ claims by the verification that requirement carries. Constraints shared by every
   so there is no build step. Imports name `.ts` files, and only erasable syntax is allowed: no
   enums, namespaces or parameter properties. `npm test` in a package runs `tsc` first, as a type
   check only, then Node's built-in test runner over `test/**/*.test.ts`.
-- **No runtime dependencies** outside the workspace. A package depends on another workspace package
+- **No runtime dependencies** outside the workspace, except the online side's OAuth provider
+  (ADR-0032). A package depends on another workspace package
   by its exact version, and imports its `.ts` sources through npm's link, which Node resolves to
   the real path, so type stripping still applies.
 - **One test file per process.** Node's test runner gives each test file a process of its own, so

@@ -4,12 +4,14 @@ main = "src/index.ts"
 compatibility_date = "2026-10-28"
 
 # The web app, served as the Worker's static files (docs/spec/web/shell.md §4.6, ADR-0018). Every
-# path under /api/ goes to the Worker. Any other path names a file of the web app, or is a screen's
-# address, which gets index.html. Build the web app first, with `npm run build` in apps/web/.
+# path under /api/ goes to the Worker, and so do the MCP server and the OAuth provider's own paths
+# (docs/spec/access/connections.md §4.1). Any other path names a file of the web app, or is a
+# screen's address, which gets index.html, /connect among them. Build the web app first, with
+# `npm run build` in apps/web/.
 [assets]
 directory = "../../apps/web/dist"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/mcp", "/mcp/*", "/oauth/*", "/.well-known/oauth-authorization-server", "/.well-known/oauth-authorization-server/*", "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/*"]
 
 # Once a day: forget sessions past their 180 days and nonces past their 10 minutes
 # (docs/spec/access/accounts.md §5).
@@ -27,6 +29,9 @@ GOOGLE_CLIENT_ID = "221784151775-636kuilrnk6vkk71mbbbkbg0f09i5bd5.apps.googleuse
 # The address invitations are sent from, at a domain Resend has checked
 # (docs/spec/access/membership.md §3.4).
 INVITATIONS_FROM = "Itinero <invitations@useitinero.ca>"
+# Itinero's own origin: the OAuth issuer, and the origin of the MCP server's address
+# (docs/spec/access/connections.md §5).
+ITINERO_ORIGIN = "https://useitinero.ca"
 
 # Accounts and membership, in one D1 database (ADR-0015). database_id is the identifier
 # `wrangler d1 create itinero` gave the online side's database.
@@ -35,6 +40,11 @@ binding = "DB"
 database_name = "itinero"
 database_id = "682789ab-16c7-4b79-a411-87c257eadad2"
 migrations_dir = "migrations"
+
+# The OAuth provider's clients, grants and tokens (docs/spec/access/connections.md §5). Wrangler
+# makes the namespace at the first deploy, and writes nothing here.
+[[kv_namespaces]]
+binding = "OAUTH_KV"
 
 # Each trip, in a Durable Object of its own with its own SQLite database
 # (docs/spec/planner/trip-host.md §3.4, §5).

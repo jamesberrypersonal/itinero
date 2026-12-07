@@ -4,15 +4,17 @@
 
 import { forgetExpired } from "./accounts.ts";
 import { answer } from "./answer.ts";
+import { forgetIdle } from "./connections.ts";
 import { closeExpired } from "./membership.ts";
 
 /** The Durable Object that holds each trip (docs/spec/planner/trip-host.md §5). */
 export { TripHost } from "./trip-host.ts";
 
 export default {
-  fetch: (request, _env, _ctx) => answer(request),
+  fetch: (request, _env, ctx) => answer(request, ctx),
   scheduled: async (controller, _env, _ctx) => {
     await forgetExpired(controller.scheduledTime);
     await closeExpired(controller.scheduledTime);
+    await forgetIdle(controller.scheduledTime);
   },
 } satisfies ExportedHandler<Cloudflare.Env>;
