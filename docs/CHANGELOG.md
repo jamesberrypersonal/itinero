@@ -4,6 +4,49 @@ What has been done, newest first. The live work list, `TODO.md`, numbers each pi
 owed, such as TODO-9. An entry that finishes one of those items names it, so a reader can find what
 became of its number. `documentation-system.md` sets the rules.
 
+## 2026-12-07 — TODO-62, TODO-63 and TODO-65, connecting Claude in the web app
+
+*By:* James Berry, with Claude
+
+The web app has the screen at `/connect`, where a traveller signs in and approves or refuses an
+assistant asking to connect, seeing its name and where its access goes (`WEB:SCREENS-F37`). The
+settings list each connected assistant, with when it was connected and last used, and disconnect
+one after asking first (`WEB:SCREENS-F38`). A page at `/claude`, readable without signing in, says
+how to add Itinero to Claude Code, what Claude may do, and what to watch for (`WEB:SCREENS-F39`).
+The browser tests connect a client as Claude Code does, through the screen, and prove it lists the
+tools and reads a trip with them. ADR-0032, Claude reaches a trip through Itinero's own MCP server,
+signed in with OAuth, is accepted. This completes Milestone Web-2.12.
+
+## 2026-12-07 — TODO-63, Claude's tools for a trip
+
+*By:* James Berry, with Claude
+
+A new component, `planner/tools`, has its requirements and specification. It is Itinero's MCP
+server, which the Worker serves at `/mcp` with the MCP TypeScript SDK, pinned to 1.32.2, behind the
+tokens of `access/connections`. Seventeen tools list the traveller's trips, read a trip, its pages,
+its calendar and its bookings, and add and change pages, stretches, firm items and bookings, each
+as a request the trip host already answers, checked as the traveller's own (`PLN:TOOLS-F1` to
+`PLN:TOOLS-F4`, `PLN-F23`, ADR-0032). No tool reaches members, grants, accounts or checklists
+(`PLN:TOOLS-F5`), and the released tools are held in the online side's suite (`PLN:TOOLS-NFR1`).
+This completes Milestone Planner-3.7. The rest of TODO-63, proving that Claude Code reaches the
+tools through the web app, follows in Milestone Web-2.12.
+
+## 2026-12-07 — TODO-62, connecting an assistant, online
+
+*By:* James Berry, with Claude
+
+Itinero is an OAuth authorisation server, with Cloudflare's OAuth provider for Workers, pinned to
+1.4.0, and its MCP server at `/mcp` the one resource it issues tokens for (ADR-0032). A new
+component, `access/connections`, has its requirements and specification. An assistant such as
+Claude Code registers, and connects once a signed-in traveller approves it, through the requests the
+web app's screen at `/connect` makes (`ACC:CONNECTIONS-F1`, `ACC-F15`). Each request with its token
+is made by its traveller's account (`ACC:CONNECTIONS-F2`). A traveller lists their connections, with
+when each was made and last used, and ends any of them (`ACC:CONNECTIONS-F3`,
+`ACC:CONNECTIONS-F4`). A connection unused for 30 days ends by itself (`ACC:CONNECTIONS-F5`). The
+provider keeps its clients, grants and tokens in Workers KV, and the last use of each connection is
+kept in D1. This completes Milestone Access-2.1. The rest of TODO-62, the screen and the list in the
+settings, follows in Milestone Web-2.12.
+
 ## 2026-12-06 — TODO-59, TODO-60 and TODO-61, bookings from the calendar, and a booking's page
 
 *By:* James Berry, with Claude

@@ -30,6 +30,10 @@ const STATUS: Record<string, number> = {
   "bad-invitation": 404,
   "wrong-account": 403,
   "not-sent": 502,
+  // access/connections (docs/spec/access/connections.md §3.2)
+  "bad-connection": 400,
+  "not-a-connection": 404,
+  "no-connection": 401,
 };
 
 /** The response a refusal is given: its status, and `{ code, message }`. */

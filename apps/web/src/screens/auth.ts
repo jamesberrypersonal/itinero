@@ -1,5 +1,6 @@
-// The only requests the screens send themselves: signing in, and choosing a name
-// (docs/spec/web/screens.md §2, §4.1, §4.8). Every other goes through web/trip-store.
+// The only requests the screens send themselves: signing in, choosing a name, and connecting an
+// assistant (docs/spec/web/screens.md §2, §4.1, §4.8, §4.13). Every other goes through
+// web/trip-store.
 
 import { API, API_HEADER, updateFirst } from "../shell/index.ts";
 import * as store from "../store/index.ts";
@@ -25,9 +26,17 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     return { ok: false, refusal: { code: "offline", message: "This device has no connection. Connect it, and try again." } };
   }
   const answer = (await response.json().catch(() => ({}))) as T & { code?: string; message?: string };
+  if (response.status === 204) return { ok: true, value: undefined as T };
   if (response.ok) return { ok: true, value: answer };
   if (answer.code === "update-first") updateFirst();
-  return { ok: false, refusal: { code: answer.code ?? "failed", message: answer.message ?? "Something went wrong. Try again." } };
+  const refusal: { code: string; message: string; details?: Record<string, string> } = {
+    code: answer.code ?? "failed",
+    message: answer.message ?? "Something went wrong. Try again.",
+  };
+  // A request to connect that is refused may say where to send the browser, to tell the assistant (§4.13).
+  const redirect = (answer as { redirect?: unknown }).redirect;
+  if (typeof redirect === "string") refusal.details = { redirect };
+  return { ok: false, refusal };
 }
 
 /** A nonce for the next sign-in, and Itinero's client identifier at Google. */
@@ -54,6 +63,36 @@ export async function setName(name: string): Promise<Result<{ name: string }>> {
     await store.catchUpAll();
   }
   return result;
+}
+
+/** What a traveller is asked to approve: the assistant's name, the host its access is sent to, and whether that is this computer (§4.13). */
+export type Asking = { client: string; host: string; local: boolean };
+/** One of the traveller's connections, as the settings list it (§4.8). */
+export type Connection = { id: string; client: string; made: number; lastUsed: number | null };
+
+/** What an assistant's request to connect, the query `/connect` was opened with, asks. */
+export function askConnection(query: string): Promise<Result<Asking>> {
+  return request("POST", "/api/connections/ask", { request: query });
+}
+
+/** Approves the request: gives where to send the browser, to give the assistant its code. */
+export function approveConnection(query: string): Promise<Result<{ redirect: string }>> {
+  return request("POST", "/api/connections", { request: query });
+}
+
+/** Refuses the request: gives where to send the browser, to tell the assistant. */
+export function refuseConnection(query: string): Promise<Result<{ redirect: string }>> {
+  return request("POST", "/api/connections/refuse", { request: query });
+}
+
+/** The traveller's connections, newest first. */
+export function connections(): Promise<Result<Connection[]>> {
+  return request("GET", "/api/connections");
+}
+
+/** Ends one of the traveller's connections. */
+export function disconnect(id: string): Promise<Result<undefined>> {
+  return request("DELETE", `/api/connections/${encodeURIComponent(id)}`);
 }
 
 /** Forgets the name owed, which holds a traveller's name, on signing out. */

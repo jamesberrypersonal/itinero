@@ -35,8 +35,10 @@ their prefixes open with `SHR`. Each kind of booking is a component of the syste
 | [itinerary](spec/planner/itinerary.md) | planner | PLN:ITINERARY | `@itinero/itinerary` | | How a trip's pencilled stretches and firm items are stored and changed |
 | [library](spec/planner/library.md) | planner | PLN:LIBRARY | `@itinero/online` | | Each traveller's library of checklist templates, kept online outside any trip, in a table of the online side's D1 database |
 | [pages](spec/planner/pages.md) | planner | PLN:PAGES | `@itinero/pages` | | The pages of a trip, where travellers write up their research by hand |
+| [tools](spec/planner/tools.md) | planner | PLN:TOOLS | `@itinero/online` | | Itinero's MCP server: the tools an assistant such as Claude uses to read and change a traveller's trips |
 | [trip-host](spec/planner/trip-host.md) | planner | PLN:HOST | `@itinero/online` | | The copy of each trip held online, in a Durable Object of its own, which applies every change and keeps each traveller's devices up to date |
 | [accounts](spec/access/accounts.md) | access | ACC:ACCOUNTS | `@itinero/online` | | Travellers' accounts, and signing in with a Google account |
+| [connections](spec/access/connections.md) | access | ACC:CONNECTIONS | `@itinero/online` | | The assistants, such as Claude, a traveller connects to their account, signing each in, and ending each connection |
 | [membership](spec/access/membership.md) | access | ACC:MEMBERSHIP | `@itinero/online` | | Who is on each trip: its admins, the invitations that bring travellers in, and removing members |
 | [permissions](spec/access/permissions.md) | access | ACC:PERMISSIONS | `@itinero/permissions` | | What each traveller may see and change of a trip's pages, calendar and bookings |
 | [places](spec/web/places.md) | web | WEB:PLACES | `@itinero/web` | | The places a device knows the time zone of: every airport, and the towns of each country its trips visit |

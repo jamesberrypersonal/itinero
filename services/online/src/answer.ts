@@ -1,11 +1,16 @@
-// How the online side answers a request. It checks the version of the web app behind each request
-// (docs/spec/access/accounts.md §4.7), then passes the request to the component that answers it.
+// How the online side answers a request. A request to the MCP server, or to the OAuth provider's
+// own paths, goes to access/connections (docs/spec/access/connections.md §4.1). For any other, it
+// checks the version of the web app behind the request (docs/spec/access/accounts.md §4.7), then
+// passes the request to the component that answers it.
 // The Worker's own module, index.ts, exports nothing else, since the Workers runtime reads each of
 // its named exports as an entrypoint.
 
 import { env } from "cloudflare:workers";
 import { authenticate, makeNonce, setName, signIn, signOut } from "./accounts.ts";
+import { connectionRoutes } from "./connection-routes.ts";
+import { serveAuthorisation, serveConnected } from "./connections.ts";
 import { body, refused, type Refusal } from "./result.ts";
+import { answerTools } from "./tools.ts";
 import { libraryRoutes } from "./library-routes.ts";
 import { membershipRoutes } from "./membership-routes.ts";
 import { connectMembership, tripRoutes } from "./trip-routes.ts";
@@ -68,7 +73,20 @@ function refusal(code: string, message: string): Refusal {
   return { code, message };
 }
 
-const routes: Route[] = [...accountRoutes, ...tripRoutes, ...membershipRoutes, ...libraryRoutes];
+const routes: Route[] = [...accountRoutes, ...tripRoutes, ...membershipRoutes, ...libraryRoutes, ...connectionRoutes];
+
+/** The MCP server at /mcp, planner/tools, behind the tokens of access/connections. */
+const tools = serveConnected(answerTools);
+
+/** Whether a path is the MCP server's, or its protected resource metadata (§4.1). */
+function toTools(path: string): boolean {
+  return path === "/mcp" || path.startsWith("/mcp/") || path.startsWith("/.well-known/oauth-protected-resource");
+}
+
+/** Whether a path is one the OAuth provider owns: its metadata, registration and tokens (§4.1). */
+function toAuthorisation(path: string): boolean {
+  return path.startsWith("/oauth/") || path.startsWith("/.well-known/oauth-authorization-server");
+}
 
 // access/membership hands each change of a trip's members to the trip host.
 connectMembership();
@@ -83,8 +101,11 @@ function versionAnswered(request: Request): boolean {
   return api !== null && /^[0-9]{1,9}$/.test(api) && Number(api) >= oldest;
 }
 
-export async function answer(request: Request): Promise<Response> {
+export async function answer(request: Request, ctx: ExecutionContext): Promise<Response> {
   try {
+    const path = new URL(request.url).pathname;
+    if (toTools(path)) return await tools.fetch(request, ctx);
+    if (toAuthorisation(path)) return await serveAuthorisation(request, ctx);
     return await route(request);
   } catch (error) {
     console.error(error);

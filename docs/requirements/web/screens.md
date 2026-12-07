@@ -725,6 +725,62 @@ stands. ^web-screens-f36
 > **What does this buy?** A traveller who booked something entered as a firm item never types it
 > again, and the trip never holds both, or neither (`PLN-F22`, ADR-0031).
 
+### WEB:SCREENS-F37 — A traveller approves or refuses an assistant asking to connect, signing in first
+
+An assistant asking to connect opens a screen of the web app in the traveller's browser. Signed
+out, the traveller signs in first, and returns to it. The screen names the assistant, what it will
+be able to read and change, and the host its access is sent to, and says when that host is the
+traveller's own computer. Approving or refusing returns the browser to the assistant, which is told
+which. A request that is not valid is refused, with the reason, and offers no approval. ^web-screens-f37
+
+- **Verification:** on a computer, with a traveller on a trip, signed out,
+    - start connecting a client as Claude Code does, and confirm the browser asks the traveller to
+      sign in, then shows the screen naming Claude Code, the host `localhost`, and that it is a
+      program on this computer
+    - approve it, and confirm the client is given a code, takes its tokens with it, lists the tools,
+      and reads the trip with them
+    - start connecting a second client, refuse it, and confirm the client is told it was refused,
+      and given no code
+    - open the screen with a request naming no registered client, and confirm it is refused, with
+      the reason, and offers no approval
+
+> **What does this buy?** A traveller connects Claude Code from the browser it opens, in a few
+> taps, and sees which program they are letting in (`ACC-F15`, ADR-0032, Claude reaches a trip
+> through Itinero's own MCP server, signed in with OAuth).
+
+### WEB:SCREENS-F38 — The settings list each assistant connected, and disconnect one
+
+The settings list each assistant connected to the traveller's account, with when it was connected
+and last used, and say when none is. Disconnecting one asks first, and the assistant's next request
+is refused. ^web-screens-f38
+
+- **Verification:** on a computer, with a traveller signed in,
+    - confirm the settings say no assistant is connected
+    - connect a client as Claude Code does, and confirm the settings list Claude Code, connected
+      today
+    - disconnect it, and confirm the settings ask first, then say no assistant is connected, and the
+      client's next request to the tools is refused
+
+> **What does this buy?** A traveller sees every program that can act as them, and cuts any off at
+> once (`ACC-F15`).
+
+### WEB:SCREENS-F39 — A page of instructions for using Itinero with Claude reads without signing in
+
+A page of the web app says how to use Itinero with Claude: what Claude may read and change, the
+command that adds Itinero to Claude Code and the approval that follows, how to ask Claude to
+research a trip, how to disconnect it, and that text Claude reads can carry instructions meant for
+it. It reads without signing in, and the settings and the screen that approves a connection link
+to it. ^web-screens-f39
+
+- **Verification:** on a phone, signed out,
+    - open the page, and confirm it shows, under its five headings, with the command that adds
+      Itinero to Claude Code
+    - on a computer, signed in, confirm the settings and the screen that approves a connection each
+      link to it
+
+> **What does this buy?** A traveller learns how to connect Claude, and what to watch for, before
+> they connect it (ADR-0032).
+
 ---
 
 ## Non-functional requirements

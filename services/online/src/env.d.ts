@@ -24,6 +24,13 @@ declare namespace Cloudflare {
     OLDEST_API?: string;
     /** Unset in every deploy. `yes` leaves Secure off the session cookie, for the browser tests over plain HTTP. */
     SESSION_COOKIE_INSECURE?: string;
+    /**
+     * Itinero's own origin, such as `https://useitinero.ca`: the OAuth issuer, and the origin of the
+     * MCP server's address (docs/spec/access/connections.md §5).
+     */
+    ITINERO_ORIGIN: string;
+    /** The OAuth provider's clients, grants and tokens (docs/spec/access/connections.md §5). */
+    OAUTH_KV: KVNamespace;
     /** The Durable Objects that each hold one trip (docs/spec/planner/trip-host.md §5). */
     TRIPS: DurableObjectNamespace<import("./trip-host.ts").TripHost>;
   }

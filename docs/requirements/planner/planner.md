@@ -519,6 +519,28 @@ admins. ^pln-f22
 > **Can a booking become a firm item again?** No. A booking cancelled but still planned is removed,
 > and added again as a firm item.
 
+### PLN-F23 — A traveller's assistant reads and changes a trip's pages, calendar and bookings as the traveller
+
+An assistant a traveller has connected to their account, such as Claude Code, reads a trip's pages,
+calendar and bookings, and adds and changes them, on each trip the traveller is on. It reads and
+changes exactly what the traveller may, and each of its changes reaches the traveller's devices as
+their own would. It changes no member of a trip, no grant, no account and no checklist. ^pln-f23
+
+- **Verification:** on the trip of `PLN-F1`, with Claude Code connected to a traveller's account,
+    - ask Claude Code to write up the research for Paris as a page, and confirm the page shows in
+      the web app on each of the traveller's devices
+    - ask it to pencil in a stretch in Lyon, and confirm the calendar shows it
+    - as a traveller who may only view the trip, ask it to add a page, and confirm it is refused,
+      with the reason
+
+> **What does this buy?** A traveller has Claude research a trip and write it up as the trip's pages,
+> in a fraction of the time Claude takes to drive the app's screens (ADR-0032, Claude reaches a trip
+> through Itinero's own MCP server, signed in with OAuth).
+
+> **What stops a page Claude reads from tricking it into deleting the trip's research?** A deleted
+> page goes to the graveyard, where an admin restores it. A move that would let more travellers see
+> a page asks first, as it does in the app (`ACC-F9`).
+
 ---
 
 ## Non-functional requirements

@@ -11,6 +11,23 @@ Access is set page by page, so its design follows the planner's pages, in Milest
 
 ## Completed
 
+### Phase 2 — Before a first trip
+
+#### Milestone Access-2.1 — Connecting Claude
+
+- Itinero is an OAuth authorisation server, with Cloudflare's OAuth provider for Workers, pinned to
+  1.4.0, and its MCP server at `/mcp` the one resource it issues tokens for (ADR-0032, Claude reaches
+  a trip through Itinero's own MCP server, signed in with OAuth).
+- `access/connections` is registered, with its requirements and specification, and `ACC-F15` says
+  that a traveller connects an assistant to their account, and sees and ends each connection.
+- `access/connections` is in the Worker. An assistant registers, and connects once a signed-in
+  traveller approves it through the requests of the web app's screen at `/connect`. A traveller
+  lists and ends their connections, and a connection unused for 30 days ends by itself.
+- The provider keeps its clients, grants and tokens in Workers KV, bound as `OAUTH_KV`, and each
+  connection's last use is kept in D1.
+- Its test suite proves each requirement of `access/connections` by the verification it carries,
+  with a stand-in assistant that registers and connects as Claude Code does.
+
 ### Phase 1 — Build
 
 #### Milestone Access-1.4 — The online side on Cloudflare
@@ -74,15 +91,6 @@ The checks of the access system's requirements that need a phone or the screens 
 app's roadmap.
 
 ### Phase 2 — Before a first trip
-
-#### Milestone Access-2.1 — Connecting Claude
-
-- Make Itinero an OAuth authorisation server, with Cloudflare's OAuth provider for Workers, so that
-  Claude Code signs in as a traveller who approves it (ADR-0032, Claude reaches a trip through
-  Itinero's own MCP server, signed in with OAuth). Register a component for connections, and give it
-  its requirements and specification. Do TODO-62.
-- Build it in the Worker, keep its clients and tokens in Workers KV, and let a traveller list and end
-  their connections. Prove its requirements in the online side's suite.
 
 #### Milestone Access-2.2 — A traveller's insurance
 
