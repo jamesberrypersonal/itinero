@@ -4,6 +4,20 @@ What has been done, newest first. The live work list, `TODO.md`, numbers each pi
 owed, such as TODO-9. An entry that finishes one of those items names it, so a reader can find what
 became of its number. `documentation-system.md` sets the rules.
 
+## 2026-12-07 — TODO-63, Claude's tools for a trip
+
+*By:* James Berry, with Claude
+
+A new component, `planner/tools`, has its requirements and specification. It is Itinero's MCP
+server, which the Worker serves at `/mcp` with the MCP TypeScript SDK, pinned to 1.32.2, behind the
+tokens of `access/connections`. Seventeen tools list the traveller's trips, read a trip, its pages,
+its calendar and its bookings, and add and change pages, stretches, firm items and bookings, each
+as a request the trip host already answers, checked as the traveller's own (`PLN:TOOLS-F1` to
+`PLN:TOOLS-F4`, `PLN-F23`, ADR-0032). No tool reaches members, grants, accounts or checklists
+(`PLN:TOOLS-F5`), and the released tools are held in the online side's suite (`PLN:TOOLS-NFR1`).
+This completes Milestone Planner-3.7. The rest of TODO-63, proving that Claude Code reaches the
+tools through the web app, follows in Milestone Web-2.12.
+
 ## 2026-12-07 — TODO-62, connecting an assistant, online
 
 *By:* James Berry, with Claude

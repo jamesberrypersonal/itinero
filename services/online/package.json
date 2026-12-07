@@ -29,6 +29,8 @@
     "@itinero/itinerary": "0.1.0",
     "@itinero/pages": "0.1.0",
     "@itinero/permissions": "0.1.0",
-    "@itinero/trip-time": "0.1.0"
+    "@itinero/trip-time": "0.1.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
   }
 }

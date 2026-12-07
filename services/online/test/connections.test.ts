@@ -4,15 +4,14 @@
 
 import { createScheduledController, env } from "cloudflare:test";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { toBase64url } from "../src/bytes.ts";
 import { IDLE_LIFE, whoConnected } from "../src/connections.ts";
 import worker from "../src/index.ts";
 import type { Person } from "./google.ts";
+import { approveAndTake, asking, CALLBACK, connect, oauth, register, tokenRequest, type Tokens } from "./assistant.ts";
 import { api, expectRefused, json, ORIGIN, send, signIn, type SignedIn } from "./helpers.ts";
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
-const CALLBACK = "http://localhost:33418/callback";
 
 let people = 0;
 function person(): Person {
@@ -23,84 +22,6 @@ function person(): Person {
 afterEach(() => {
   vi.useRealTimers();
 });
-
-/** A request to one of the OAuth provider's own paths, or the MCP server's. */
-function oauth(path: string, init: RequestInit = {}): Promise<Response> {
-  return send(new Request(`${ORIGIN}${path}`, init));
-}
-
-/** Registers an assistant, as Claude Code does on its first connection, and gives its client ID. */
-async function register(name = "Claude Code", redirect = CALLBACK): Promise<string> {
-  const response = await oauth("/oauth/register", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      client_name: name,
-      redirect_uris: [redirect],
-      grant_types: ["authorization_code", "refresh_token"],
-      response_types: ["code"],
-      token_endpoint_auth_method: "none",
-    }),
-  });
-  expect(response.status).toBe(201);
-  return (await json<{ client_id: string }>(response)).client_id;
-}
-
-type Asked = { client: string; query: string; verifier: string; state: string };
-
-/** The query an assistant opens the screen at /connect with, using PKCE as Claude Code does. */
-async function asking(client: string, redirect = CALLBACK): Promise<Asked> {
-  const verifier = toBase64url(crypto.getRandomValues(new Uint8Array(32)));
-  const challenge = toBase64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
-  const state = crypto.randomUUID();
-  const query = new URLSearchParams({
-    response_type: "code",
-    client_id: client,
-    redirect_uri: redirect,
-    code_challenge: challenge,
-    code_challenge_method: "S256",
-    state,
-    scope: "trips",
-    resource: `${ORIGIN}/mcp`,
-  });
-  return { client, query: `?${query}`, verifier, state };
-}
-
-type Tokens = { access_token: string; refresh_token: string; token_type: string; expires_in: number };
-
-async function tokenRequest(fields: Record<string, string>): Promise<Response> {
-  return oauth("/oauth/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams(fields).toString(),
-  });
-}
-
-/** Approves an assistant's request as a traveller, and takes its tokens with the code given. */
-async function approveAndTake(by: SignedIn, asked: Asked): Promise<Tokens> {
-  const approved = await api("/api/connections", { method: "POST", session: by.session, body: { request: asked.query } });
-  expect(approved.status).toBe(201);
-  const redirect = new URL((await json<{ redirect: string }>(approved)).redirect);
-  expect(`${redirect.origin}${redirect.pathname}`).toBe(CALLBACK);
-  expect(redirect.searchParams.get("state")).toBe(asked.state);
-  expect(redirect.searchParams.get("iss")).toBe(ORIGIN);
-  const taken = await tokenRequest({
-    grant_type: "authorization_code",
-    code: redirect.searchParams.get("code")!,
-    redirect_uri: CALLBACK,
-    client_id: asked.client,
-    code_verifier: asked.verifier,
-    resource: `${ORIGIN}/mcp`,
-  });
-  expect(taken.status).toBe(200);
-  return json<Tokens>(taken);
-}
-
-/** Registers an assistant, and connects it to a traveller's account. */
-async function connect(by: SignedIn, name = "Claude Code"): Promise<Tokens & { client: string }> {
-  const client = await register(name);
-  return { ...(await approveAndTake(by, await asking(client))), client };
-}
 
 function bearer(token: string): Request {
   return new Request(`${ORIGIN}/mcp`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
@@ -234,8 +155,14 @@ describe("ACC:CONNECTIONS-F2 — each request with a connection's token is made 
     });
 
     const tokens = await connect(await signIn(person()));
-    const passed = await send(bearer(tokens.access_token));
-    await expectRefused(passed, 404, "not-found");
+    const passed = await send(
+      new Request(`${ORIGIN}/mcp`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${tokens.access_token}`, "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+      }),
+    );
+    expect(passed.status).toBe(200);
   });
 
   test("a request with a token needs no version of the web app, and one under /api/ is not made with a token", async () => {

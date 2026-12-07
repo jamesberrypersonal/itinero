@@ -25,6 +25,7 @@ rules. When an item is done, it leaves this list for `CHANGELOG.md` in the commi
 | planner/itinerary | The itinerary: a trip's pencilled stretches and firm items |
 | planner/library | Each traveller's library of checklist templates, kept online outside any trip |
 | planner/pages | The pages of a trip |
+| planner/tools | Itinero's MCP server: the tools an assistant such as Claude uses to read and change a traveller's trips |
 | planner/trip-host | The copy of each trip held online, in a Durable Object of its own, which applies every change and keeps each traveller's devices up to date |
 | shared/doc-check | The documentation checker |
 | shared/doc-scaffold | The scaffolder that starts new documents |
@@ -560,25 +561,24 @@ settings, with when it was made and last used, and let the traveller disconnect 
 
 *Releases:* Milestone Web-2.12.
 
-### TODO-63 — Give Claude tools to read and change a trip's pages, calendar and bookings
+### TODO-63 — Prove that Claude Code reaches Itinero's tools, signing in through the web app
 
-*Tags:* planner, planner/trip-host, bookings
+*Tags:* planner, planner/tools, web/screens
 *Written:* 2026-12-06
+*Started:* 2026-12-07
 
-*Problem:* Claude researching a trip for a traveller cannot read the trip or write up what it finds,
-except through the web app's screens.
+*Problem:* Nothing proves that an assistant signing in through the web app's screen reaches the
+tools of Itinero's MCP server.
 
-*Reason:* The trip host takes changes only through requests the web app makes, which change as the
-web app needs them to (`spec/planner/trip-host.md` §3.2), and no stable contract is offered to a
-client outside it.
+*Reason:* The online side's suite proves the tools with a stand-in assistant that approves itself
+through the online side's requests (`spec/planner/tools.md` §4.8). The screen that approves a
+connection, at `/connect`, is not built yet.
 
-*Proposal:* Serve an MCP server from the Worker, at `/mcp`, with the MCP TypeScript SDK. Its tools
-list the traveller's trips, read and change the pages, move them and delete them, and read and add
-to the calendar and the bookings, each as a change the trip host checks against the traveller's
-grants (ADR-0032). Register a component of the planner for it, with its requirements and
-specification, and keep its tools stable once released.
+*Proposal:* In the web app's browser tests, sign a client in as Claude Code does, through the screen
+at `/connect`, and confirm it lists the tools and reads a trip with them (ADR-0032, Claude reaches a
+trip through Itinero's own MCP server, signed in with OAuth).
 
-*Releases:* Milestone Planner-3.7 and Milestone Web-2.12.
+*Releases:* Milestone Web-2.12.
 
 ### TODO-64 — Let a traveller connect Claude on the web and on the phone
 

@@ -34,9 +34,12 @@ function reply<T>(result: Result<T>, by: SignedIn, wrap: (value: T) => unknown, 
 const malformed = (message: string, by: SignedIn) => refusedHere({ code: "malformed", message }, by);
 const notAMember = (by: SignedIn) => refusedHere({ code: "not-a-member", message: "You are not on this trip, or it does not exist." }, by);
 
-function host(trip: string) {
+/** The Durable Object holding a trip, which planner/tools also reaches. */
+export function tripHost(trip: string) {
   return env.TRIPS.get(env.TRIPS.idFromName(trip));
 }
+
+const host = tripHost;
 
 /** The member an account is, on a trip, as the Durable Object takes it, or undefined. */
 async function memberOf(trip: string, by: SignedIn): Promise<Member | undefined> {

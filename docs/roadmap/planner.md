@@ -16,6 +16,19 @@ the planner's itinerary. The planner is the first system that needs that compone
 
 ### Phase 3 — Before a first trip
 
+#### Milestone Planner-3.7 — Claude's tools for a trip
+
+- `planner/tools` is registered, with its requirements and specification: Itinero's MCP server,
+  with a tool for each read and change of a trip's pages, calendar and bookings that a connection
+  makes, as its traveller (ADR-0032, Claude reaches a trip through Itinero's own MCP server, signed
+  in with OAuth). The planner has `PLN-F23`.
+- The Worker serves it at `/mcp`, with the MCP TypeScript SDK pinned to 1.32.2, behind the tokens of
+  `access/connections`. Each tool is a request the trip host already answers, checked as the
+  traveller's own.
+- The online side's suite proves each requirement of `planner/tools`, through MCP requests with a
+  connection made as Milestone Access-2.1 makes one, and holds the released tools.
+- Proving that Claude Code reaches the tools in the browser tests is Milestone Web-2.12's.
+
 #### Milestone Planner-3.6 — A firm item made a booking
 
 - One change removes a firm item from the calendar and adds a booking in its place, checked as both
@@ -236,17 +249,5 @@ the planner's itinerary. The planner is the first system that needs that compone
 
 ## Pending
 
-The checks of the planner's requirements that need a phone or the screens wait in the web app's
-roadmap.
-
-### Phase 3 — Before a first trip
-
-#### Milestone Planner-3.7 — Claude's tools for a trip
-
-**Waits on:** Milestone Access-2.1
-
-- Register a component for Itinero's MCP server, and give it its requirements and specification: a
-  tool for each read and change of the pages, the calendar and the bookings that a connection makes,
-  checked as the traveller's own (ADR-0032). Do TODO-63.
-- Serve it from the Worker at `/mcp`, with the MCP TypeScript SDK, and prove its requirements in the
-  online side's suite, through a connection made as Milestone Access-2.1 makes one.
+No milestone is planned yet. The checks of the planner's requirements that need a phone or the
+screens wait in the web app's roadmap.

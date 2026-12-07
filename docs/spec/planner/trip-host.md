@@ -509,7 +509,8 @@ is not an admin, sees the item leave and nothing take its place.
 
 The Worker's runtime dependencies are `@itinero/itinerary`, `@itinero/pages`,
 `@itinero/permissions`, `@itinero/bookings`, `@itinero/checklists` and `@itinero/trip-time`, and
-Cloudflare's OAuth provider for Workers, which `access/connections` uses. Nothing deletes a trip's
+Cloudflare's OAuth provider for Workers, which `access/connections` uses, and the MCP TypeScript SDK
+and `zod`, which `planner/tools` uses. Nothing deletes a trip's
 database, since a trip cannot be deleted yet (`ACC-NR4`).
 
 ## 6. Quality attributes

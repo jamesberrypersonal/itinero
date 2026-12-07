@@ -10,6 +10,7 @@ import { authenticate, makeNonce, setName, signIn, signOut } from "./accounts.ts
 import { connectionRoutes } from "./connection-routes.ts";
 import { serveAuthorisation, serveConnected } from "./connections.ts";
 import { body, refused, type Refusal } from "./result.ts";
+import { answerTools } from "./tools.ts";
 import { libraryRoutes } from "./library-routes.ts";
 import { membershipRoutes } from "./membership-routes.ts";
 import { connectMembership, tripRoutes } from "./trip-routes.ts";
@@ -74,11 +75,8 @@ function refusal(code: string, message: string): Refusal {
 
 const routes: Route[] = [...accountRoutes, ...tripRoutes, ...membershipRoutes, ...libraryRoutes, ...connectionRoutes];
 
-/**
- * The MCP server at /mcp, behind the tokens of access/connections. Its tools are planner work still
- * owed, so a request with a working token is answered `not-found` (docs/spec/access/connections.md §4.3).
- */
-const tools = serveConnected(async () => refused(refusal("not-found", "Itinero serves no tools yet.")));
+/** The MCP server at /mcp, planner/tools, behind the tokens of access/connections. */
+const tools = serveConnected(answerTools);
 
 /** Whether a path is the MCP server's, or its protected resource metadata (§4.1). */
 function toTools(path: string): boolean {
