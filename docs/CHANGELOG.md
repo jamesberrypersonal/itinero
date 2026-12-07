@@ -4,6 +4,19 @@ What has been done, newest first. The live work list, `TODO.md`, numbers each pi
 owed, such as TODO-9. An entry that finishes one of those items names it, so a reader can find what
 became of its number. `documentation-system.md` sets the rules.
 
+## 2026-12-07 — TODO-62, TODO-63 and TODO-65, connecting Claude in the web app
+
+*By:* James Berry, with Claude
+
+The web app has the screen at `/connect`, where a traveller signs in and approves or refuses an
+assistant asking to connect, seeing its name and where its access goes (`WEB:SCREENS-F37`). The
+settings list each connected assistant, with when it was connected and last used, and disconnect
+one after asking first (`WEB:SCREENS-F38`). A page at `/claude`, readable without signing in, says
+how to add Itinero to Claude Code, what Claude may do, and what to watch for (`WEB:SCREENS-F39`).
+The browser tests connect a client as Claude Code does, through the screen, and prove it lists the
+tools and reads a trip with them. ADR-0032, Claude reaches a trip through Itinero's own MCP server,
+signed in with OAuth, is accepted. This completes Milestone Web-2.12.
+
 ## 2026-12-07 — TODO-63, Claude's tools for a trip
 
 *By:* James Berry, with Claude

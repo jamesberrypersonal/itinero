@@ -1,17 +1,19 @@
 // The settings: the traveller's name, the clock and date order, the calendars shown on the device,
-// the places the device holds, and signing out (docs/spec/web/screens.md §4.8, §4.1).
+// the places the device holds, the assistants connected, and signing out
+// (docs/spec/web/screens.md §4.8, §4.1, §4.13).
 
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { countries } from "@itinero/itinerary";
 import * as places from "../places/index.ts";
 import { About } from "../shell/notices.tsx";
 import * as store from "../store/index.ts";
-import { setName } from "./auth.ts";
-import { go } from "./router.tsx";
+import { connections, disconnect, setName, type Connection } from "./auth.ts";
+import { go, Link } from "./router.tsx";
 import { showCalendar } from "./hidden-calendars.ts";
 import { useCanChange, useHiddenCalendars, useShellState, useStyle, useTrips } from "./state.ts";
 import { chooseStyle } from "./style.ts";
-import { Button, Group, Refused, Row, Title } from "./ui.tsx";
+import { Button, Confirm, Group, Refused, Row, Title } from "./ui.tsx";
+import { momentWords } from "./words.ts";
 
 const NAMES = new Map(countries().map((c) => [c.code, c.name]));
 
@@ -55,6 +57,20 @@ export function Settings({ account, back }: { account: string; back: { href: str
     // The name read fills the field only where the traveller has not begun typing.
     void myName(account).then((read) => setNameText((typed) => (typed === "" ? read : typed)));
     void places.held().then(setHeld);
+  }, [account]);
+
+  const [connected, setConnected] = useState<readonly Connection[]>();
+  const [connectedError, setConnectedError] = useState<string>();
+  const [ending, setEnding] = useState<Connection>();
+  const readConnections = async () => {
+    const read = await connections();
+    if (read.ok) {
+      setConnected(read.value);
+      setConnectedError(undefined);
+    } else setConnectedError(read.refusal.message);
+  };
+  useEffect(() => {
+    void readConnections();
   }, [account]);
 
   const calendars = useCalendarTrips();
@@ -152,6 +168,42 @@ export function Settings({ account, back }: { account: string; back: { href: str
         ) : null}
       </Group>
       <Refused message={fetchError} />
+
+      <Group heading="Connected assistants" note={<>Assistants such as Claude Code read and change your trips as you. <Link href="/claude" data-link="claude">Using Itinero with Claude</Link></>}>
+        {connected?.map((connection) => (
+          <div key={connection.id} class="row" data-connection={connection.id}>
+            <span class="row-main">
+              {connection.client}
+              <span class="row-sub">
+                Connected {momentWords(connection.made, style, Date.now())}
+                {connection.lastUsed !== null ? `, last used ${momentWords(connection.lastUsed, style, Date.now())}` : ", not used yet"}
+              </span>
+            </span>
+            {canChange ? (
+              <Button kind="plain" data-action="disconnect" onClick={() => setEnding(connection)}>
+                Disconnect
+              </Button>
+            ) : null}
+          </div>
+        ))}
+        {connected && !connected.length ? <Row>No assistant is connected.</Row> : null}
+        {!connected && connectedError ? <Row>Your connections show when this device is online.</Row> : null}
+      </Group>
+      {ending ? (
+        <Confirm
+          title={`Disconnect ${ending.client}?`}
+          message="It can no longer read or change your trips. To use it again, connect it again."
+          confirm="Disconnect"
+          onCancel={() => setEnding(undefined)}
+          onConfirm={async () => {
+            const ended = await disconnect(ending.id);
+            setEnding(undefined);
+            if (!ended.ok) return setConnectedError(ended.refusal.message);
+            await readConnections();
+          }}
+        />
+      ) : null}
+      <Refused message={connected ? connectedError : undefined} />
 
       <Group>
         <Row

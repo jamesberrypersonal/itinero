@@ -12,6 +12,7 @@ import { forgetHiddenCalendars, hiddenCalendars } from "./hidden-calendars.ts";
 import type { FirmItem } from "@itinero/itinerary";
 import { BookingForm, Bookings, BookingView } from "./bookings.tsx";
 import { Calendar } from "./calendar.tsx";
+import { Claude, Connect } from "./connect.tsx";
 import { ChecklistScreen, Checklists, Library, SharedTemplateScreen, TemplateScreen } from "./checklists.tsx";
 import { Member, Members } from "./members.tsx";
 import { Graveyard, PageEditor, PageTree, PageView, Search } from "./pages.tsx";
@@ -23,7 +24,7 @@ import { Home, TripFrame } from "./trip.tsx";
 import { NewTrip, Trips } from "./trips.tsx";
 
 /** Addresses a traveller who is signed out may open. */
-const OPEN = ["/sign-in"];
+const OPEN = ["/sign-in", "/claude"];
 
 export function App({ initialAccount }: { initialAccount: string | undefined }) {
   const shell = useShellState();
@@ -42,7 +43,11 @@ export function App({ initialAccount }: { initialAccount: string | undefined }) 
         forgetOpenBranches();
         forgetHiddenCalendars();
         setAccount(undefined);
-        go("/sign-in", true);
+        // An assistant's request to connect survives a session that ended, so signing in again
+        // returns to it (§4.13). The trip store may say so more than once: on the sign-in screen,
+        // its address, and where it returns to, stay.
+        if (location.pathname === "/sign-in") return;
+        go(location.pathname === "/connect" ? `/sign-in?next=${encodeURIComponent(location.pathname + location.search)}` : "/sign-in", true);
       }),
     [],
   );
@@ -66,7 +71,7 @@ export function App({ initialAccount }: { initialAccount: string | undefined }) 
     queueMicrotask(() => go(`/sign-in?next=${encodeURIComponent(path + location.search + location.hash)}`, true));
     screen = null;
   } else if (account && path !== "/name" && !invitation && nameOwed() !== undefined) {
-    queueMicrotask(() => go(`/name?next=${encodeURIComponent(path)}`, true));
+    queueMicrotask(() => go(`/name?next=${encodeURIComponent(path + location.search)}`, true));
     screen = null;
   } else {
     screen = route(path, search, account);
@@ -85,7 +90,9 @@ function route(path: string, _search: URLSearchParams, account: string | undefin
   const invitation = match("/invitations/:invitation", path);
   if (invitation) return <Invitation id={invitation["invitation"]!} account={account} />;
   if (path === "/sign-in") return account ? (queueMicrotask(() => go("/", true)), null) : <SignIn />;
+  if (path === "/claude") return <Claude signedIn={account !== undefined} />;
   if (!account) return null;
+  if (path === "/connect") return <Connect />;
   if (path === "/name") return <ChooseName given={nameOwed() ?? ""} />;
   if (path === "/" || path === "") return <Trips />;
   if (path === "/trips/new") return <NewTrip />;

@@ -17,6 +17,19 @@ Each part of a system is named by its address, the system and the part's own nam
 
 ### Phase 2 — Before a first trip
 
+#### Milestone Web-2.12 — Connecting Claude
+
+- The screen at `/connect` names an assistant asking to connect, and where its access goes, and the
+  traveller approves or refuses it, signing in first (`WEB:SCREENS-F37`). The settings list each
+  connection, with when it was made and last used, and disconnect one after asking first
+  (`WEB:SCREENS-F38`, `ACC-F15`).
+- A page at `/claude`, readable without signing in, says how to add Itinero to Claude Code, what
+  Claude may do, and what to watch for, linked from the settings and the screen at `/connect`
+  (`WEB:SCREENS-F39`).
+- The browser tests connect a client as Claude Code does, through the screen, and prove it lists
+  the tools and reads a trip with them. ADR-0032, Claude reaches a trip through Itinero's own MCP
+  server, signed in with OAuth, is accepted.
+
 #### Milestone Web-2.11 — Bookings from the calendar, and a booking's page
 
 - The booking form chooses the page a booking names, and a booking's card on the calendar shows it,
@@ -308,17 +321,6 @@ Each part of a system is named by its address, the system and the part's own nam
 ## Pending
 
 ### Phase 2 — Before a first trip
-
-#### Milestone Web-2.12 — Connecting Claude
-
-**Waits on:** Milestone Access-2.1, Milestone Planner-3.7
-
-- Give the web app the screen where a traveller signs in and approves a connection, and list their
-  connections in the settings, each with a button to disconnect it. Do TODO-62.
-- Prove in the browser tests that a client signing in as Claude Code does reaches the tools.
-  Do TODO-63.
-- Give the site a page of instructions for using Itinero with Claude, linked from the settings and
-  the screen that approves a connection. Do TODO-65.
 
 #### Milestone Web-2.13 — A traveller's insurance
 

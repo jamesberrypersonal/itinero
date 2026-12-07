@@ -1,6 +1,6 @@
 # ADR-0032 — Claude reaches a trip through Itinero's own MCP server, signed in with OAuth
 
-- **Status:** Proposed until TODO-62 and TODO-63 are done
+- **Status:** Accepted
 - **Date:** 2026-12-06
 - **Scope:** access, planner, web
 

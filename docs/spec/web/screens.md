@@ -14,7 +14,8 @@ phone itself.
 The screens cover signing in and out, the list of trips, creating a trip, a trip's home page, its
 calendar, its bookings, its pages and graveyard, the traveller's checklists and their library of
 templates, its members and their access, the sheet of a trip to print, the travel advice, the
-traveller's choice of clock and date order, and finding the phone's country.
+traveller's choice of clock and date order, finding the phone's country, approving and ending a
+connection to an assistant, and the page of instructions for using Itinero with Claude.
 
 Three things act on them:
 
@@ -27,7 +28,8 @@ Three things act on them:
 Deliberately absent:
 
 - keeping or catching up a copy, or sending a request, which `web/trip-store` does. The only
-  requests the screens send themselves are those of signing in and of choosing a name (§4.1, §4.8)
+  requests the screens send themselves are those of signing in, of choosing a name, and of
+  connecting an assistant (§4.1, §4.8, §4.13)
 - deciding what a traveller may do. The screens ask `access/permissions` only to choose what to
   offer, and the copy held online decides
 - the rules of each part of a trip, which the planner's, the access system's and the bookings
@@ -66,7 +68,9 @@ Each screen has an address in the web app, so a traveller can return to it, and 
 | `/trips/{trip}/sheet` | The traveller's sheet of the trip, to print (§4.11) |
 | `/library` and `/library/{template}` | The traveller's library of templates, and one template (§4.10) |
 | `/advice` | The travel advice, the same on every trip (§4.12) |
-| `/settings` | The traveller's name, the clock and date order, the calendars shown on the device, and signing out (§4.8) |
+| `/settings` | The traveller's name, the clock and date order, the calendars shown on the device, the assistants connected, and signing out (§4.8, §4.13) |
+| `/connect` | Approving or refusing an assistant asking to connect, opened by the assistant (§4.13) |
+| `/claude` | Using Itinero with Claude, readable without signing in (§4.14) |
 | `/name` | Choosing a name, at the first sign-in (§4.1) |
 | `/invitations/{invitation}` | Accepting an invitation, from its email (§4.7) |
 
@@ -80,8 +84,8 @@ wider than 720 pixels lays itself out for a computer.
 
 ### 3.2 Application interface
 
-None. Every request but those of signing in and choosing a name goes through `web/trip-store`
-(§3.4).
+None. Every request but those of signing in, choosing a name and connecting an assistant goes
+through `web/trip-store` (§3.4).
 
 ### 3.3 Programming interface
 
@@ -92,6 +96,10 @@ None. The screens are the top of the web app, and nothing calls them.
 - **`web/trip-store`**, through its functions in `spec/web/trip-store.md` §3.3.
 - **`access/accounts`**, for signing in, with `POST /api/auth/nonce` and `POST /api/auth/sign-in`,
   and for choosing a name, with `PUT /api/auth/name`, as `spec/access/accounts.md` gives.
+- **`access/connections`**, for an assistant asking to connect, with `POST /api/connections/ask`,
+  `POST /api/connections` and `POST /api/connections/refuse`, and for the traveller's connections,
+  with `GET /api/connections` and `DELETE /api/connections/{connection}`, as
+  `spec/access/connections.md` §3.2 gives.
 - **Google Identity Services**, Google's script that draws the Sign in with Google button and gives
   the web app an ID token: a signed statement from Google of who signed in, which
   `access/accounts` checks. Google's own documentation for Sign in with Google gives the detail.
@@ -572,6 +580,8 @@ The screens' tests run in the suite of `apps/web/`, which `spec/web/shell.md` §
   and the traveller's dates (§4.11).
 - **Unit tests of the advice** confirm its five sections, in order, that each of its links is to a
   secure web address or an email address, and that it holds no HTML (§4.12).
+- **Unit tests of the page on Claude** confirm its five sections, in order, the command that adds
+  Itinero to Claude Code, and that it holds no HTML outside its fence (§4.14).
 - **Browser tests**, with Playwright, run every verification of `requirements/web/screens.md` that
   needs no real phone, at 360 pixels wide and at 1280. They also run those of the planner's, the
   access system's and the web app's own requirements that the screens show and that need neither a
@@ -579,7 +589,11 @@ The screens' tests run in the suite of `apps/web/`, which `spec/web/shell.md` §
   They run against the online side in Wrangler, with stand-ins for Google's key set and for Resend,
   so a test signs travellers in with ID tokens of its own and accepts invitations from the emails
   the stand-in keeps. Google's own button cannot be drawn in a test, so a test gives the sign-in
-  screen the token as the button would. The tests set the device's clock, its position and its
+  screen the token as the button would. A test connects an assistant as Claude Code does: it reads
+  where to sign in from the Worker, registers a client, opens `/connect` with PKCE, catches the
+  browser's return to the client, and takes the client's tokens. Wrangler serves the Worker at its
+  own address on the machine, not the custom domain `wrangler.toml` routes it to, and the Worker
+  names itself by that address. The tests set the device's clock, its position and its
   connection. They also deploy a new version whose online side refuses the version the device is
   running.
 - **Safety tests** draw pages whose text holds HTML of every kind, and links to `javascript:` and
@@ -709,6 +723,56 @@ The screen draws it as a page's text is drawn (§4.6), with micromark, so no HTM
 link in it leaves Itinero, and opens in a new tab with no referrer. Its back link opens the list of
 trips, as the library's does.
 
+### 4.13 Connecting an assistant
+
+*Invoked from:* an assistant, such as Claude Code, which opens `/connect` in the traveller's
+browser, and the settings.
+
+*Porcelain:* the assistant opens `/connect` with its request to connect as the query, as OAuth's
+authorization request gives it (`spec/access/connections.md` §4.2). A traveller signed out is sent
+to sign in first, with the address, its query included, as where to return. Where the session has
+ended though the device still holds the account, the trip store's signing out sends the traveller to
+sign in with it too. The screen reads its query once, and sends it as it stands with each request.
+
+The screen asks `POST /api/connections/ask` what the request asks, and shows:
+
+- the assistant's name, as it registered itself
+- what it will be able to read and change: the trip's pages, its calendar and the bookings the
+  traveller sees, and no more than the traveller may, and that it cannot change who is on a trip,
+  anyone's access, the account or the checklists
+- the host its access is sent to, and where that host is the traveller's own computer, that it is a
+  program on this computer, to approve only if they just started connecting from it
+- a link to the page on Claude (§4.14)
+- Refuse, first, and Approve
+
+Approve sends `POST /api/connections`, and Refuse `POST /api/connections/refuse`. Each answers with
+the address to send the browser to, which returns it to the assistant, with a code or with the
+refusal. The screen sends the browser there, and says to go back to the assistant. A request that is
+not valid is refused with its message, and no approval is offered. Where the refusal names an
+address to tell the assistant, the screen offers to go back to it (`WEB:SCREENS-F37`).
+
+The settings list the traveller's connections under Connected assistants, from
+`GET /api/connections`, newest first. Each row gives the assistant's name, when it was connected and
+when it was last used, or that it is not used yet, written as the moment the trip store last caught
+up is (§4.8). Where there is none, the group says no assistant is connected, and where the device
+is offline, that the connections show when it is online. The group's note links to the page on
+Claude. Disconnect, beside each, asks first (§4), sends `DELETE /api/connections/{connection}`, and
+reads the list again (`WEB:SCREENS-F38`).
+
+### 4.14 The page on Claude
+
+*Invoked from:* the settings, the screen at `/connect`, and its address, signed in or not.
+
+The page is drawn as the travel advice is (§4.12), and its links leave Itinero in the same way. It
+reads without signing in. Its back link opens the list of trips for a traveller signed in, and the
+sign-in screen otherwise (`WEB:SCREENS-F39`).
+
+It is Markdown, built into each version, and kept in the repository as
+`apps/web/src/screens/using-claude.md`, under five headings: What Claude may do, Adding Itinero to
+Claude Code, Asking Claude to research a trip, Disconnecting Claude, and What to watch for. The
+file's name is not `claude.md`, which Claude Code reads, in any case of its letters, as
+instructions for itself.
+
 ## 5. Resources
 
 ### 5.1 The map of country borders
@@ -747,6 +811,7 @@ the country that holds it.
 | Finding the country on opening | `localStorage`, `itinero-find-country` | The device's browser |
 | A name not yet chosen | `localStorage`, `itinero-name-owed`, deleted once the name is chosen or on signing out | The device's browser |
 | The travel advice | `apps/web/src/screens/advice.md`, built into each version | James Berry |
+| The page on Claude | `apps/web/src/screens/using-claude.md`, built into each version | James Berry |
 | The open branches of each trip's tree | `localStorage`, `itinero-open-branches`, deleted on signing out | The device's browser |
 | The trips whose calendar is hidden | `localStorage`, `itinero-hidden-calendars`, deleted on signing out | The device's browser |
 
@@ -776,6 +841,9 @@ and the packages of the trip's parts, which `spec/web/shell.md` §5 lists.
 | [WEB:SCREENS-F34](../../requirements/web/screens.md#^web-screens-f34) | The choice of a page in the booking form, and the page on a booking's card (§4.4, §4.5). |
 | [WEB:SCREENS-F35](../../requirements/web/screens.md#^web-screens-f35) | This is booked, in the form for a new firm item, and the booking form filled in from it (§4.4, §4.5). |
 | [WEB:SCREENS-F36](../../requirements/web/screens.md#^web-screens-f36) | Make it a booking, in a firm item's form, the booking form filled in from it, and `book` sent on saving (§4.4, §4.5). |
+| [WEB:SCREENS-F37](../../requirements/web/screens.md#^web-screens-f37) | The screen at `/connect`, and signing in first (§4.13). |
+| [WEB:SCREENS-F38](../../requirements/web/screens.md#^web-screens-f38) | Connected assistants, in the settings (§4.13). |
+| [WEB:SCREENS-F39](../../requirements/web/screens.md#^web-screens-f39) | The page on Claude (§4.14). |
 | [PLN-F22](../../requirements/planner/planner.md#^pln-f22) | Offering a firm item to be made a booking, and showing the booking in its place (§4.4, §4.5). Replacing it in one change is `planner/trip-host`. |
 | [WEB:SCREENS-F5](../../requirements/web/screens.md#^web-screens-f5) | The pages, search and graveyard, in §4.6. |
 | [WEB:SCREENS-F6](../../requirements/web/screens.md#^web-screens-f6) | The members screen, in §4.7, with each member's access from an admin's copy, and asking before a move, in §4.6. |
@@ -854,6 +922,7 @@ and the packages of the trip's parts, which `spec/web/shell.md` §5 lists.
 | [ACC-F8](../../requirements/access/access.md#^acc-f8) | Page not available, without a title (§4.6). |
 | [ACC-F9](../../requirements/access/access.md#^acc-f9) | Saying how many more will see a moved page, and asking first (§4.6). |
 | [ACC-F11](../../requirements/access/access.md#^acc-f11) | Removing a member, after asking first (§4, §4.7). |
+| [ACC-F15](../../requirements/access/access.md#^acc-f15) | Approving a connection, and listing and ending each in the settings (§4.13). |
 | [SHR:TRIP-TIME-F8](../../requirements/shared/trip-time.md#^shr-trip-time-f8) | Choosing the style every time is written in (§4.8). |
 
 ## 8. Open

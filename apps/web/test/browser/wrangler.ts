@@ -76,6 +76,14 @@ export async function startWrangler(assets: string, accounts: Account[], name: s
       served,
       "--var",
       "NONCE_KEY:dGhpcy1pcy1hLXRlc3Qta2V5LW9mLTMyLWJ5dGVzLiE",
+      // The Worker is reached at its own address on this machine, not the custom domain wrangler.toml
+      // routes it to, and names itself by it, as an assistant reads it there.
+      "--local-upstream",
+      `localhost:${port}`,
+      "--upstream-protocol",
+      "http",
+      "--var",
+      `ITINERO_ORIGIN:${url}`,
       ...Object.entries({ ...vars, ...more }).flatMap(([key, value]) => ["--var", `${key}:${value}`]),
       "--log-level",
       "error",
