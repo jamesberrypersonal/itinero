@@ -64,6 +64,11 @@ Itinero's own address (§4.6):
 | `/version.json` | `{ "version": ..., "files": [ ... ] }`: the version, and every file it needs |
 | `/time-zone-rules.json` | The newest rules file of `shared/trip-time` (§4.4) |
 
+The Worker reads `/_headers`, and never serves it. It names two headers sent with every file and
+every screen's address: `Content-Security-Policy: frame-ancestors 'none'` and
+`X-Frame-Options: DENY`. No other site may show Itinero in a frame, so none can lay a screen, such
+as the one at `/connect`, under a button of its own. `/_headers` is not one of the version's files.
+
 Every request of the online side has a path beginning `/api/`, such as `/api/auth/sign-in` and
 `/api/trips`. Those paths are the Worker's, and the shell's service worker never answers them. Every
 screen's address is outside `/api/`, such as `/trips/{trip}/members` and

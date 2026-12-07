@@ -21,6 +21,10 @@ export function Connect() {
   const query = useMemo(() => location.search, []);
   const [stage, setStage] = useState<Stage>({ stage: "asking" });
   const [error, setError] = useState<string>();
+  // Set while Approve or Refuse is being sent, so a second press sends nothing: the ref at once, and
+  // the state to disable both buttons once the screen is drawn again.
+  const sending = useRef(false);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     void askConnection(query).then((asked) => {
@@ -30,8 +34,19 @@ export function Connect() {
   }, [query]);
 
   const leave = async (decision: "approved" | "refused") => {
+    if (sending.current) return;
+    sending.current = true;
+    setBusy(true);
+    setError(undefined);
     const sent = decision === "approved" ? await approveConnection(query) : await refuseConnection(query);
-    if (!sent.ok) return setError(sent.refusal.message);
+    if (!sent.ok) {
+      sending.current = false;
+      setBusy(false);
+      // A request refused with an address to tell the assistant is answered as when it was first read.
+      const redirect = sent.refusal.details?.["redirect"];
+      if (redirect) return setStage({ stage: "refused", message: sent.refusal.message, redirect });
+      return setError(sent.refusal.message);
+    }
     setStage({ stage: "leaving", to: decision });
     location.assign(sent.value.redirect);
   };
@@ -73,10 +88,10 @@ export function Connect() {
             </p>
           </div>
           <div class="dialog-actions">
-            <Button kind="plain" data-action="refuse" onClick={() => void leave("refused")}>
+            <Button kind="plain" data-action="refuse" disabled={busy} onClick={() => void leave("refused")}>
               Refuse
             </Button>
-            <Button data-action="approve" onClick={() => void leave("approved")}>
+            <Button data-action="approve" disabled={busy} onClick={() => void leave("approved")}>
               Approve
             </Button>
           </div>

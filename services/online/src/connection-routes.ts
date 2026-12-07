@@ -16,6 +16,18 @@ function stepped<T>(result: Stepped<T>, headers: HeadersInit = {}, status = 200)
   return result.ok ? Response.json(result.value, { status, headers }) : badConnection(result.bad, headers);
 }
 
+/**
+ * A path segment, decoded. A segment with a broken escape is kept as it stands: no connection's
+ * identifier holds a `%`, so `disconnect` refuses it with `not-a-connection` (§4.6).
+ */
+function decoded(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
 export const connectionRoutes: Route[] = [
   {
     method: "POST",
@@ -58,7 +70,7 @@ export const connectionRoutes: Route[] = [
     path: /^\/api\/connections\/([^/]+)$/,
     signedIn: true,
     answer: async (_, match, by: SignedIn | undefined) => {
-      const result = await disconnect(by!.account, decodeURIComponent(match[1]!));
+      const result = await disconnect(by!.account, decoded(match[1]!));
       if (!result.ok) return refused(result.refusal, by!.headers);
       return new Response(null, { status: 204, headers: by!.headers });
     },

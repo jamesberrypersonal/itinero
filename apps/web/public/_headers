@@ -1,0 +1,5 @@
+# Read by the Worker's static assets, never served: no other site may show Itinero in a frame, so no
+# site can lay the screen at /connect under a button of its own (docs/spec/web/shell.md §3.2).
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY

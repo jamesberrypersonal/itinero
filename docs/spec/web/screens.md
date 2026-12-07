@@ -747,9 +747,11 @@ The screen asks `POST /api/connections/ask` what the request asks, and shows:
 
 Approve sends `POST /api/connections`, and Refuse `POST /api/connections/refuse`. Each answers with
 the address to send the browser to, which returns it to the assistant, with a code or with the
-refusal. The screen sends the browser there, and says to go back to the assistant. A request that is
-not valid is refused with its message, and no approval is offered. Where the refusal names an
-address to tell the assistant, the screen offers to go back to it (`WEB:SCREENS-F37`).
+refusal. The screen sends the browser there, and says to go back to the assistant. While either is
+being sent, both are disabled, so a second press sends nothing. A request that is not valid is
+refused with its message, and no approval is offered. Where the refusal names an address to tell
+the assistant, whether it answers the first question or Approve or Refuse, the screen offers to go
+back to it (`WEB:SCREENS-F37`).
 
 The settings list the traveller's connections under Connected assistants, from
 `GET /api/connections`, newest first. Each row gives the assistant's name, when it was connected and

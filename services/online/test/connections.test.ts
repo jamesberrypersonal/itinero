@@ -4,7 +4,7 @@
 
 import { createScheduledController, env } from "cloudflare:test";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { IDLE_LIFE, whoConnected } from "../src/connections.ts";
+import { IDLE_LIFE, noteUse, whoConnected } from "../src/connections.ts";
 import worker from "../src/index.ts";
 import type { Person } from "./google.ts";
 import { approveAndTake, asking, CALLBACK, connect, oauth, register, tokenRequest, type Tokens } from "./assistant.ts";
@@ -231,6 +231,37 @@ describe("ACC:CONNECTIONS-F4 — a traveller ends any of their connections, and 
     expect(await connections(owner)).toHaveLength(1);
     await api(`/api/connections/${id}`, { method: "DELETE", session: owner.session });
     await expectRefused(await api(`/api/connections/${id}`, { method: "DELETE", session: owner.session }), 404, "not-a-connection");
+  });
+
+  test("an identifier that is not one, a broken escape among them, is refused with not-a-connection", async () => {
+    const traveller = await signIn(person());
+    await connect(traveller);
+    for (const id of ["c-nothing", "%E0%A4%A", "%"]) {
+      await expectRefused(await api(`/api/connections/${id}`, { method: "DELETE", session: traveller.session }), 404, "not-a-connection");
+    }
+    expect(await connections(traveller)).toHaveLength(1);
+  });
+
+  test("a use noted after the connection ended writes nothing, and the daily task forgets it a day later", async () => {
+    const traveller = await signIn(person());
+    const tokens = await connect(traveller);
+    expect((await whoConnected(bearer(tokens.access_token))).ok).toBe(true);
+    const id = (await connections(traveller))[0]!.id;
+    const row = () =>
+      env.DB.prepare("SELECT last_used, ended FROM connection_uses WHERE connection = ?1").bind(id).first<{ last_used: number; ended: number | null }>();
+    const before = (await row())!.last_used;
+    expect((await api(`/api/connections/${id}`, { method: "DELETE", session: traveller.session })).status).toBe(204);
+
+    // A request whose token was checked just before the connection ended notes its use just after.
+    await noteUse(id, traveller.account, Date.now() + 2 * HOUR);
+    expect((await row())!.last_used).toBe(before);
+    expect((await row())!.ended).not.toBeNull();
+
+    const ended = (await row())!.ended!;
+    await worker.scheduled!(createScheduledController({ scheduledTime: ended + DAY - 1 }), env, {} as ExecutionContext);
+    expect(await row()).not.toBeNull();
+    await worker.scheduled!(createScheduledController({ scheduledTime: ended + DAY }), env, {} as ExecutionContext);
+    expect(await row()).toBeNull();
   });
 
   test("signing out of the web app ends no connection", async () => {

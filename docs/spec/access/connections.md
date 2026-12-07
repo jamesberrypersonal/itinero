@@ -208,7 +208,9 @@ writes nothing.
 
 The web app's requests carry the session as a cookie marked `SameSite=Lax`, and the `Itinero-Api`
 header. A browser sends neither header nor cookie on a request another site makes, so no other site
-can approve a connection in a traveller's name.
+can approve a connection in a traveller's name. Nor can another site show the screen at `/connect`
+in a frame, where a traveller could press Approve without knowing it: the web app forbids every
+frame (`spec/web/shell.md` §3.2).
 
 ### 4.3 A request with a token
 
@@ -224,8 +226,8 @@ connection's use (§4.5). The handler is given the request, the account and the 
 `whoConnected` does the same for a request whose `Authorization` header holds `Bearer` and a token,
 and refuses any other request with `no-connection`, status 401.
 
-Until the MCP server's tools are built, the Worker's handler answers every request with a working
-token `not-found`, status 404.
+The Worker's handler is `answerTools`, which serves the MCP server's tools
+([tools](../planner/tools.md)).
 
 A request to `/api/` with a token and no session is refused with `no-session`. A token reaches the
 MCP server alone.
@@ -248,8 +250,8 @@ connection.
 
 *Plumbing:* each request with a working token writes the connection's last use, with its account,
 to the D1 table `connection_uses`. The write is one statement that changes nothing where the last
-use written is under an hour old, so a busy connection writes at most once an hour. The list gives
-the last use to within an hour (`ACC:CONNECTIONS-F3`).
+use written is under an hour old, or where the connection has ended, so a busy connection writes at
+most once an hour. The list gives the last use to within an hour (`ACC:CONNECTIONS-F3`).
 
 ### 4.6 Listing and ending connections
 
@@ -260,11 +262,13 @@ client's name, when the grant was made, and the last use `connection_uses` holds
 newest comes first (`ACC:CONNECTIONS-F3`). A traveller is given only grants made for their own
 account.
 
-`DELETE /api/connections/{id}` finds the account's grant whose metadata holds the identifier, and
-has the provider's `revokeGrant` delete it with every token issued from it. It then forgets the
-connection's last use. A request from then on with any of its tokens is refused
-(`ACC:CONNECTIONS-F4`). An identifier the account holds no working grant for, another traveller's
-among them, is refused with `not-a-connection`, and nothing changes.
+`DELETE /api/connections/{id}` finds the account's grant whose metadata holds the identifier. It
+marks the connection's last use ended, writing it where there is none, then has the provider's
+`revokeGrant` delete the grant with every token issued from it. A request whose token was checked
+just before then may still note its use, which then changes nothing, and the list no longer gives
+it. A request from then on with any of its tokens is refused (`ACC:CONNECTIONS-F4`). An identifier
+the account holds no working grant for, another traveller's among them and one that is not a
+well-formed path segment, is refused with `not-a-connection`, and nothing changes.
 
 ### 4.7 The test suite
 
@@ -286,12 +290,14 @@ provider keeps its own in Workers KV.
 | Client | KV, the provider's | An assistant's client identifier, name and redirect addresses | 90 days from registering, renewed while its assistant keeps renewing its tokens |
 | Grant | KV, the provider's | Its account, its client, its scope, its metadata, its properties encrypted, when it was made, and when it expires | Until revoked, or 30 days unused |
 | Token | KV, the provider's | The SHA-256 digest of an access or refresh token, and the key to its grant's properties, wrapped by the token | Until it expires, or its grant is revoked |
-| Last use | D1, the table `connection_uses` | The connection identifier, its account, and when it was last used | Until the connection is ended, or a day past the 30 days after its last use |
+| Last use | D1, the table `connection_uses` | The connection identifier, its account, when it was last used, and when it was ended | A day past when the connection is ended, or a day past the 30 days after its last use |
 
 The provider keeps tokens, codes and client secrets only as digests, and a grant's properties
 encrypted with a key only its tokens unwrap (`ACC:CONNECTIONS-NFR1`). A grant's account and metadata
 are not encrypted, so that the list reads them. The scheduled task of the Worker, which Cloudflare
-runs once a day, deletes each last use more than 31 days old, by when its connection has ended.
+runs once a day, deletes each last use more than 31 days old, by when its connection has ended,
+and each whose connection was ended more than a day ago, by when no request checked before then is
+still running.
 
 `ITINERO_ORIGIN` is a variable of the Worker in its Wrangler configuration: Itinero's own origin,
 `https://useitinero.ca`. Each test sets its own. The KV namespace is bound as `OAUTH_KV`, the name

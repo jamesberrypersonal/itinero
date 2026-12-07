@@ -146,11 +146,13 @@ export function serveConnected(handler: ConnectedHandler): ConnectedResource {
 
 // §4.5 Last use: written at most once an hour, in D1, where the OAuth provider keeps nothing of it.
 
-async function noteUse(connection: ConnectionId, id: AccountId, now: number): Promise<void> {
+export async function noteUse(connection: ConnectionId, id: AccountId, now: number): Promise<void> {
+  // An ended connection's row is never written: a request whose token was checked just before the
+  // connection ended may get here after `disconnect` (§4.6).
   await env.DB.prepare(
     `INSERT INTO connection_uses (connection, account, last_used) VALUES (?1, ?2, ?3)
      ON CONFLICT (connection) DO UPDATE SET last_used = excluded.last_used
-     WHERE excluded.last_used - connection_uses.last_used >= ?4`,
+     WHERE connection_uses.ended IS NULL AND excluded.last_used - connection_uses.last_used >= ?4`,
   )
     .bind(connection, id, now, TOUCH_EVERY)
     .run();
@@ -248,7 +250,7 @@ async function held(id: AccountId, now: number = Date.now()): Promise<Held[]> {
 /** The account's connections, newest first, each with when it was made and last used. */
 export async function listConnections(by: Account): Promise<Connection[]> {
   const grants = await held(by.id);
-  const uses = await env.DB.prepare("SELECT connection, last_used FROM connection_uses WHERE account = ?1")
+  const uses = await env.DB.prepare("SELECT connection, last_used FROM connection_uses WHERE account = ?1 AND ended IS NULL")
     .bind(by.id)
     .all<{ connection: string; last_used: number }>();
   const lastUse = new Map(uses.results.map((row) => [row.connection, row.last_used]));
@@ -258,18 +260,28 @@ export async function listConnections(by: Account): Promise<Connection[]> {
 }
 
 /** Ends one of the account's connections, which is refused from then on. */
-export async function disconnect(by: Account, connection: string): Promise<Result<undefined>> {
+export async function disconnect(by: Account, connection: string, now: number = Date.now()): Promise<Result<undefined>> {
   const grant = (await held(by.id)).find((one) => one.metadata.connection === connection);
   if (!grant) return refuse("not-a-connection", "You have no such connection. It may have ended already.");
+  // The last use is marked ended before the grant is revoked, so no request can write it again, and
+  // the daily task deletes it a day later.
+  await env.DB.prepare(
+    `INSERT INTO connection_uses (connection, account, last_used, ended) VALUES (?1, ?2, ?3, ?3)
+     ON CONFLICT (connection) DO UPDATE SET ended = excluded.ended`,
+  )
+    .bind(connection, by.id, now)
+    .run();
   await oauth().revokeGrant(grant.grant, by.id);
-  await env.DB.prepare("DELETE FROM connection_uses WHERE connection = ?1").bind(connection).run();
   return accept(undefined);
 }
 
-// §5 The daily task: forget the last use of connections that have ended by going unused. A last use
-// lags the real one by up to an hour, and a token outlives its last refresh by an hour, so a day's
-// margin keeps every connection that may still work.
+// §5 The daily task: forget the last use of connections that have ended by going unused, or were ended
+// a day ago. A last use lags the real one by up to an hour, and a token outlives its last refresh by an
+// hour, so a day's margin keeps every connection that may still work, and outlasts every request
+// whose token was checked before its connection was ended.
 
 export async function forgetIdle(now: number): Promise<void> {
-  await env.DB.prepare("DELETE FROM connection_uses WHERE last_used <= ?1").bind(now - IDLE_LIFE - DAY).run();
+  await env.DB.prepare("DELETE FROM connection_uses WHERE last_used <= ?1 OR ended <= ?2")
+    .bind(now - IDLE_LIFE - DAY, now - DAY)
+    .run();
 }

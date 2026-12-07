@@ -187,6 +187,51 @@ test("WEB:SCREENS-F37 — a request to connect that is not valid is refused, wit
   await computer.close();
 });
 
+test("WEB:SCREENS-F37 — Approve sends once, however often it is pressed, and a refused approval offers the way back", async ({ browser }) => {
+  const computer = await device(browser, "computer");
+  await newTraveller(computer, online, { ...SAM, sub: "sam-e", email: "sam-e@example.com" }, "Sam");
+  const client = await registerClient("Claude Code");
+  const page = await computer.newPage();
+  await page.goto(`${online.url}/connect${start(client).query}`);
+  await expect(page.locator('[data-connect="client"]')).toHaveText("Claude Code");
+
+  // The approval is held until both presses are made, then refused with where the assistant waits.
+  let sent = 0;
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(`${online.url}/api/connections`, async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    sent += 1;
+    await held;
+    await route.fulfill({
+      status: 400,
+      contentType: "application/json",
+      body: JSON.stringify({ code: "bad-connection", message: "This request to connect has ended.", redirect: `${CALLBACK}?error=invalid_request` }),
+    });
+  });
+  const approve = page.locator('[data-action="approve"]');
+  await approve.click();
+  await expect(approve).toBeDisabled();
+  await expect(page.locator('[data-action="refuse"]')).toBeDisabled();
+  await approve.dispatchEvent("click");
+  release();
+  await expect(page.locator('[data-screen="connect"] .refused')).toContainText("This request to connect has ended.");
+  await expect(page.locator('[data-action="back-to-assistant"]')).toBeVisible();
+  expect(sent).toBe(1);
+  await computer.close();
+});
+
+test("WEB:SCREENS-F37 — no other site may show the screen at /connect, or any other, in a frame", async () => {
+  for (const path of ["/connect?response_type=code", "/", "/settings"]) {
+    const response = await fetch(`${online.url}${path}`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Security-Policy")).toBe("frame-ancestors 'none'");
+    expect(response.headers.get("X-Frame-Options")).toBe("DENY");
+  }
+  // The Worker reads the file of headers, and never serves it.
+  expect(await (await fetch(`${online.url}/_headers`)).text()).not.toContain("frame-ancestors");
+});
+
 test("WEB:SCREENS-F38 — the settings list each connected assistant, and disconnect one, which then reaches nothing", async ({ browser }) => {
   const computer = await device(browser, "computer");
   const page = await open(computer, online, "/settings");

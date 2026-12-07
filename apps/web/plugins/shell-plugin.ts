@@ -21,7 +21,7 @@ const VIRTUAL_RULES = "virtual:itinero-rules";
 const RESOLVED_RULES = `\0${VIRTUAL_RULES}`;
 const VERSION_PLACEHOLDER = "__ITINERO_VERSION__";
 /** Files beside the version that are not part of it. */
-const OUTSIDE_VERSION = new Set(["sw.js", "version.json", "time-zone-rules.json", "index.html"]);
+const OUTSIDE_VERSION = new Set(["sw.js", "version.json", "time-zone-rules.json", "index.html", "_headers"]);
 /** The folder of the places' files, beside the version and not part of it. */
 const PLACES = "places";
 
