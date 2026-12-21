@@ -27,14 +27,14 @@
     "@itinero/trip-time": "0.1.0",
     "micromark": "4.0.3",
     "micromark-extension-gfm": "3.0.0",
-    "preact": "11.2.0"
+    "preact": "11.3.0"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.2",
-    "@types/node": "24.19.4",
-    "typescript": "7.0.2",
-    "vite": "8.4.1",
-    "fake-indexeddb": "6.2.8"
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "fake-indexeddb": "6.2.9"
   },
   "engines": {
     "node": ">=24"
